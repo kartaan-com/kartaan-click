@@ -16,18 +16,12 @@ function checkinView(res, fmt) {
   return { on, text: !on ? 'Off' : (next ? 'On — next round ' + fmt(next) : 'On') };
 }
 
-// Accepting orders: off, on but nothing ticked (accepts nothing), or on.
-function acceptView(res) {
-  const s = res.kcAutoAccept || {};
-  const on = !!s.enabled && !!(s.sites && (s.sites.flipkart || s.sites.meesho));
-  if (!on) return { on: false, warn: false, text: 'Off' };
-  const f = res.kcOrdersFilter || {};
-  const ticked = (f.accept || []).length + (f.meeshoAccept || []).length;
-  const never = (f.acceptBlock || []).length + (f.meeshoAcceptBlock || []).length;
-  const onlyTicked = s.onlyTickedSkus !== false;
-  if (onlyTicked && !ticked && !never) return { on: false, warn: true, text: 'On, but no SKUs ticked — nothing will be accepted' };
-  return { on: true, warn: false, text: ticked ? 'On — ' + ticked + ' SKU(s) ticked'
-    : never ? 'On — everything except ' + never + ' SKU(s)' : onlyTicked ? 'On — ' + ticked + ' SKU(s) ticked' : 'On — any SKU' };
+// Accepting on for a portal, only ticked SKUs, and no SKU ticked or marked never: it accepts nothing, so say so.
+function acceptWarning(res) {
+  const s = res.kcAutoAccept || {}, f = res.kcOrdersFilter || {};
+  if (!s.enabled || !(s.sites && (s.sites.flipkart || s.sites.meesho)) || s.onlyTickedSkus === false) return '';
+  const listed = [f.accept, f.meeshoAccept, f.acceptBlock, f.meeshoAcceptBlock].some(l => (l || []).length);
+  return listed ? '' : 'On, but no SKUs ticked — nothing will be accepted';
 }
 
 // The update line: { kind: 'new'|'muted', lines: [text...], url? }. Text only; a version that came down from a web address is never markup.
@@ -50,4 +44,4 @@ const keyHint = key => /^[a-z0-9]$/i.test(key)
   ? 'Saved — but your scanner types letters and numbers, so this one could fire by accident. Enter or a function key is safer.'
   : 'Saved. Refresh the VMS tab to use it.';
 
-if (typeof module !== 'undefined') module.exports = { checkinView, acceptView, updateView, keyHint, keyName, STOP_KEY_SETTING };
+if (typeof module !== 'undefined') module.exports = { checkinView, acceptWarning, updateView, keyHint, keyName, STOP_KEY_SETTING };

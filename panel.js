@@ -54,15 +54,12 @@ function savedState(keys, toView) {
   return s;
 }
 
-// Check-ins and accepting have their own tabs; their settings are still on the Settings page until D4 and D5.
+// The check-in settings are still on the Settings page until D5.
 const settings = () => button('Settings', 'k-button--quiet k-button--small', openSettings);
 const clock = ms => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 const checkinCard = () => el('div', 'p-card', null, [
   tile('Portal check-ins', "Opens Flipkart, Meesho and Amazon behind whatever you're doing, clicks through the order tabs the way you would, and leaves the tab open — so the portals see you checking in. Off until you switch it on.",
     [savedState(['kcCheckin', 'kcCheckinNext'], res => checkinView(res, clock)), settings()])]);
-const acceptCard = () => el('div', 'p-card', null, [
-  tile('Accepting orders', 'On Flipkart and Meesho, accepts the orders waiting for you — but only the SKUs you have ticked, only ones due soon enough, and only up to the daily number you set per SKU. Off until you switch it on, and it accepts nothing until you tick your SKUs.',
-    [savedState(['kcAutoAccept', 'kcOrdersFilter'], acceptView), settings()])]);
 
 function toolsCard() {
   return el('div', 'p-card', null, [el('h2', 'p-title', 'Tools'), el('div', 'p-grid', null, [

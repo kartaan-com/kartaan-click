@@ -376,10 +376,10 @@ actually clicked.
 
 ### The record — 15 days of runs
 
-Both lists on the settings page — **What the rounds did** and **What it accepted for
-you** — keep **15 days**, and are laid out as tables you can read down. Both start
+Both lists — **What the rounds did** (settings page) and **What it accepted for
+you** (panel, Accepting tab) — keep **15 days**. The rounds table starts
 with Date (written once per day, so a day reads as one block), Time and Portal.
-After that they differ:
+The accepted list is one line each: date and time, portal, SKU, due, result.
 
 **What the rounds did**
 
@@ -387,14 +387,6 @@ After that they differ:
 |---|---|
 | What it did | The order tabs it clicked through, in order |
 | How it went | Anything worth knowing — "in your own tab", or what stopped it |
-
-**What it accepted for you**
-
-| Column | What it holds |
-|---|---|
-| SKU | The SKU of the order it accepted |
-| Due | The dispatch group it came from, e.g. "Dispatch by 12 PM, Today" |
-| Result | "accepted", or the summary line at the end of a run |
 
 Anything that needs your attention — a portal wanting a sign-in, a page that never
 answered, a word it could not find — is **shaded**, so you can find the bad days
@@ -538,14 +530,14 @@ the rest for you to look at.
 
 ### The three switches, and all three have to be on
 
-1. **Switch it on.** Settings page → *Accepting orders on its own* → tick
+1. **Switch it on.** Dispatch panel → *Accepting* tab → tick
    **Let it accept orders for me**, then Save.
 2. **Switch on the portal** — Flipkart, Meesho, or both, in the same place.
 3. **Tick your SKUs**, on each portal's own orders page. This one is not on the
-   settings page, because the list of SKUs is on the orders page.
+   panel, because the list of SKUs is on the orders page.
 
 If any one of those three is missing, nothing is accepted. The list at the bottom
-of the settings page says which one it was.
+of the settings page (**What the rounds did**) says which one it was.
 
 ### Ticking your SKUs, and setting a daily limit
 
@@ -596,7 +588,7 @@ Meesho is the simple case: one row is one order.
 
 ### Choosing how far ahead it goes
 
-On the settings page:
+On the panel, Accepting tab:
 
 - **Accept orders due within \_\_ day(s).** `0` means only what is due today. `1`
   means today and tomorrow. Anything due further out is left alone. If today is the
@@ -640,7 +632,7 @@ anywhere, on purpose: one way in is easier to keep safe than two.
 
 **Which means it needs check-ins switched on.** Accepting happens at the end of a
 round, so with check-ins off there is no round and nothing is ever accepted. The
-settings page tells you if you save with one on and the other off.
+Accepting tab tells you if you save with one on and the other off.
 
 It skips a portal when:
 
@@ -652,7 +644,7 @@ It skips a portal when:
 ### What it will not do
 
 - **It will not accept a SKU you have not ticked** (unless you deliberately untick
-  *Only the SKUs I have ticked*, which the settings page warns you about).
+  *Only the SKUs I have ticked*, which the Accepting tab warns you about).
 - **It will not accept an order whose date it cannot read.** No exceptions.
 - **It will not press anything on Amazon.** Amazon is not in this tool at all.
 - **It will not press Cancel, or anything else on the row.** The only thing it
@@ -675,15 +667,15 @@ It skips a portal when:
 
 ### Seeing what it did
 
-The settings page has a table, **What it accepted for you** — every order it
+The Accepting tab has a list, **What it accepted for you** — every order it
 accepted over the last 15 days, newest first, with the SKU and when it was due.
 That is the list to check after a day out. Anything that did not go through is
-shaded. The portal panels also keep their own running log of the same thing, in
+marked in amber. The portal panels also keep their own running log of the same thing, in
 more detail, while their tab is open.
 
 ### If you want to stop it
 
-Untick **Let it accept orders for me** on the settings page and press Save. A run
+Untick **Let it accept orders for me** on the Accepting tab and press Save. A run
 already going checks that setting before every order, so it stops after the one it
 is on. You can also press **Stop** on either panel — the Flipkart one and the Meesho
 one both have it — or close the tab it is working in.

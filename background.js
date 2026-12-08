@@ -1176,7 +1176,7 @@ healCheckinTime().catch(e => console.log('[Kartaan Click] heal: ' + e));
 // nothing is racing, and the guards below stop a second run being started on top
 // of a slow one.
 
-const AUTO_KEY        = 'kcAutoAccept';       // the seller's answers, written by options.js
+const AUTO_KEY        = 'kcAutoAccept';       // the seller's answers, written by panel-accept.js
 const ACCEPT_LOG      = 'kcAcceptLog';        // one line per accepted order
 const ACCEPT_TABS     = 'kcAcceptTabs';       // the tab each portal's run is using
 const ACCEPT_STALL_MS = 20 * 60 * 1000;       // a run that has not moved in this long is dead

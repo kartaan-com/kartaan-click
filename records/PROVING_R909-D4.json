@@ -1,0 +1,19 @@
+{
+ "record": "proving",
+ "commit": "ab1c0f9",
+ "run_at": "2026-12-08T17:14:00.000Z",
+ "tool": "line fault run on GitHub (Click has no prove tool): branch r909-d4-prove, .github/prove.js, never merged",
+ "invoked_as": "node .github/prove.js a673634 29cd28a (ab1c0f9 adds one check line only, no program change): each added line of the changed program files taken out; test-panel-page, test-panel, test-bridge, check.js run; red = caught. https://github.com/kartaan-com/kartaan-click/actions/runs/48115763883",
+ "ran_by": "Dispatch R909-D4 session (Sonnet 5.5)",
+ "found": "158 of 183 caught; 25 survivors, each named below (counts as read by Kartaan Control)",
+ "lines_tried": 183,
+ "survivors": [
+  {"line": "panel.css:338-347 (10 lines)", "why": "style only: no check reads looks; seen in a screenshot at 1366 x 768"},
+  {"line": "panel-accept.js:5", "why": "'use strict' changes no behaviour of this file"},
+  {"line": "panel-accept.js:33,34,35,36,41,46,50,53,59 (9 lines)", "why": "help words on screen only; no check reads words (Rule 34)"},
+  {"line": "panel-accept.js:130,131", "why": "the dash for a run summary: check added after the run, both lines taken out by hand and seen red"},
+  {"line": "panel-accept.js:151", "why": "bad: false reads the same as no mark"},
+  {"line": "panel-accept.js:180", "why": "the change listener also refills the boxes, so the tidied values show either way; kept as the old page had it"},
+  {"line": "panel-accept.js:196", "why": "clears the 'Saved' line after 9 seconds: timing only, nothing is saved or changed by it"}
+ ]
+}

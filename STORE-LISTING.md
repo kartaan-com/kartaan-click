@@ -9,7 +9,7 @@ unless you want to reword it.
    your Microsoft account, and choose the **Microsoft Edge** program.
    There is no fee for Edge — unlike Chrome, which charges $5.
 2. Build the upload file: `node tools/make-zip.js`, which produces
-   `kartaan-dispatch-1.8.5.zip` with `manifest.json` at the top level.
+   `kartaan-dispatch-1.8.6.zip` with `manifest.json` at the top level.
 
 ## Listing fields
 
@@ -182,7 +182,7 @@ source, which is small:
   user opened. When the answer is yes it clicks a short, fixed list of the site's
   own tab names, and closes pop-ups that are in the way under the rules set out in
   MANUAL.md. No `fetch`, no `XMLHttpRequest`, and it reads no order data.
-- `panel*.js` — the Dispatch panel. Shows the saved settings and the result of that version check.
+- `panel*.js` — the Dispatch panel. Shows and saves the settings for printing and accepting, and the result of that version check.
 - `toolbar.js` — the toolbar icon opens the panel; the right-click Copy product details line.
 - `options.js` — the settings page for check-ins. Reads and writes local settings
   only.
