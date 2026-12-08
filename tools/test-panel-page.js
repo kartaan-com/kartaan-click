@@ -47,6 +47,7 @@ async function page(saved, level = 'granted') {
   }
   const dot = () => p.tabs[1].classList.contains('p-tab--dot');
   assert.ok(dot(), 'a platform with print times and no cutoff marks the Printing tab');
+  assert.match(p.box('Flipkart').textContent, /Print times09:00/);
   const values = n => [...p.box(n).querySelectorAll('input')].slice(0, 2).map(i => i.value);
   assert.deepStrictEqual(values('Meesho'), ['17:00', '30'], 'a saved cutoff is shown, not hidden');
   assert.deepStrictEqual(values('Amazon'), ['', '']);
@@ -70,6 +71,7 @@ async function page(saved, level = 'granted') {
   await p.save('Amazon', '', '');
   assert.strictEqual(p.said(), 'Amazon: Pick a time first.');
   const muted = await page({}, 'denied');
+  assert.ok(!muted.tabs[1].classList.contains('p-tab--dot'), 'no dot when nothing needs a cutoff');
   await muted.save('Amazon', '10:00', '');
   assert.match(muted.said(), /not allowed to show notices/);
 
