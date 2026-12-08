@@ -54,18 +54,22 @@ function savedState(keys, toView) {
   return s;
 }
 
+// Check-ins and accepting have their own tabs; their settings are still on the Settings page until D4 and D5.
+const settings = () => button('Settings', 'k-button--quiet k-button--small', openSettings);
+const clock = ms => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const checkinCard = () => el('div', 'p-card', null, [
+  tile('Portal check-ins', "Opens Flipkart, Meesho and Amazon behind whatever you're doing, clicks through the order tabs the way you would, and leaves the tab open — so the portals see you checking in. Off until you switch it on.",
+    [savedState(['kcCheckin', 'kcCheckinNext'], res => checkinView(res, clock)), settings()])]);
+const acceptCard = () => el('div', 'p-card', null, [
+  tile('Accepting orders', 'On Flipkart and Meesho, accepts the orders waiting for you — but only the SKUs you have ticked, only ones due soon enough, and only up to the daily number you set per SKU. Off until you switch it on, and it accepts nothing until you tick your SKUs.',
+    [savedState(['kcAutoAccept', 'kcOrdersFilter'], acceptView), settings()])]);
+
 function toolsCard() {
-  const settings = () => button('Settings', 'k-button--quiet k-button--small', openSettings);
-  const clock = ms => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   return el('div', 'p-card', null, [el('h2', 'p-title', 'Tools'), el('div', 'p-grid', null, [
     tile('VMS packing — auto-clear AWB', 'Stop a recording with a key instead of the mouse, and the AWB box empties itself and takes the cursor, so the next parcel scans straight in.',
       [state('Active on VMS screens', 'yes'), ...stopKeyRow()]),
     tile('Flipkart orders — one click at a time', "For the days when Flipkart's bulk actions don't go through. A panel works down the list for you: mark RTD, print labels, or accept orders. You press Start; it never runs on its own.",
       [state('Active on Flipkart Active Orders', 'yes')]),
-    tile('Portal check-ins', "Opens Flipkart, Meesho and Amazon behind whatever you're doing, clicks through the order tabs the way you would, and leaves the tab open — so the portals see you checking in. Off until you switch it on.",
-      [savedState(['kcCheckin', 'kcCheckinNext'], res => checkinView(res, clock)), settings()]),
-    tile('Accepting orders', 'On Flipkart and Meesho, accepts the orders waiting for you — but only the SKUs you have ticked, only ones due soon enough, and only up to the daily number you set per SKU. Off until you switch it on, and it accepts nothing until you tick your SKUs.',
-      [savedState(['kcAutoAccept', 'kcOrdersFilter'], acceptView), settings()]),
     tile('Copy product details', 'On an Amazon.in, Meesho or Flipkart product page, right-click and choose Kartaan Dispatch: Copy product details, then paste into ChatGPT, Gemini or Claude. It reads only that page, only when you choose it.', []),
     updateTile(),
   ])]);

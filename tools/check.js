@@ -35,6 +35,9 @@ const manifest = JSON.parse(read('manifest.json'));
 function manifestFiles() {
   const out = [];
   if (manifest.background && manifest.background.service_worker) out.push(manifest.background.service_worker);
+  // ...and what the service worker pulls in with importScripts: a file left off the zip list must not pass.
+  const worker = manifest.background && manifest.background.service_worker;
+  if (worker && exists(worker)) for (const m of read(worker).matchAll(/importScripts\(['"]([^'"]+)['"]\)/g)) out.push(m[1]);
   for (const cs of manifest.content_scripts || []) for (const js of cs.js || []) out.push(js);
   // Every page the extension owns — the panel and the settings page. Both are
   // real pages, and whatever each of them loads has to ship with it.

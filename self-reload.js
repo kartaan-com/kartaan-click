@@ -69,6 +69,7 @@ async function reloadTick(deps) {
 
 if (typeof module !== 'undefined') module.exports = { reloadCandidate, reloadTick, reloadNameOk };
 else {
+  // NET-OK: only this extension's own files, by chrome.runtime.getURL.
   const own = n => fetch(chrome.runtime.getURL(n), { cache: 'no-store' });
   const hex = async b => [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(x => x.toString(16).padStart(2, '0')).join('');
   const store = chrome.storage.local;
