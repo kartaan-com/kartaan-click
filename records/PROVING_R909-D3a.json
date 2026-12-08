@@ -1,0 +1,13 @@
+{
+ "record": "proving",
+ "commit": "6489782",
+ "run_at": "2026-12-08T14:54:08.000Z",
+ "tool": "line fault run on GitHub (Click has no prove tool): branch r909-d3a-prove, .github/prove.js, never merged",
+ "invoked_as": "node .github/prove.js 8757f7f 9c610ad: each added program line of panel*.js taken out, test-panel.js, test-panel-page.js and check.js run; red = caught. https://github.com/kartaan-com/kartaan-click/actions/runs/48086844597",
+ "ran_by": "Dispatch R909 session (Sonnet 5.5)",
+ "found": "61 of 64 caught on GitHub; of the 3 survivors, 2 got a check in 6489782 (each line taken out by hand and seen red), 1 is words",
+ "lines_tried": 64,
+ "survivors": [
+  {"line": "panel-print-ui.js:65", "why": "words on screen (the note under Printing); no check reads words (Rule 34)"}
+ ]
+}

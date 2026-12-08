@@ -78,7 +78,7 @@ body {
 .p-body {
   box-sizing: border-box;
   width: 100%;
-  max-width: 900px;
+  max-width: 1366px;
   margin: 0 auto;
   padding: 16px;
   display: flex;
@@ -327,3 +327,14 @@ body {
 .p-kv { display: grid; grid-template-columns: 130px 1fr; gap: 4px 12px; font-size: 13px; }
 .p-kv > :nth-child(odd) { color: var(--text-muted); }
 .p-said:empty { display: none; }
+.p-stack { display: flex; flex-direction: column; gap: 16px; }
+.p-stack[hidden] { display: none; }
+.p-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 16px; background: var(--surface); border-bottom: 1px solid var(--border); }
+.p-tab { padding: 12px 18px; font: 700 14px var(--font); color: var(--text-muted); background: none; border: 0; border-bottom: 3px solid transparent; cursor: pointer; }
+.p-tab[aria-selected="true"] { color: var(--brand); border-bottom-color: var(--brand); }
+.p-tab--dot::after { content: ""; display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: var(--danger); }
+.p-platform .p-row { gap: 4px; font-size: 12px; }
+.p-platform .p-label { font-size: 13px; }
+.p-platform .p-chip { gap: 0; padding: 0 2px 0 8px; font-size: 11px; }
+.p-platform .k-control { width: auto; min-height: 30px; padding: 3px 6px; font-size: 13px; }
+.p-platform .p-min { width: 4.5em; }

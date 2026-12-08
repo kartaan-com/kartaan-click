@@ -3,6 +3,10 @@
 Newest first. Every released version has an entry here — the repository refuses a
 change whose version is not listed.
 
+## 1.8.4 — 8 December 2026
+
+The Dispatch panel has five tabs: Today, Printing, Accepting, Check-ins and Tools. On Printing, each platform shows its cutoff with how many minutes before it to remind you, set right there; the Cutoff reminders card has left the Settings page.
+
 ## 1.8.3 — 8 December 2026
 
 Pressing the Dispatch icon now opens the panel straight away (the little pop-up is gone). Copy product details moved to the right-click menu on Amazon.in, Meesho and Flipkart product pages. New permissions: `contextMenus`, for that menu line, and `clipboardWrite`, to put the details on your clipboard.

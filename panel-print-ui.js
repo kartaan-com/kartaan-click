@@ -14,15 +14,25 @@ async function savePrintTimes(p, patch) {
   await chrome.storage.local.set({ kcPrintTimes: all });
 }
 
-// No cutoff yet: he sets it right there (his words, 8 Dec). Saved where Settings saves it, so the reminder follows.
-function cutoffRow(p, said) {
-  const input = el('input', 'k-control'); input.type = 'time'; input.setAttribute('aria-label', nameOf(p) + ' cutoff time');
+const typed = {};   // typed and not saved yet, per platform: a redraw must not wipe it
+// The cutoff and its reminder, always on the platform's box (his words, 8 Dec). reminders.js follows what is saved here.
+function cutoffRow(p, v, said) {
+  const input = el('input', 'k-control'); input.type = 'time'; input.value = v.cutoff || ''; input.setAttribute('aria-label', nameOf(p) + ' cutoff time');
+  const min = el('input', 'k-control p-min'); min.type = 'number'; min.min = 0; min.max = 1439; min.value = v.remindMin; min.setAttribute('aria-label', nameOf(p) + ' reminder, minutes before');
+  if (typed[p]) [input.value, min.value] = typed[p];
+  for (const box of [input, min]) box.addEventListener('input', () => { typed[p] = [input.value, min.value]; });
   const save = button('Save', 'k-button--quiet k-button--small', async () => {
-    const all = (await store('kcCutoff')).kcCutoff || {}, r = cutoffWith(all[p], input.value);
-    if (r.error) { said.textContent = nameOf(p) + ': ' + r.error; return; }
-    await chrome.storage.local.set({ kcCutoff: { ...all, [p]: r.cutoff } });
+    const all = (await store('kcCutoff')).kcCutoff || {}, r = cutoffWith(input.value, min.value);
+    if (r.error || (!r.cutoff && !all[p])) { said.textContent = nameOf(p) + ': ' + (r.error || 'Pick a time first.'); return; }
+    const next = { ...all, [p]: r.cutoff };
+    if (!r.cutoff) delete next[p];
+    delete typed[p];
+    await chrome.storage.local.set({ kcCutoff: next });
+    // Notices switched off in the computer's own settings would make the reminder silently vanish, so say so here.
+    const muted = r.cutoff && await chrome.notifications.getPermissionLevel() !== 'granted';
+    said.textContent = nameOf(p) + (!r.cutoff ? ': cutoff removed.' : muted ? ': saved, but the browser is not allowed to show notices — switch them on in the computer’s settings or no reminder will appear.' : ': cutoff saved.');
   });
-  return el('div', 'p-row', null, [el('span', 'p-label', 'Cutoff'), input, save]);
+  return el('div', 'p-row', null, [el('span', 'p-label', 'Cutoff'), input, el('span', '', 'remind me'), min, el('span', '', 'min before'), save]);
 }
 
 function platformBox(p, saved, said) {
@@ -42,25 +52,29 @@ function platformBox(p, saved, said) {
     });
   });
   const box = el('div', 'p-platform', null, [el('div', 'p-platform-name', nameOf(p)),
-    ...(v.cutoff ? [] : [cutoffRow(p, said)]),
-    el('div', 'p-kv', null, [...(v.cutoff ? [el('span', '', 'Cutoff'), el('span', '', v.cutoff)] : []), el('span', '', 'Last print run'), el('span', '', v.last), el('span', '', 'Next print'), el('span', '', v.next)]),
-    el('div', 'p-row', null, [el('span', 'p-label', 'Print times'), ...chips, input, add])].concat(
-      v.needsCutoff ? [state('Without a cutoff nothing prints.', 'no')] : [], [el('div', 'p-actions', null, [now])]));
+    cutoffRow(p, v, said),
+    el('div', 'p-row', null, [el('span', 'p-label', 'Print times'), ...chips, input, add]),
+    el('div', 'p-kv', null, [el('span', '', 'Next print'), el('span', '', v.next), el('span', '', 'Last print run'), el('span', '', v.last)])].concat(
+      v.needsCutoff ? [state('Set the cutoff above first: without it nothing prints.', 'no')] : [], [el('div', 'p-actions', null, [now])]));
   box.style.borderLeft = '4px solid var(' + COLOUR[p] + ')';
   return box;
 }
 
 function printingCard(saved, said) {
+  return el('div', 'p-card', null, [el('h2', 'p-title', 'Printing, by platform'),
+    el('p', 'p-note', 'At each print time Dispatch makes the labels for everything due by the next cutoff and prints them. It waits while you are using the computer. If the computer was off at a print time, it asks you instead of printing late.'),
+    el('details', 'p-note', null, [el('summary', '', 'ⓘ Cutoff and reminder'), el('p', '', 'The cutoff is the time orders must be ready by. Every day, that many minutes before it, one small notice appears on this computer. It opens no portal page. If the computer was off or asleep then, the notice is skipped, never shown late. Empty both boxes and press Save to remove it.')]),
+    el('div', 'p-grid', null, ['meesho', 'flipkart', 'amazon'].map(p => platformBox(p, saved, said))), said]);
+}
+
+function modeCard(saved) {
   const mode = el('select', 'k-control');
   for (const [k, label] of Object.entries(PRINT_MODE_LABELS)) { const o = el('option', '', label); o.value = k; mode.appendChild(o); }
   const current = ['meesho', 'flipkart', 'amazon'].map(p => ((saved.kcPrintTimes || {})[p] || {}).mode).find(Boolean) || 'silent';
   mode.value = current;
   mode.addEventListener('change', async () => { for (const p of ['meesho', 'flipkart', 'amazon']) await savePrintTimes(p, { mode: mode.value }); });
-  return el('div', 'p-card', null, [el('h2', 'p-title', 'Printing, by platform'),
-    el('p', 'p-note', 'At each print time Dispatch makes the labels for everything due by the next cutoff and prints them. It waits while you are using the computer. If the computer was off at a print time, it asks you instead of printing late.'),
-    el('div', 'p-grid', null, ['meesho', 'flipkart', 'amazon'].map(p => platformBox(p, saved, said))),
-    el('div', 'p-row', null, [el('span', 'p-label', 'How labels reach paper'), mode]),
-    el('p', 'p-note', 'Straight away needs Chrome started with the kiosk-printing setting; without it Chrome shows its own print box. Up to 6 times a day per platform.'), said]);
+  return el('div', 'p-card', null, [el('h2', 'p-title', 'How labels reach paper'), mode,
+    el('p', 'p-note', 'Straight away needs Chrome started with the kiosk-printing setting; without it Chrome shows its own print box. Up to 6 times a day per platform.')]);
 }
 
 function statusCard(saved, res) {
@@ -77,10 +91,12 @@ function runsCard(saved) {
     el('div', 'p-actions', null, [button('Clear this list', 'k-button--quiet k-button--small', () => chrome.storage.local.remove('kcPrintLog'))])]);
 }
 
-// The three cards, drawn again whenever the saved records change.
+// The three cards, drawn again whenever the saved records change: Status on Today, the other two on Printing.
 // `said` is made once by the caller: what a button said back stays on screen when the cards are drawn again.
-async function printingCards(holder, said) {
+// Answers whether a platform has print times but no cutoff (the dot on the Printing tab).
+async function printingCards(holder, statusHolder, said) {
   const saved = await store(PRINT_KEYS);
-  holder.textContent = '';
-  holder.append(printingCard(saved, said), statusCard(saved, saved), runsCard(saved));
+  holder.replaceChildren(printingCard(saved, said), el('div', 'p-grid', null, [modeCard(saved), runsCard(saved)]));
+  statusHolder.replaceChildren(statusCard(saved, saved));
+  return ['meesho', 'flipkart', 'amazon'].some(p => platformView(saved, p, when).needsCutoff);
 }

@@ -15,6 +15,7 @@ function platformView(saved, p, fmt) {
   return {
     times,
     cutoff: cut && typeof cut.time === 'string' ? cut.time : null,
+    remindMin: cut && cut.remindMin != null ? cut.remindMin : '',
     next: next ? fmt(next) : '—',
     last: last ? fmt(last.ts) + ' — ' + last.text : 'Never printed',
     needsCutoff: times.length > 0 && !(cut && typeof cut.time === 'string'),
@@ -30,10 +31,13 @@ function addTime(times, value) {
 }
 const removeTime = (times, value) => times.filter(t => t !== value);
 
-// The cutoff set from the panel is only the time: reminder minutes already saved stay, else 0 (the notice comes at the cutoff).
-function cutoffWith(old, time) {
-  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time || '')) return { error: 'Pick a time first.' };
-  return { cutoff: { time, remindMin: old && old.remindMin != null ? old.remindMin : 0 } };
+// A platform's cutoff from its two boxes. Both empty = no cutoff (null); no minutes = 0 (the notice comes at the cutoff).
+function cutoffWith(time, min) {
+  const m = String(min).trim();
+  if (!time && !m) return { cutoff: null };
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return { error: 'Pick a time first.' };
+  if (!/^\d*$/.test(m) || Number(m) > 1439) return { error: 'Minutes before: 0 to 1439.' };
+  return { cutoff: { time, remindMin: Number(m) } };
 }
 
 // The cropper line: what the last run that reached it found. It is not asked about by itself: nothing is sent to it except to make labels.
