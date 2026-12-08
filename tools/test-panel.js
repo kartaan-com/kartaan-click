@@ -34,16 +34,8 @@ ok('remove time', () => assert.deepStrictEqual(pr.removeTime(['09:00', '18:00'],
 ok('cropper view: unused, working, failed', () => { assert.strictEqual(pr.cropperView([]).ok, null); assert.strictEqual(pr.cropperView(saved.kcPrintLog).ok, true); assert.match(pr.cropperView([{ bridge: 'the page did not answer' }]).text, /[Dd]id not answer at the last print: the page did not answer/); });
 ok('reload view: only for the build it reloaded to', () => { assert.match(pr.reloadView({}, '1.8.0'), /No self-update/); assert.match(pr.reloadView({ kcReloadedTo: { version: '1.8.0', at: 5 } }, '1.8.0'), /Updated by itself to 1.8.0/); assert.match(pr.reloadView({ kcReloadedTo: { version: '1.7.0', at: 5 } }, '1.8.0'), /No self-update/); });
 ok('log lines newest first, named platform', () => assert.deepStrictEqual(pr.logLines(saved.kcPrintLog, f), ['T3  Flipkart  Printed 9', 'T2  Meesho  Nothing to print.', 'T1  Meesho  older']));
-// R480W: "set it in Settings" is a button that opens the Settings page AT the Cutoff reminders card (he could not find it).
-ok('cutoff link: the options page, at the card', () => assert.strictEqual(pr.cutoffSettingsUrl('chrome-extension://abc/options.html'), 'chrome-extension://abc/options.html#cutoff'));
-ok('the Cutoff reminders card carries that anchor, once', () => {
-  const html = require('fs').readFileSync(require('path').join(__dirname, '..', 'options.html'), 'utf8');
-  assert.strictEqual((html.match(/id="cutoff"/g) || []).length, 1);
-  assert.match(html, /<div class="card" id="cutoff">\s*<h2>Cutoff reminders<\/h2>/);
-});
-ok('both panel messages use the link, not plain words', () => {
-  const ui = require('fs').readFileSync(require('path').join(__dirname, '..', 'panel-print-ui.js'), 'utf8');
-  assert.ok((ui.match(/openCutoffSettings/g) || []).length >= 3, 'defined once, used for the Cutoff row and the warning');
-  assert.ok(!/v\.cutoff \|\| 'Not set/.test(ui) && !/state\('Set a cutoff first/.test(ui));
-});
+// R480W: with no cutoff, the panel sets it right there.
+ok('cutoff from the panel: time saved, reminder minutes kept or 0', () => { assert.deepStrictEqual(pr.cutoffWith(undefined, '23:00'), { cutoff: { time: '23:00', remindMin: 0 } }); assert.deepStrictEqual(pr.cutoffWith({ time: '10:00', remindMin: 30 }, '11:00'), { cutoff: { time: '11:00', remindMin: 30 } }); assert.strictEqual(pr.cutoffWith({ remindMin: 0 }, '09:00').cutoff.remindMin, 0); });
+ok('cutoff from the panel: no or bad time saves nothing', () => { for (const bad of ['', undefined, '25:00', '9:00']) assert.match(pr.cutoffWith({}, bad).error, /Pick a time/); });
+ok('what the panel saves is a cutoff the reminder accepts', () => assert.ok(require('../reminders.js').cutoffClean(pr.cutoffWith(undefined, '23:00').cutoff)));
 console.log(n + ' checks passed in all');
