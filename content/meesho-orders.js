@@ -1133,7 +1133,7 @@ function buildPanel() {
 
   const head = document.createElement('h4');
   const name = document.createElement('span');
-  name.textContent = 'Kartaan Click — Meesho orders';
+  name.textContent = 'Kartaan Dispatch — Meesho orders';
   const toggle = document.createElement('button');
   toggle.id = '__kcmToggle'; toggle.textContent = '+'; toggle.title = 'Expand';
   head.appendChild(name); head.appendChild(toggle);

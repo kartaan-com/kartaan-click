@@ -55,8 +55,8 @@ async function reloadTick(deps) {
     const w = (await deps.get(RELOAD_SINCE)) || { at: deps.now(), told: false };
     if (!w.told && (cand.needsYou || deps.now() - w.at >= RELOAD_TELL_MS)) {
       w.told = true;
-      await deps.tell(cand.needsYou ? 'Click update needs you: it asks for a new Chrome permission, so it will not load by itself.'
-                                    : 'Click update waiting. It will load when Click is not busy.');
+      await deps.tell(cand.needsYou ? 'Dispatch update needs you: it asks for a new Chrome permission, so it will not load by itself.'
+                                    : 'Dispatch update waiting. It will load when Dispatch is not busy.');
     }
     await deps.set(RELOAD_SINCE, w);
     return 'waiting: ' + why;
@@ -89,7 +89,7 @@ else {
     running: chrome.runtime.getManifest(), busy: reloadBusy, now: Date.now,
     get: async k => (await store.get(k))[k], set: (k, v) => store.set({ [k]: v }), remove: k => store.remove(k),
     reload: () => chrome.runtime.reload(),
-    tell: text => chrome.notifications.create({ type: 'basic', iconUrl: 'icons/icon128.png', title: 'Kartaan Click', message: text }),
+    tell: text => chrome.notifications.create({ type: 'basic', iconUrl: 'icons/icon128.png', title: 'Kartaan Dispatch', message: text }),
   };
   const look = () => reloadTick(deps).catch(e => console.log('[Kartaan Click] self-reload: ' + e));
   chrome.alarms.get(RELOAD_ALARM, a => { void chrome.runtime.lastError; if (!a) chrome.alarms.create(RELOAD_ALARM, { delayInMinutes: 1, periodInMinutes: RELOAD_EVERY_MIN }); });

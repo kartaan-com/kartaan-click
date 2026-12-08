@@ -71,7 +71,7 @@ function shrink(el, name) {
   const r = el.getBoundingClientRect();
   const icon = document.createElement('button');
   icon.textContent = name.charAt(0).toUpperCase();
-  icon.title = 'Open ' + name + ' (shrunk by Kartaan Click)';
+  icon.title = 'Open ' + name + ' (shrunk by Kartaan Dispatch)';
   const rec = { name, open: false, redraws: 0, last: 0, icon, shown: el.style.display, rect: r };
   place(icon, r, false);
   icon.onclick = () => {
@@ -124,7 +124,7 @@ function noteInPanel(left) {
   const note = document.createElement('div');
   note.className = 'kcShrinkNote';
   note.style.cssText = 'margin:0 10px 8px;padding:7px 9px;border-radius:6px;background:#2e2400;color:#f0d68a;font-size:11px';
-  note.textContent = 'Kartaan Click could not keep this add-on box small: ' + left.join(', ') + '. It left it as it was.';
+  note.textContent = 'Kartaan Dispatch could not keep this add-on box small: ' + left.join(', ') + '. It left it as it was.';
   const head = panel.querySelector('h4');
   if (head) head.after(note); else panel.appendChild(note);
   panel.setAttribute('data-kcnote', '1');      // lights the dot on the folded icon

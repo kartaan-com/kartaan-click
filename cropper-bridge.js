@@ -118,7 +118,7 @@ async function bridgeRun(req) {
     await chrome.storage.session.set({ [BRIDGE_TAB]: tab.id });
     onRemoved = (tabId) => { if (tabId === run.tabId) run.finish({ ok: false, reason: 'the cropper tab was closed before the labels were ready' }); };
     chrome.tabs.onRemoved.addListener(onRemoved);
-    connectTimer = setTimeout(() => run.finish({ ok: false, reason: 'the cropper page did not connect in 20 seconds (a slow connection, or Click is not allowed on that page)' }), BRIDGE_CONNECT_MS);
+    connectTimer = setTimeout(() => run.finish({ ok: false, reason: 'the cropper page did not connect in 20 seconds (a slow connection, or Dispatch is not allowed on that page)' }), BRIDGE_CONNECT_MS);
     runTimer = setTimeout(() => run.finish({ ok: false, reason: 'the cropper did not answer in 10 minutes' }), BRIDGE_RUN_MS);
     run.request = { v: BRIDGE_V, type: 'crop', id, files: files.map(f => ({ name: String(f.name), base64: String(f.base64) })) };
     if (req.settings && typeof req.settings === 'object') run.request.settings = req.settings;

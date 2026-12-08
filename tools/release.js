@@ -127,7 +127,7 @@ if (!counts.ok) {
 execFileSync(process.execPath, [path.join(__dirname, 'check.js'), '--release'], { stdio: 'inherit' });
 execFileSync(process.execPath, [path.join(__dirname, 'make-zip.js')], { stdio: 'inherit' });
 
-fs.copyFileSync(path.join(root, `kartaan-click-${manifest.version}.zip`), asset);
+fs.copyFileSync(path.join(root, `kartaan-dispatch-${manifest.version}.zip`), asset);
 console.log(`\nrelease copy ready: ${asset}`);
 
 // ── the version file ────────────────────────────────────────────────────────

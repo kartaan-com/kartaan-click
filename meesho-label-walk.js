@@ -38,10 +38,10 @@ function mlwWhy(rows, shipBy, printed, now) {
   const made = rows.filter(r => !r.notDownloaded), left = rows.filter(r => r.notDownloaded), already = left.filter(r => printed.includes(r.orderId)), rest = left.filter(r => !printed.includes(r.orderId));
   const undated = rest.filter(r => mlwDueDay(r.due, now) === null), late = rest.filter(r => (mlwDueDay(r.due, now) ?? -Infinity) > last);
   const part = [];
-  if (already.length) part.push(already.length + ' already printed by Click');
+  if (already.length) part.push(already.length + ' already printed by Dispatch');
   if (made.length) part.push(made.length + ' label already made (not "Not Downloaded")');
   if (late.length) part.push(late.length + ' due after the cutoff day ' + day(last) + ' (earliest ' + day(Math.min(...late.map(r => mlwDueDay(r.due, now)))) + ')');
-  if (undated.length) part.push(undated.length + ' with a date Click cannot read ("' + String(undated[0].due).slice(0, 20) + '")');
+  if (undated.length) part.push(undated.length + ' with a date Dispatch cannot read ("' + String(undated[0].due).slice(0, 20) + '")');
   return 'The Ready to Ship list shows ' + rows.length + (rows.length === 1 ? ' order' : ' orders') + '; none was picked. ' + part.join('; ') + '.';
 }
 
@@ -63,15 +63,15 @@ async function meeshoLabelWalk(shipBy, io, byHand = false) {
   try { return await meeshoWalkRun(shipBy, io, byHand); } finally { done(); }
 }
 async function meeshoWalkRun(shipBy, io, byHand) {
-  const stopIfUsed = async () => { if (!byHand && !(await io.idle())) throw Object.assign(new Error('you came back to the computer, so Click stopped.'), { used: true }); };
+  const stopIfUsed = async () => { if (!byHand && !(await io.idle())) throw Object.assign(new Error('you came back to the computer, so Dispatch stopped.'), { used: true }); };
   const ask = async (tabId, msg, afterPress = false) => {   // afterPress: the row's Label is already pressed, so the dialog's Label goes on even if he came back (else the box stays open and the order is lost)
     if (!afterPress) await stopIfUsed();
     const r = await io.call(tabId, msg);
-    if (!r || r.ok === false) throw new Error('the Meesho Ready to Ship page is not as Click knows it (' + (r && r.reason || 'no answer from the page: reload the Meesho tab (F5) and press again') + '). Click stopped.' + (r && r.seen ? ' Seen on the page: ' + JSON.stringify(r.seen) : ''));
+    if (!r || r.ok === false) throw new Error('the Meesho Ready to Ship page is not as Dispatch knows it (' + (r && r.reason || 'no answer from the page: reload the Meesho tab (F5) and press again') + '). Dispatch stopped.' + (r && r.seen ? ' Seen on the page: ' + JSON.stringify(r.seen) : ''));
     return r;
   };
   const found = await io.tab();
-  if (!found) throw new Error('open Meesho\'s Orders page in a tab once, signed in, so Click can use it.');
+  if (!found) throw new Error('open Meesho\'s Orders page in a tab once, signed in, so Dispatch can use it.');
   await stopIfUsed();
   const tab = await io.toReady(found);
   // After Click reloads itself, the open Meesho tab can still hold the old script and not answer: put the script back in, once, and ask again.
@@ -87,7 +87,7 @@ async function meeshoWalkRun(shipBy, io, byHand) {
       catch (e) { if (e.used) throw e; throw new Error('Order ' + id + ': ' + (e && e.message || e) + ' (its label may already be made on Meesho).'); }
       const cap = io.capture(tab.id);
       try { await ask(tab.id, { type: 'KC_LABEL_SAVE' }, true); files.push({ ...(await cap.done), name: 'Meesho_' + id + '.pdf' }); }
-      catch (e) { throw new Error('Order ' + id + ': its label was made on Meesho but Click could not take the file (' + (e && e.message || e) + ').'); }
+      catch (e) { throw new Error('Order ' + id + ': its label was made on Meesho but Dispatch could not take the file (' + (e && e.message || e) + ').'); }
       finally { cap.stop(); }
       orderIds.push(id);
     } catch (e) {
@@ -97,7 +97,7 @@ async function meeshoWalkRun(shipBy, io, byHand) {
     if (id !== ids[ids.length - 1]) await io.pause();
   }
   const odd = rows.filter(r => r.notDownloaded && mlwDueDay(r.due, Date.now()) === null).length;   // never skipped without a word
-  return odd ? { files, orderIds, note: 'Left on Meesho: ' + odd + ' with a date Click cannot read.' } : { files, orderIds };
+  return odd ? { files, orderIds, note: 'Left on Meesho: ' + odd + ' with a date Dispatch cannot read.' } : { files, orderIds };
 }
 
 // The real Chrome behind `io`. The Meesho tab: one he already has; the seller id in the address is his own, taken from there.
@@ -121,13 +121,13 @@ const mlwFileFrom = async (item, readBlob) => {
   }
   if (!mlwIsPdf(base64) && /^https:/.test(url)) {
     const host = (/^https:\/\/([^/?#]*)/.exec(url) || [])[1];
-    if (!MLW_FILE_HOSTS.includes(host)) why += (why ? '; ' : '') + 'Click does not read files from that host';
+    if (!MLW_FILE_HOSTS.includes(host)) why += (why ? '; ' : '') + 'Dispatch does not read files from that host';
     else try {   // NET-OK: only Meesho's own site and its label storage (MLW_FILE_HOSTS), and only the address of the label Chrome is saving; the bytes go to the Label Cropper tab, nowhere else.
       const buf = new Uint8Array(await (await fetch(url, { redirect: 'error', credentials: host === 'supplier.meesho.com' ? 'include' : 'omit' })).arrayBuffer());
       base64 = btoa(Array.from(buf, b => String.fromCharCode(b)).join(''));
-    } catch (e) { why += (why ? '; ' : '') + 'Click: ' + (e && e.message || e); }
+    } catch (e) { why += (why ? '; ' : '') + 'Dispatch: ' + (e && e.message || e); }
   }
-  if (!mlwIsPdf(base64)) throw new Error('Click could not read the label file Chrome saved (it is in your Downloads folder): its ' + mlwKind(url) + ' could not be read' + (why ? ' (' + why + ')' : '') + '.');
+  if (!mlwIsPdf(base64)) throw new Error('Dispatch could not read the label file Chrome saved (it is in your Downloads folder): its ' + mlwKind(url) + ' could not be read' + (why ? ' (' + why + ')' : '') + '.');
   return { name, base64 };
 };
 const mlwIo = {

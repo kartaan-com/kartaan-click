@@ -1,45 +1,42 @@
-// Generates the extension icons from scratch — a rounded square with a "K" on it.
-// Written by hand (no image library) so the repo stays dependency-free: anyone who
-// clones it can regenerate the icons with plain `node tools/make-icons.js`.
-// Replace icons/*.png with a real logo whenever there is one.
+// Generates the extension icons from scratch — the Kartaan Dispatch truck: cream on a
+// brown rounded square, gold wheels, as in the approved R909 picture (its 24-unit
+// drawing). Written by hand (no image library) so the repo stays dependency-free:
+// regenerate with plain `node tools/make-icons.js`.
 
 const fs   = require('fs');
 const zlib = require('zlib');
 
-const BG = [30, 58, 138];    // deep indigo
-const FG = [255, 255, 255];  // white K
+const BG    = [92, 26, 10];      // Kartaan brand  #5C1A0A
+const TRUCK = [248, 243, 236];   // Kartaan bg     #F8F3EC
+const GOLD  = [184, 131, 42];    // Kartaan accent #B8832A
 
-function distanceToSegment(px, py, x1, y1, x2, y2) {
-  const dx = x2 - x1, dy = y2 - y1;
-  const lengthSquared = dx * dx + dy * dy;
-  let t = lengthSquared ? ((px - x1) * dx + (py - y1) * dy) / lengthSquared : 0;
-  t = Math.max(0, Math.min(1, t));
-  return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+// Is (x, y) inside a rounded rectangle?
+const inRounded = (x, y, left, top, w, h, r) =>
+  Math.hypot(Math.max(left + r - x, x - (left + w - r), 0), Math.max(top + r - y, y - (top + h - r), 0)) <= r;
+
+// The colour at one point of the 24 x 24 drawing, or null outside the square.
+function colourAt(x, y) {
+  if (!inRounded(x, y, 0, 0, 24, 24, 5)) return null;
+  const v = y + 2;   // the picture's truck sits at 7..21; this centres it
+  if (Math.hypot(x - 7, v - 19) <= 2 || Math.hypot(x - 18, v - 19) <= 2) return GOLD;
+  const box = inRounded(x, v, 2, 7, 13, 11, 2);
+  const cab = x >= 15 && x <= 22 && v <= 18 && v >= (x <= 19 ? 10 : 10 + (x - 19) * 4 / 3);
+  return box || cab ? TRUCK : BG;
 }
 
+// Each pixel is the average of 4 x 4 points, so the edges are smooth.
 function drawIcon(size) {
-  const pad       = size * 0.20;
-  const radius    = size * 0.22;
-  const thickness = size * 0.085;
-  const stemX     = pad + thickness;
-  const midY      = size / 2;
-  const rows      = [];
-
+  const rows = [];
   for (let y = 0; y < size; y++) {
     const row = [0];  // PNG filter byte: 0 = none
     for (let x = 0; x < size; x++) {
-      const cx = x + 0.5, cy = y + 0.5;
-
-      // Rounded-square background: only the four corners need a circle test.
-      const nx = Math.max(radius - cx, cx - (size - radius), 0);
-      const ny = Math.max(radius - cy, cy - (size - radius), 0);
-      if (Math.hypot(nx, ny) > radius) { row.push(0, 0, 0, 0); continue; }
-
-      const onStem  = cx >= pad && cx <= stemX && cy >= pad && cy <= size - pad;
-      const onUpper = distanceToSegment(cx, cy, stemX, midY, size - pad, pad) <= thickness / 2;
-      const onLower = distanceToSegment(cx, cy, stemX, midY, size - pad, size - pad) <= thickness / 2;
-      const ink     = onStem || onUpper || onLower ? FG : BG;
-      row.push(ink[0], ink[1], ink[2], 255);
+      const hits = [];
+      for (let i = 0; i < 16; i++) {
+        const c = colourAt((x + (i % 4 + 0.5) / 4) * 24 / size, (y + (Math.floor(i / 4) + 0.5) / 4) * 24 / size);
+        if (c) hits.push(c);
+      }
+      const mean = k => hits.length ? Math.round(hits.reduce((sum, c) => sum + c[k], 0) / hits.length) : 0;
+      row.push(mean(0), mean(1), mean(2), Math.round(hits.length * 255 / 16));
     }
     rows.push(Buffer.from(row));
   }

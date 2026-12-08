@@ -50,7 +50,7 @@ function cutoffDeliver(platform, clean) {
   return chrome.notifications.create({
     type: 'basic',
     iconUrl: 'icons/icon128.png',
-    title: 'Kartaan Click — ' + platform,
+    title: 'Kartaan Dispatch — ' + platform,
     message: text,
   });
 }

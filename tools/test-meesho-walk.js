@@ -25,7 +25,7 @@ assert.deepStrictEqual(W.mlwPick(rows.concat([{ orderId: 'A', due: '17 Nov', not
 assert.ok(W.mlwMine({ referrer: 'https://supplier.meesho.com/panel/x', url: 'https://storage.googleapis.com/b/Sub_Order_Labels_1.pdf' }) && W.mlwMine({ referrer: '', url: 'data:application/pdf;base64,AA==' }));
 assert.ok(!W.mlwMine({ referrer: 'https://evil.example/', url: 'data:application/pdf;base64,AA==' }) && !W.mlwMine({ referrer: 'https://supplier.meesho.com.evil/', url: 'blob:https://x/1' }) && !W.mlwMine({ url: 'https://a.example/x.png' })); ok('a download counts only if it looks like the label and came from the Meesho page'); 
 // R480W: when nothing is picked, the words say WHY, order by order counts, no buyer text.
-assert.strictEqual(W.mlwWhy(rows, day(18, 12), ['E'], day(18)), 'The Ready to Ship list shows 6 orders; none was picked. 1 already printed by Click; 1 label already made (not "Not Downloaded"); 1 due after the cutoff day 18 Nov (earliest 19 Nov); 1 with a date Click cannot read ("??").' );
+assert.strictEqual(W.mlwWhy(rows, day(18, 12), ['E'], day(18)), 'The Ready to Ship list shows 6 orders; none was picked. 1 already printed by Dispatch; 1 label already made (not "Not Downloaded"); 1 due after the cutoff day 18 Nov (earliest 19 Nov); 1 with a date Dispatch cannot read ("??").' );
 assert.strictEqual(W.mlwWhy([], day(18, 12), [], day(18)), 'The Ready to Ship list shows no orders.');
 assert.strictEqual(W.mlwWhy([{ orderId: 'C', due: '19 Nov', notDownloaded: true }], day(18, 12), [], day(18)), 'The Ready to Ship list shows 1 order; none was picked. 1 due after the cutoff day 18 Nov (earliest 19 Nov).'); ok('nothing picked: the reason is said in words, per kind, with the cutoff day');
 const real = fs.readFileSync('D:\\Click-saved-pages\\2026-11-18\\Sub_Order_Labels_86add923-9fe9-4e13-ae1e-e9d040cdbde3.pdf');
@@ -48,7 +48,7 @@ assert.ok(!W.mlwIsPdf(Buffer.from('<html>').toString('base64'))); ok('a data: ad
   let asked2 = 0, init2; global.fetch = async (u, i) => { asked2++; init2 = i; return { arrayBuffer: async () => Buffer.from('%PDF-1') }; };
   assert.deepStrictEqual(await W.mlwFileFrom({ url: 'https://supplier.meesho.com/x.pdf', filename: 'a/L.pdf' }, async () => ({ ok: true, base64: b64 })), { name: 'L.pdf', base64: b64 }); assert.strictEqual(asked2, 0);
   assert.strictEqual((await W.mlwFileFrom({ url: 'https://storage.googleapis.com/b/x.pdf?sig=1' }, async () => ({ ok: false, reason: 'no' }))).base64, Buffer.from('%PDF-1').toString('base64')); assert.strictEqual(init2.credentials, 'omit', 'no cookies go to Google storage');
-  asked2 = 0; await assert.rejects(W.mlwFileFrom({ url: 'https://cdn.example.com/x.pdf' }, async () => ({ ok: false, reason: 'no' })), /https address of cdn\.example\.com could not be read \(no; Click does not read files from that host\)/); assert.strictEqual(asked2, 0, 'a host that is not Meesho or its label storage is never fetched');
+  asked2 = 0; await assert.rejects(W.mlwFileFrom({ url: 'https://cdn.example.com/x.pdf' }, async () => ({ ok: false, reason: 'no' })), /https address of cdn\.example\.com could not be read \(no; Dispatch does not read files from that host\)/); assert.strictEqual(asked2, 0, 'a host that is not Meesho or its label storage is never fetched');
   global.fetch = was; ok('an https label is tried through the page first, then Click; a failed read names the address kind and the reason, never the path');
   let how; global.fetch = async (u, i) => { how = i.redirect; return { arrayBuffer: async () => Buffer.from('%PDF-1') }; };
   await W.mlwFileFrom({ url: 'https://storage.googleapis.com/b/x.pdf' }, async () => ({ ok: false, reason: 'no' })); assert.strictEqual(how, 'error');
@@ -75,7 +75,7 @@ function io(over = {}) {
   assert.deepStrictEqual(w.calls.slice(0, 7), ['KC_LABEL_CHECK', 'KC_LABEL_ROWS', 'KC_LABEL_OPEN:A', 'KC_LABEL_SAVE', 'STOP', 'KC_LABEL_OPEN:B', 'KC_LABEL_SAVE']); ok('one order at a time: Label, dialog Label, file; files come back WITH their order ids');
 
   w = io({ answer: m => m.type === 'KC_LABEL_CHECK' ? { ok: false, reason: 'the "action" column heading is missing or renamed' } : { ok: true } });
-  await assert.rejects(W.meeshoLabelWalk(day(18), w), /not as Click knows it.*action/); assert.deepStrictEqual(w.calls, ['KC_LABEL_CHECK']); ok('a changed page stops the walk, pressing nothing');
+  await assert.rejects(W.meeshoLabelWalk(day(18), w), /not as Dispatch knows it.*action/); assert.deepStrictEqual(w.calls, ['KC_LABEL_CHECK']); ok('a changed page stops the walk, pressing nothing');
 
   // R480W: after Click reloads itself the Meesho tab may hold the OLD script (no answer): Click puts the script back in, once, then asks again.
   { let first = true; w = io({ answer: m => (m.type === 'KC_LABEL_CHECK' && first) ? (first = false, null) : (m.type === 'KC_LABEL_ROWS' ? { ok: true, rows } : { ok: true }), revive: async id => { w.calls.push('REVIVE:' + id); } });
@@ -84,14 +84,14 @@ function io(over = {}) {
     await assert.rejects(W.meeshoLabelWalk(day(18), w), /no answer from the page.*[Rr]eload the Meesho tab/); assert.deepStrictEqual(w.calls, ['KC_LABEL_CHECK', 'REVIVE:1', 'KC_LABEL_CHECK']); ok('still no answer after that: says plainly to reload the Meesho tab, tried only once'); }
   w = io({ answer: () => null }); await assert.rejects(W.meeshoLabelWalk(day(18), w), /[Rr]eload the Meesho tab/); ok('no answer and nothing to put back: also says reload the Meesho tab');
   { w = io({ answer: m => m.type === 'KC_LABEL_CHECK' ? { ok: false, reason: 'x' } : { ok: true }, revive: async () => { w.calls.push('REVIVE'); } });
-    await assert.rejects(W.meeshoLabelWalk(day(18), w), /not as Click knows it \(x\)/); assert.ok(!w.calls.includes('REVIVE')); ok('a page that answers (even badly) is never re-injected'); }
+    await assert.rejects(W.meeshoLabelWalk(day(18), w), /not as Dispatch knows it \(x\)/); assert.ok(!w.calls.includes('REVIVE')); ok('a page that answers (even badly) is never re-injected'); }
   w = io({ answer: m => m.type === 'KC_LABEL_ROWS' ? { ok: true, rows: [{ orderId: 'C', due: '19 Nov', notDownloaded: true }] } : { ok: true } });
   r = await W.meeshoLabelWalk(day(18, 12), w); assert.deepStrictEqual(r.files, []); assert.deepStrictEqual(r.orderIds, []); assert.match(r.note, /1 due after the cutoff day 18 Nov/); assert.deepStrictEqual(w.calls, ['KC_LABEL_CHECK', 'KC_LABEL_ROWS']); ok('the walk hands the reason back with an empty result, pressing nothing');
   // Review of 18 Nov: once the row's Label is pressed, the dialog's Label is pressed WITHOUT another idle check (else the dialog stays open and the order is lost).
   { let opened = false; w = io({ idle: async () => !opened, answer: m => { if (m.type === 'KC_LABEL_OPEN') opened = true; return m.type === 'KC_LABEL_ROWS' ? { ok: true, rows } : { ok: true }; } });
     r = await W.meeshoLabelWalk(day(18, 12), w); assert.deepStrictEqual(r.orderIds, ['A']); assert.ok(w.calls.includes('KC_LABEL_SAVE')); ok('he comes back between the two presses: the second still goes, the next order does not'); }
   w = io({ capture: () => ({ done: Promise.reject(new Error('the label file did not come in time')), stop() {} }) });
-  await assert.rejects(W.meeshoLabelWalk(day(18, 12), w), /Order A: its label was made on Meesho but Click could not take the file.*did not come in time/); ok('a label made on Meesho but not taken says which order and that it was made');
+  await assert.rejects(W.meeshoLabelWalk(day(18, 12), w), /Order A: its label was made on Meesho but Dispatch could not take the file.*did not come in time/); ok('a label made on Meesho but not taken says which order and that it was made');
   // Second review: every file gets its own name (the order id), and an OPEN that fails after the press still names the order.
   w = io(); r = await W.meeshoLabelWalk(day(18, 12), w); assert.deepStrictEqual(r.files.map(f => f.name), ['Meesho_A.pdf', 'Meesho_B.pdf', 'Meesho_E.pdf']); ok('files are named by order id, so a left-out file is told apart');
   w = io({ answer: m => m.type === 'KC_LABEL_OPEN' ? { ok: false, reason: 'the "Labels generated successfully" message did not come in time' } : (m.type === 'KC_LABEL_ROWS' ? { ok: true, rows } : { ok: true }) });
@@ -107,14 +107,14 @@ function io(over = {}) {
   ok('he comes back before the first label is pressed: the error says so, and does not claim a label may be made');
   { const seen = []; const alive = () => { seen.push('on'); return () => seen.push('off'); };
     await W.meeshoLabelWalk(day(18, 12), io({ alive })); await assert.rejects(W.meeshoLabelWalk(day(18), io({ alive, tab: async () => null }))); assert.deepStrictEqual(seen, ['on', 'off', 'on', 'off']); ok('the worker is kept awake for the walk, and let go after it, also when it fails'); }
-  r = await W.meeshoLabelWalk(day(18, 12), io()); assert.strictEqual(r.note, 'Left on Meesho: 1 with a date Click cannot read.');
+  r = await W.meeshoLabelWalk(day(18, 12), io()); assert.strictEqual(r.note, 'Left on Meesho: 1 with a date Dispatch cannot read.');
   r = await W.meeshoLabelWalk(day(18, 12), io({ answer: m => m.type === 'KC_LABEL_ROWS' ? { ok: true, rows: rows.slice(0, 5) } : { ok: true } })); assert.ok(!('note' in r)); ok('an order skipped for an unreadable date is said even when others print');
 
   w = io({ tab: async () => null });
   await assert.rejects(W.meeshoLabelWalk(day(18), w), /open Meesho/); ok('no Meesho tab: says so');
 
   w = io({ printed: async () => ['A', 'B', 'E'] }); r = await W.meeshoLabelWalk(day(18, 12), w);
-  assert.deepStrictEqual([r.files, r.orderIds], [[], []]); assert.match(r.note, /3 already printed by Click/); assert.ok(!w.calls.some(c => c.startsWith('KC_LABEL_OPEN'))); ok('everything already printed: nothing pressed');
+  assert.deepStrictEqual([r.files, r.orderIds], [[], []]); assert.match(r.note, /3 already printed by Dispatch/); assert.ok(!w.calls.some(c => c.startsWith('KC_LABEL_OPEN'))); ok('everything already printed: nothing pressed');
 
   w = io({ answer: m => m.type === 'KC_LABEL_OPEN' ? { ok: false, reason: 'order A no longer says Not Downloaded' } : m.type === 'KC_LABEL_ROWS' ? { ok: true, rows } : { ok: true } });
   await assert.rejects(W.meeshoLabelWalk(day(18, 12), w), /no longer says Not Downloaded/); ok('the first order failing is an error, nothing handed on');
@@ -241,7 +241,7 @@ function io(over = {}) {
     await send({ type: 'KC_LABEL_SAVE', waitMs: 300 }); assert.deepStrictEqual(pressed, ['own']); ok('page: the button pressed is the one of the smallest box with the words');
     send = load(html); let heard = false;
     assert.strictEqual(handler({ type: 'KC_LABEL_ROWS', waitMs: 0 }, { id: 'someone-else' }, () => { heard = true; }), undefined); assert.strictEqual(heard, false);
-    for (const type of ['KC_LABEL_CHECK', 'KC_LABEL_ROWS']) assert.strictEqual(handler({ type, waitMs: 0 }, { id: 'me' }, () => {}), true); ok('page: only Click is answered, and the answer line is held open'); }
+    for (const type of ['KC_LABEL_CHECK', 'KC_LABEL_ROWS']) assert.strictEqual(handler({ type, waitMs: 0 }, { id: 'me' }, () => {}), true); ok('page: only Dispatch is answered, and the answer line is held open'); }
   { let pauses = 0; await W.meeshoLabelWalk(day(18, 12), io({ pause: async () => { pauses++; } })); assert.strictEqual(pauses, 2); ok('a human-sized pause between orders, none after the last'); }
   finished = true;
   console.log(n + ' checks passed');

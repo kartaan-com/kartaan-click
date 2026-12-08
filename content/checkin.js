@@ -590,7 +590,7 @@ function showSignInPrompt() {
 
   const msg = document.createElement('span');
   msg.style.flex = '1';
-  msg.textContent = 'Kartaan Click — please sign in to ' + site.name
+  msg.textContent = 'Kartaan Dispatch — please sign in to ' + site.name
     + ' in this tab. It picks up on its own the moment you are in, and carries on '
     + 'from here. The other portals were checked as normal.';
 

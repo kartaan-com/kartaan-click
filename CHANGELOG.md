@@ -3,6 +3,10 @@
 Newest first. Every released version has an entry here — the repository refuses a
 change whose version is not listed.
 
+## 1.8.2 — 8 December 2026
+
+Kartaan Click is now called Kartaan Dispatch, with a new truck icon. Your settings stay as they are; labels now save into Downloads → Kartaan Dispatch Labels.
+
 ## 1.8.1 — 8 December 2026
 
 **New: Meesho labels print from Click.** At a Meesho print time, or on Print now, Click uses a Meesho tab you already have open: on Ready to Ship it takes each order due by your cutoff whose label is not downloaded, presses its Label button and the box's Label button as you would, reads back the file Chrome saves, hands it to the Label Cropper and puts the cropped labels in front of you. Then it asks "did you get N?" and marks orders printed only on your yes. A page that does not look as expected stops it, saying what differs. Also: where no cutoff is set, you can type it and press Save right in the panel. New permission: `storage.googleapis.com`, only to read the one label file Meesho hands Chrome.
