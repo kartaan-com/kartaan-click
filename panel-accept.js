@@ -107,8 +107,7 @@ async function showTicked() {
   $('autoCounts').replaceChildren(
     el('span', 'p-chip', 'Flipkart ' + (f.accept || []).length + ' ticked'),
     el('span', 'p-chip', 'Meesho ' + (f.meeshoAccept || []).length + ' ticked'));
-  const v = acceptView(saved);
-  $('autoWarn').textContent = v.warn ? v.text : '';
+  $('autoWarn').textContent = acceptWarning(saved);
 }
 
 // ── the record: fifteen days of accepted orders ─────────────────────────────
@@ -197,9 +196,16 @@ async function saveAuto() {
   setTimeout(() => { $('autoSaved').textContent = ''; }, 9000);
 }
 
-async function clearAccepts() {
+async function clearAccepts() {   // the listener below redraws the list
   await chrome.storage.local.remove(ACCEPT_LOG);
-  showAcceptLog();
+}
+
+// The saved answers into the boxes. Also run when they change (another panel window),
+// so an old form can never switch accepting back on when it is saved.
+async function loadAuto() {
+  const saved = (await store(AUTO_KEY))[AUTO_KEY] || {};
+  fillAuto({ ...AUTO_DEFAULTS, ...saved, sites: { ...AUTO_DEFAULTS.sites, ...(saved.sites || {}) } });
+  return saved;
 }
 
 // Called once the tab is on the page. The Read-first box stays open while accepting is off.
@@ -207,11 +213,10 @@ async function startAccepting() {
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
     if (changes[ACCEPT_LOG]) showAcceptLog();
+    if (changes[AUTO_KEY]) loadAuto();
     if (changes[AUTO_KEY] || changes.kcOrdersFilter) showTicked();
   });
-  const saved = (await store(AUTO_KEY))[AUTO_KEY] || {};
-  fillAuto({ ...AUTO_DEFAULTS, ...saved, sites: { ...AUTO_DEFAULTS.sites, ...(saved.sites || {}) } });
-  $('autoRead').open = !saved.enabled;
+  $('autoRead').open = !(await loadAuto()).enabled;
   await showTicked();
   await showAcceptLog();
 }

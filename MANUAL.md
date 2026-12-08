@@ -377,9 +377,9 @@ actually clicked.
 ### The record — 15 days of runs
 
 Both lists — **What the rounds did** (settings page) and **What it accepted for
-you** (panel, Accepting tab) — keep **15 days**. Both start
+you** (panel, Accepting tab) — keep **15 days**. The rounds table starts
 with Date (written once per day, so a day reads as one block), Time and Portal.
-After that they differ:
+The accepted list is one line each: date and time, portal, SKU, due, result.
 
 **What the rounds did**
 
@@ -387,14 +387,6 @@ After that they differ:
 |---|---|
 | What it did | The order tabs it clicked through, in order |
 | How it went | Anything worth knowing — "in your own tab", or what stopped it |
-
-**What it accepted for you**
-
-| Column | What it holds |
-|---|---|
-| SKU | The SKU of the order it accepted |
-| Due | The dispatch group it came from, e.g. "Dispatch by 12 PM, Today" |
-| Result | "accepted", or the summary line at the end of a run |
 
 Anything that needs your attention — a portal wanting a sign-in, a page that never
 answered, a word it could not find — is **shaded**, so you can find the bad days
