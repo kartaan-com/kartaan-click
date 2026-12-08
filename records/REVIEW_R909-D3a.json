@@ -1,0 +1,16 @@
+{
+ "record": "review",
+ "commit": "6489782",
+ "run_at": "2026-12-08T14:54:48.000Z",
+ "tool": "Claude Opus subagent (higher than the Sonnet 5.5 that wrote it, D1120)",
+ "invoked_as": "fresh read-only review of git diff 8757f7f..b5f93ce (the whole D3 before the split), then of D3a 8757f7f..9c610ad; ran every tools/test-*.js and check.js. 6489782 adds two checks to test-panel-page.js only",
+ "ran_by": "Dispatch R909 session (Sonnet 5.5)",
+ "found": [
+  {"severity": "Medium", "what": "four new unit checks were on a comment line and never ran", "outcome": "fixed 9c610ad; the file now asserts its own count"},
+  {"severity": "Medium", "what": "typed, unsaved cutoff values were wiped when the boxes were drawn again", "outcome": "fixed 9c610ad"},
+  {"severity": "Low", "what": "an emptied time removed a saved cutoff even with minutes typed", "outcome": "fixed 9c610ad: both boxes must be empty"},
+  {"severity": "Medium", "what": "a stale ERP style file only warns in check.js; also L3, L5, L6", "outcome": "not in D3a: belongs to D3b, which takes it"},
+  {"severity": "Low", "what": "Accepting and Check-ins tabs do not refresh; tabs not marked as tabs for screen readers; the (i) fold closes on a redraw; a redraw takes the cursor", "outcome": "open: D4/D5 replace those tabs' contents; the rest for the D6 tidy"},
+  {"severity": "Low", "what": "the CI jsdom install has no lock file", "outcome": "accepted: test tool only, version pinned, never shipped"}
+ ]
+}

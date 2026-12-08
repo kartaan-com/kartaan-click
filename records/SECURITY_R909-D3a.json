@@ -1,0 +1,12 @@
+{
+ "record": "security",
+ "commit": "6489782",
+ "run_at": "2026-12-08T14:54:48.000Z",
+ "tool": "Claude Opus subagent (separate list in the same fresh read)",
+ "invoked_as": "read-only security read against SEC1 and SEC2 section 8 of 8757f7f..9c610ad (6489782 changes a test file only)",
+ "ran_by": "Dispatch R909 session (Sonnet 5.5)",
+ "permissions_added": [],
+ "found": [],
+ "checked": "SEC1 47 (manifest changes only the version), 48 (content policy unchanged), 49 and 25 (screen built from nodes with textContent; no innerHTML, eval or new Function in shipped code), 06/07 (no secrets), 43 (store text matches); nothing new leaves the computer; the cutoff record keeps its shape",
+ "not_checked": "background.js and content scripts (not touched); SEC2 section 8 row 49 and the history secret scan (round D6); release.js"
+}
