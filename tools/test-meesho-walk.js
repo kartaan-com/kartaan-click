@@ -48,6 +48,9 @@ assert.ok(!W.mlwIsPdf(Buffer.from('<html>').toString('base64'))); ok('a data: ad
   assert.strictEqual((await W.mlwFileFrom({ url: 'https://storage.googleapis.com/b/x.pdf?sig=1' }, async () => ({ ok: false, reason: 'no' }))).base64, Buffer.from('%PDF-1').toString('base64')); assert.strictEqual(init2.credentials, 'omit', 'no cookies go to Google storage');
   asked2 = 0; await assert.rejects(W.mlwFileFrom({ url: 'https://cdn.example.com/x.pdf' }, async () => ({ ok: false, reason: 'no' })), /https address of cdn\.example\.com could not be read \(no; Click does not read files from that host\)/); assert.strictEqual(asked2, 0, 'a host that is not Meesho or its label storage is never fetched');
   global.fetch = was; ok('an https label is tried through the page first, then Click; a failed read names the address kind and the reason, never the path');
+  global.fetch = async () => ({ url: 'https://evil.example/x.pdf', arrayBuffer: async () => Buffer.from('%PDF-1') });
+  await assert.rejects(W.mlwFileFrom({ url: 'https://storage.googleapis.com/b/x.pdf' }, async () => ({ ok: false, reason: 'no' })), /sent on to another site/);
+  global.fetch = was; ok('a label address that sends Click on to another site is refused');
 
 })().then(() => {})
 .catch(e => { console.error('FAILED', e); process.exit(1); });
@@ -97,6 +100,13 @@ function io(over = {}) {
   let left = 4;   // idle for the check, the rows and the first Label (the dialog's Label is no longer checked), then he comes back
   w = io({ idle: async () => left-- > 0 });
   r = await W.meeshoLabelWalk(day(18, 12), w); assert.deepStrictEqual(r.orderIds, ['A']); assert.ok(/Stopped after 1 of 3.*came back/.test(r.note)); ok('he comes back mid-walk: the finished label is kept, the rest stop, and it says so');
+  // Second review (8 Dec): a timed print interrupted before any label is marked "used", so print-flow waits again instead of dropping it.
+  for (const yes of [0, 1, 2]) { let k = yes; w = io({ idle: async () => k-- > 0 }); await assert.rejects(W.meeshoLabelWalk(day(18, 12), w), e => e.used === true && !/may already be made/.test(e.message), 'after ' + yes + ' idle checks'); }
+  ok('he comes back before the first label is pressed: the error says so, and does not claim a label may be made');
+  { const seen = []; const alive = () => { seen.push('on'); return () => seen.push('off'); };
+    await W.meeshoLabelWalk(day(18, 12), io({ alive })); await assert.rejects(W.meeshoLabelWalk(day(18), io({ alive, tab: async () => null }))); assert.deepStrictEqual(seen, ['on', 'off', 'on', 'off']); ok('the worker is kept awake for the walk, and let go after it, also when it fails'); }
+  r = await W.meeshoLabelWalk(day(18, 12), io()); assert.strictEqual(r.note, 'Left on Meesho: 1 with a date Click cannot read.');
+  r = await W.meeshoLabelWalk(day(18, 12), io({ answer: m => m.type === 'KC_LABEL_ROWS' ? { ok: true, rows: rows.slice(0, 5) } : { ok: true } })); assert.ok(!('note' in r)); ok('an order skipped for an unreadable date is said even when others print');
 
   w = io({ tab: async () => null });
   await assert.rejects(W.meeshoLabelWalk(day(18), w), /open Meesho/); ok('no Meesho tab: says so');

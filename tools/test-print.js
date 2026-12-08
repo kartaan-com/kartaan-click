@@ -490,6 +490,33 @@ async function check(name, fn) {
     assert.strictEqual(store.kcPrintLog.length, 20);
   });
 
+  // ── R480W second review: a Meesho label once made is never fetched again, so every failure says where it is ──
+  const made = async () => ({ files: [{ name: 'a.pdf', base64: 'JVBERg==' }], orderIds: ['A'] });
+  const last = () => said[said.length - 1].message;
+  await check('R480W: "No" on Meesho points to the Downloads folder, never "offered again"; other platforms keep that line', async () => {
+    await setup(); await main('meesho', T(15, 18, 0)); await click(idOf('meesho'), 1);
+    assert.ok(/Downloads folder/.test(last()) && !/offered again/.test(last()), last());
+    await setup(['18:00'], ['flipkart']); await main('flipkart', T(15, 18, 0)); await click(idOf('flipkart'), 1); assert.ok(/offered again/.test(last()));
+  });
+  await check('R480W: labels made, then the cropper fails or the print tab cannot open: the words say where the labels are', async () => {
+    await setup(); P.printSources.meesho = made; bridgeImpl = async () => ({ ok: false, reason: 'the cropper page broke.' }); await main('meesho', T(15, 18, 0));
+    assert.ok(/not made.*Downloads folder/.test(last()), last());
+    await setup(); P.printSources.meesho = made; const was = chrome.tabs.create; chrome.tabs.create = async () => { throw new Error('no tab'); };
+    await main('meesho', T(15, 18, 0)); chrome.tabs.create = was; assert.ok(/no tab.*Downloads folder/.test(last()), last());
+    await setup(); P.printSources.meesho = async () => { throw new Error('page changed'); }; await main('meesho', T(15, 18, 0)); assert.ok(!/Downloads folder/.test(last()), 'nothing made: no such line');
+  });
+  await check('R480W: labels too big to keep do not hide the real reason', async () => {
+    await setup(); P.printSources.meesho = made; bridgeImpl = async () => ({ ok: false, reason: 'the cropper page broke.' });
+    const was = chrome.storage.session.set; chrome.storage.session.set = async o => { if ('kcPrintHeld_meesho' in o) throw new Error('quota'); return was(o); };
+    const log = console.log; console.log = () => {}; await main('meesho', T(15, 18, 0)); console.log = log; chrome.storage.session.set = was;
+    assert.ok(/the cropper page broke/.test(last()) && !/quota/.test(last()), last());
+  });
+  await check('R480W: he comes back before the first label of a timed print: it waits again and prints later, not dropped', async () => {
+    await setup(); let walks = 0; P.printSources.meesho = async () => { if (!walks++) { idleActive = true; throw Object.assign(new Error('you came back'), { used: true }); } return made(); };
+    await main('meesho', T(15, 18, 0)); assert.strictEqual(store.kcPrintRun_meesho.state, 'waiting'); assert.ok(alarms.kcPrintWait_meesho);
+    idleActive = false; await ring('kcPrintWait_meesho', T(15, 18, 1)); assert.strictEqual(store.kcPrintRun_meesho.state, 'asked');
+  });
+
   if (failed) { console.log(failed + ' check(s) failed'); process.exit(1); }
   console.log('print checks: all passed');
 })().catch(e => { console.error(e); process.exit(1); });

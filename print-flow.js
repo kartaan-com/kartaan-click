@@ -31,6 +31,7 @@ const PRINT_PDFS    = 'kcPrintPdfs_';      // session storage, + platform_at: th
 const PRINT_LATE_MS = 5 * 60 * 1000;       // later than this after its time = the computer was off: ask, never print (D664)
 const PRINT_WAIT_MS = 2 * 60 * 60 * 1000;  // a print waiting for a free computer gives up after this
 const PRINT_WAIT_MSG = 'Time to print. Print now? Otherwise it waits for a quiet moment.';
+const PRINT_MEESHO_LEFT = ' Meesho now shows these labels as Downloaded, so Click will not fetch them again: they are in your Downloads folder (Sub_Order_Labels files).';
 const PRINT_SHOWN   = 'kcPrintShown';       // session storage: set once per browser run; gone when the browser closes
 const PRINT_LOG     = 'kcPrintLog';        // [{ ts, p, text, bridge? }] newest first, at most 20: what the last runs did (the panel shows it)
 const PRINT_PLATFORMS = ['meesho', 'flipkart', 'amazon'];
@@ -182,6 +183,8 @@ async function printStart(p, at, since = Date.now(), byHand = false) {
   chrome.notifications.clear(goId(p, at));   // a "Print now?" for this time is spent
   const name = printName(p);
   const stop = async (message, bridge) => { await runEnd(p); await printNote(p, message, bridge); return printSay(name, message); };
+  // Meesho calls a label "Downloaded" once it is made, so Click never picks that order again: any failure after that says where the labels are.
+  let left = '';
   try {
     const saved = await chrome.storage.local.get([PRINT_KEY, 'kcCutoff']);
     const source = printSources[p];
@@ -191,10 +194,11 @@ async function printStart(p, at, since = Date.now(), byHand = false) {
     if (shipBy === null) return await stop('There is no cutoff set for ' + name + ', so Click cannot tell what to print. Nothing was printed.');
     // Labels already fetched for THIS print time, kept when the cropper was busy: the walk changes Meesho (the labels stop saying "Not Downloaded"), so it must not run twice.
     const heldKey = 'kcPrintHeld_' + p, held = ((await chrome.storage.session.get(heldKey))[heldKey]) || null;
-    const hold = g => !Array.isArray(g) && g && g.orderIds && g.orderIds.length ? chrome.storage.session.set({ [heldKey]: { ts: Date.now(), got: g } }) : null;
+    const hold = g => !Array.isArray(g) && g && g.orderIds && g.orderIds.length ? chrome.storage.session.set({ [heldKey]: { ts: Date.now(), got: g } }).catch(e => console.log('[Kartaan Click] could not keep the labels: ' + e)) : null;   // too big to keep: the real reason is still said
     const got = held && Date.now() - held.ts < 6 * 3600000 ? held.got : await source(shipBy, { byHand });   // a list of files, or { files, orderIds }: the ids the walk fetched (N9)
     const files = Array.isArray(got) ? got : got && got.files, fetched = got && !Array.isArray(got) && Array.isArray(got.orderIds) ? got.orderIds : null;
     if (!files || files.length === 0) return await stop('Nothing to print.' + (got && got.note ? ' ' + got.note : ''));
+    if (p === 'meesho' && fetched && fetched.length) left = PRINT_MEESHO_LEFT;
     const r = await bridgeRun({ platform: p, files }).catch(async e => { await hold(got); throw e; });
     if (!r.ok) await hold(got);   // the labels are made on Meesho: keep them for the next try, whatever the reason (busy, page broke)
     if (!r.ok && r.reason === printBusy) {   // something else is using the cropper: try again in a minute, same record
@@ -202,7 +206,7 @@ async function printStart(p, at, since = Date.now(), byHand = false) {
       return chrome.alarms.create(PRINT_WAIT + p, { delayInMinutes: 1 });
     }
     if (r.ok) await chrome.storage.session.remove(heldKey);
-    if (!r.ok) return await stop('Labels were not made: ' + r.reason + ' Nothing was printed.', r.reason);
+    if (!r.ok) return await stop('Labels were not made: ' + r.reason + ' Nothing was printed.' + left, r.reason);
     const mode = ((saved[PRINT_KEY] || {})[p] || {}).mode;
     await (Object.prototype.hasOwnProperty.call(PRINT_MODES, mode) ? PRINT_MODES[mode] : PRINT_MODES.silent)(PRINT_PDFS + p + '_' + at, r.outputs);
     // The orders a Yes marks printed are the ones the walk fetched, never the ones the cropper page says it read (N9).
@@ -215,7 +219,8 @@ async function printStart(p, at, since = Date.now(), byHand = false) {
     await printNote(p, rec.msg, 'ok');
     return printShow(p, rec);
   } catch (e) {
-    return stop('Something went wrong and nothing was printed: ' + (e && e.message || e));
+    if (e && e.used) return printWait(p, at, since);   // he came back before any label was made: wait for 3 idle minutes again (N063)
+    return stop('Something went wrong and nothing was printed: ' + (e && e.message || e) + left);
   }
 }
 
@@ -269,7 +274,7 @@ const printClick = (id, button) => printSerial(async () => {
   }
   await runEnd(p);
   await printNote(p, button === 0 ? 'Answered: got them. Marked as printed.' : 'Answered: no. Not marked as printed.');
-  if (button !== 0) await printSay(printName(p), 'Not marked as printed. They will be offered again at the next print time.');
+  if (button !== 0) await printSay(printName(p), 'Not marked as printed.' + (p === 'meesho' ? PRINT_MEESHO_LEFT : ' They will be offered again at the next print time.'));
   if (rec.pendingAt && printPlan(await chrome.storage.local.get([PRINT_KEY, 'kcCutoff']), p).due !== null) await printOffer(p, rec.pendingAt, 'Time to print. Print now?');   // the print time that came while this question was open
 });
 
