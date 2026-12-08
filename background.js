@@ -32,7 +32,7 @@ let _labelTabId = null;
 // Downloads folder — an absolute path anywhere else on the disk is rejected by
 // the browser, so this is as close to "a folder of your own" as an extension can
 // get. Nothing outside this folder is affected.
-const LABEL_FOLDER = 'Kartaan Click Labels';
+const LABEL_FOLDER = 'Kartaan Dispatch Labels';
 
 const isArmed = () => _labelArmedAt && Date.now() - _labelArmedAt < ARM_WINDOW_MS;
 

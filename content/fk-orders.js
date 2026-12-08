@@ -97,7 +97,7 @@ const SAVE_HELP = [
   'For hands-free label printing, the browser must stop asking where to save:',
   '  Chrome: Settings → Downloads → turn OFF "Ask where to save each file before downloading"',
   '  Edge:   Settings → Downloads → turn OFF "Ask me what to do with each download"',
-  'Labels then save on their own into your Downloads → "Kartaan Click Labels" folder.',
+  'Labels then save on their own into your Downloads → "Kartaan Dispatch Labels" folder.',
 ].join('\n');
 
 // The two Active Orders tabs this works on. `labels` are the exact button texts
@@ -593,7 +593,7 @@ function buildPanel(mode) {
     // Drawn collapsed. A first-time panel stays collapsed (see the storage read
     // below); one that was left open is opened again a moment later, and starting
     // closed means it never flashes open across the page first.
-    '<h4><span>Kartaan Click — ' + mode.title + '</span><button id="__kcToggle" title="Expand">+</button></h4>',
+    '<h4><span>Kartaan Dispatch — ' + mode.title + '</span><button id="__kcToggle" title="Expand">+</button></h4>',
     // ⚠️ THESE TWO SIT OUTSIDE THE COLLAPSIBLE BODY ON PURPOSE. Both exist to tell
     // the seller something BEFORE they act — that a browser setting will stall every
     // label, and that a newer version is out. The panel now starts collapsed, so
@@ -610,7 +610,7 @@ function buildPanel(mode) {
         + 'To make it hands-free:<br>'
         + '<b style="display:inline">Chrome</b> — Settings → Downloads → turn off "Ask where to save each file before downloading"<br>'
         + '<b style="display:inline">Edge</b> — Settings → Downloads → turn off "Ask me what to do with each download"<br><br>'
-        + 'Labels then save on their own into <b style="display:inline">Downloads → Kartaan Click Labels</b>.'
+        + 'Labels then save on their own into <b style="display:inline">Downloads → Kartaan Dispatch Labels</b>.'
         + '<button id="__kcNoticeOk">Got it, don\'t show again</button>'
         + '</div>'
       : ''),
@@ -667,8 +667,8 @@ function buildPanel(mode) {
   const toggle = panel.querySelector('#__kcToggle');
   const applyCollapsed = c => {
     body.style.display = c ? 'none' : '';
-    panel.classList.toggle('kcI', c);          // folded = a small round KC icon
-    toggle.textContent = c ? 'KC' : '–';
+    panel.classList.toggle('kcI', c);          // folded = a small round KD icon
+    toggle.textContent = c ? 'KD' : '–';
     toggle.title       = c ? 'Expand' : 'Collapse';
   };
   // ⚠️ OPEN IT FIRST, REMEMBER IT AFTER. This used to wait on storage before

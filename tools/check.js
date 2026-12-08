@@ -83,7 +83,7 @@ if (!failures.length) {
   const tmp = path.join(os.tmpdir(), `kc-check-${Date.now()}.zip`);
   try {
     execFileSync(process.execPath, [path.join(root, 'tools', 'make-zip.js')], { stdio: 'ignore' });
-    const built = path.join(root, `kartaan-click-${manifest.version}.zip`);
+    const built = path.join(root, `kartaan-dispatch-${manifest.version}.zip`);
     fs.copyFileSync(built, tmp);
     const listed = listZip(tmp);
 
@@ -314,7 +314,7 @@ if (!exists('CHANGELOG.md')) {
 }
 
 // ── 11. The submission notes must match the version being built ─────────────
-if (exists('STORE-LISTING.md') && !read('STORE-LISTING.md').includes(`kartaan-click-${manifest.version}.zip`)) {
+if (exists('STORE-LISTING.md') && !read('STORE-LISTING.md').includes(`kartaan-dispatch-${manifest.version}.zip`)) {
   fail('stale submission notes',
     `manifest.json is version ${manifest.version} but STORE-LISTING.md still names a different ZIP`);
 }

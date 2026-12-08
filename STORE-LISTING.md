@@ -9,18 +9,18 @@ unless you want to reword it.
    your Microsoft account, and choose the **Microsoft Edge** program.
    There is no fee for Edge — unlike Chrome, which charges $5.
 2. Build the upload file: `node tools/make-zip.js`, which produces
-   `kartaan-click-1.8.1.zip` with `manifest.json` at the top level.
+   `kartaan-dispatch-1.8.2.zip` with `manifest.json` at the top level.
 
 ## Listing fields
 
 **Name**
-Kartaan Click
+Kartaan Dispatch
 
 **Short description** (under 132 characters)
-Free workflow fixes for seller and warehouse teams — the VMS packing box clears itself, and Flipkart orders go one click at a time.
+Accepts orders, prints labels and marks orders ready to dispatch on seller sites. The VMS packing box clears itself.
 
 **Description**
-Kartaan Click removes small, repetitive clicks from the tools that seller and warehouse teams use all day. It is free, from Kartaan.
+Kartaan Dispatch removes small, repetitive clicks from the tools that seller and warehouse teams use all day. It is free, from Kartaan.
 
 We are sellers ourselves. Every tool in here was built to solve a problem we ran into in our own warehouse, and then shared publicly so anyone else caught by the same thing can use it.
 
@@ -34,19 +34,19 @@ Flipkart Active Orders — one order at a time, without you sitting there:
 
 Flipkart's bulk actions on Active Orders normally work fine. But now and again they do not go through, and until they do, every order has to be handled with its own individual click. When you have a hundred of them, that is an hour of clicking.
 
-Kartaan Click puts a small panel on the Active Orders page that works through the list for you — marking orders ready to dispatch, printing shipping labels, or accepting new orders, depending on which tab you are on. You can scan your SKUs first and tick only the ones you want to work through. It never starts on its own: you press Start, you set how many to stop after, and you can press Stop at any time.
+Kartaan Dispatch puts a small panel on the Active Orders page that works through the list for you — marking orders ready to dispatch, printing shipping labels, or accepting new orders, depending on which tab you are on. You can scan your SKUs first and tick only the ones you want to work through. It never starts on its own: you press Start, you set how many to stop after, and you can press Stop at any time.
 
-Printing labels saves each one into a Kartaan Click Labels folder inside your normal Downloads folder.
+Printing labels saves each one into a Kartaan Dispatch Labels folder inside your normal Downloads folder.
 
 Portal check-ins — off until you switch them on:
 
-Flipkart, Meesho and Amazon all take note of how often a seller is actually on the portal looking at their orders. If you would rather not stop what you are doing to open three portals every half hour, Kartaan Click can do that round for you: it opens each one behind whatever you are working on, clicks through the order tabs, and leaves the tab open — one per portal, already signed in, so the next round has no login to get past.
+Flipkart, Meesho and Amazon all take note of how often a seller is actually on the portal looking at their orders. If you would rather not stop what you are doing to open three portals every half hour, Kartaan Dispatch can do that round for you: it opens each one behind whatever you are working on, clicks through the order tabs, and leaves the tab open — one per portal, already signed in, so the next round has no login to get past.
 
 You set the hours it may do this in, how far apart the rounds are, and which portals are included. It is off out of the box, it reads no order or customer details, and nothing from those pages ever leaves your computer.
 
 Accepting orders — off until you switch it on, and still off until you name the SKUs:
 
-Orders arrive all day and each one has to be accepted before it can be packed. Kartaan Click can do that for you on Flipkart and Meesho — but only within limits you set, because accepting an order is a promise to dispatch it by a date. You tick which of your own SKUs it may accept, you set how far ahead it may go (only what is due today, or today and tomorrow, or up to 30 days out), and you can put a daily number against any SKU so it never takes on more of something than you have — 0 for none of it today, blank for no limit. There is a daily ceiling for the whole portal as well. On Flipkart a single row can cover several orders at once, and every limit is counted in orders rather than presses, so those limits mean what they say. The only thing it presses to accept an order is Accept — it also opens rows, groups and pages in order to read them — and if it cannot read when an order is due, it leaves that order alone.
+Orders arrive all day and each one has to be accepted before it can be packed. Kartaan Dispatch can do that for you on Flipkart and Meesho — but only within limits you set, because accepting an order is a promise to dispatch it by a date. You tick which of your own SKUs it may accept, you set how far ahead it may go (only what is due today, or today and tomorrow, or up to 30 days out), and you can put a daily number against any SKU so it never takes on more of something than you have — 0 for none of it today, blank for no limit. There is a daily ceiling for the whole portal as well. On Flipkart a single row can cover several orders at once, and every limit is counted in orders rather than presses, so those limits mean what they say. The only thing it presses to accept an order is Accept — it also opens rows, groups and pages in order to read them — and if it cannot read when an order is due, it leaves that order alone.
 
 It is off out of the box, and switching it on is not enough on its own: until you have ticked at least one SKU, it accepts nothing at all.
 
@@ -89,7 +89,7 @@ panel was dragged to, and the panel's log. All of it is local to the user's brow
 and none of it is transmitted.
 
 *downloads* — the Print Labels tool exists to get shipping label files onto the
-user's disk. `downloads` is used to file each label into a "Kartaan Click Labels"
+user's disk. `downloads` is used to file each label into a "Kartaan Dispatch Labels"
 folder inside the user's own Downloads folder and to report whether it saved
 successfully. It is armed by the extension only in the seconds after the user
 presses Print Labels, and is completely inert at all other times: downloads the

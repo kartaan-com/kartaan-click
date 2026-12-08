@@ -38,7 +38,7 @@ function platformBox(p, saved, said) {
     now.disabled = true; said.textContent = nameOf(p) + ': starting…';
     chrome.runtime.sendMessage({ type: 'KC_PRINT_NOW', platform: p }, r => {
       void chrome.runtime.lastError; now.disabled = false;
-      said.textContent = r && r.ok ? nameOf(p) + (r.waiting ? ': the Label Cropper is busy — Click tries again in a minute.' : ': print started — see the notice.') : nameOf(p) + ': ' + ((r && r.reason) || 'Click did not answer.');
+      said.textContent = r && r.ok ? nameOf(p) + (r.waiting ? ': the Label Cropper is busy — Dispatch tries again in a minute.' : ': print started — see the notice.') : nameOf(p) + ': ' + ((r && r.reason) || 'Dispatch did not answer.');
     });
   });
   const box = el('div', 'p-platform', null, [el('div', 'p-platform-name', nameOf(p)),
@@ -57,7 +57,7 @@ function printingCard(saved, said) {
   mode.value = current;
   mode.addEventListener('change', async () => { for (const p of ['meesho', 'flipkart', 'amazon']) await savePrintTimes(p, { mode: mode.value }); });
   return el('div', 'p-card', null, [el('h2', 'p-title', 'Printing, by platform'),
-    el('p', 'p-note', 'At each print time Click makes the labels for everything due by the next cutoff and prints them. It waits while you are using the computer. If the computer was off at a print time, it asks you instead of printing late.'),
+    el('p', 'p-note', 'At each print time Dispatch makes the labels for everything due by the next cutoff and prints them. It waits while you are using the computer. If the computer was off at a print time, it asks you instead of printing late.'),
     el('div', 'p-grid', null, ['meesho', 'flipkart', 'amazon'].map(p => platformBox(p, saved, said))),
     el('div', 'p-row', null, [el('span', 'p-label', 'How labels reach paper'), mode]),
     el('p', 'p-note', 'Straight away needs Chrome started with the kiosk-printing setting; without it Chrome shows its own print box. Up to 6 times a day per platform.'), said]);
@@ -66,7 +66,7 @@ function printingCard(saved, said) {
 function statusCard(saved, res) {
   const cr = cropperView(saved.kcPrintLog);
   const rows = el('div', 'p-kv', null, [el('span', '', 'Label Cropper'), state(cr.text, cr.ok === null ? '' : cr.ok ? 'yes' : 'no'),
-    el('span', '', 'Click version'), el('span', '', chrome.runtime.getManifest().version), el('span', '', 'Reload'), el('span', '', reloadView(res, chrome.runtime.getManifest().version))]);
+    el('span', '', 'Dispatch version'), el('span', '', chrome.runtime.getManifest().version), el('span', '', 'Reload'), el('span', '', reloadView(res, chrome.runtime.getManifest().version))]);
   return el('div', 'p-card', null, [el('h2', 'p-title', 'Status'), rows]);
 }
 

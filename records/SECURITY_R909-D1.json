@@ -1,0 +1,10 @@
+{
+ "record": "security",
+ "commit": "e07d88d",
+ "run_at": "2026-12-08T11:40:53.042Z",
+ "tool": "Claude Opus subagent (separate list in the same fresh read)",
+ "invoked_as": "read-only security read against SEC1 and SEC2 section 8 of the same two diffs",
+ "ran_by": "Dispatch R909 session (Sonnet 5.5)",
+ "found": "no findings. Checked SEC1 47, 48, 49, 06/07, 25, 43: no new permission or address, content policy unchanged, no secrets, no new innerHTML/eval/fetch, extension id unchanged",
+ "not_checked": "version file read as text and the secret scans (round D6); server, sign-in, library and AI items (none in this diff)"
+}

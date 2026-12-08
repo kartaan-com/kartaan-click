@@ -1,4 +1,4 @@
-# Privacy Policy — Kartaan Click
+# Privacy Policy — Kartaan Dispatch
 
 Last updated: 4 September 2026
 
@@ -143,13 +143,13 @@ Here is exactly what each of the things it asks for is used for.
 | Permission | What it is used for |
 |---|---|
 | `storage` | Remembering things between page loads on your own computer: whether a run is in progress and how far it has got, which SKUs you ticked and the daily number you set against each, how many of each SKU have been accepted today, the list of orders that were accepted, where you dragged the panel, and the panel's log. This is your browser's own storage. Nothing in it is sent anywhere. |
-| `downloads` | Saving Flipkart shipping labels. When you print labels, the extension files each one into a **Kartaan Click Labels** folder inside your normal Downloads folder, and reports back whether it saved. |
+| `downloads` | Saving Flipkart shipping labels. When you print labels, the extension files each one into a **Kartaan Dispatch Labels** folder inside your normal Downloads folder, and reports back whether it saved. |
 | `alarms` | Knowing when the next portal check-in is due. A browser alarm is the only timer that survives the extension being put to sleep, which browsers do within about half a minute of it doing nothing. It holds one time and nothing else. |
 | `notifications` | Showing one small notice on your computer at the cutoff reminder time you set for a platform, for example "Flipkart: cutoff at 4:00 pm, in 30 min". The times are kept only on your computer. Nothing is sent anywhere, and it opens no seller page. |
 | `idle` | Asking the browser one yes-or-no question before a timed check-in: has anybody used this computer in the last 3 minutes? If so, the round waits until the computer has been left alone. The browser only answers "in use", "left alone" or "locked" — nothing about what you were doing. Nothing is stored or sent. |
 | `activeTab` and `scripting` | Copy product details. When you press that button in the pop-up, the browser lets the extension read the one tab you are looking at, for that one press, and the extension runs a small reader on it. It reads the product's public details (title, price, description, specifications, rating, image links; on Meesho and Flipkart, the text that product page shows) and puts them on your clipboard. Nothing is stored and nothing is sent anywhere; where you paste it is your choice. It only works on the shop pages of Amazon.in, Meesho and Flipkart (not their seller portals), and never on a page you did not have in front of you when you pressed the button. It does not get past robot checks. |
 | access to `seller.flipkart.com`, `supplier.meesho.com`, `sellercentral.amazon.in` | Two things, both about your own seller portals: running the tools described above on those pages, and — before a check-in opens a new tab — asking the browser whether you already have that portal open, so it can use your tab instead of adding another. Tabs on any other site are never looked at. |
-| access to `storage.googleapis.com` | One thing: after Click makes a Meesho label for you, Meesho hands Chrome the label file from its own Google storage link. Click reads that one file back so it can give it to the Label Cropper tab you already use. It is read without cookies, only for the label Chrome is saving in that moment, and sent nowhere else. Tabs on that site are never looked at. |
+| access to `storage.googleapis.com` | One thing: after Dispatch makes a Meesho label for you, Meesho hands Chrome the label file from its own Google storage link. Dispatch reads that one file back so it can give it to the Label Cropper tab you already use. It is read without cookies, only for the label Chrome is saving in that moment, and sent nowhere else. Tabs on that site are never looked at. |
 | (no permission needed) the version file on `raw.githubusercontent.com` | Read once a day as a plain public file, so the extension can tell you when a new version is out. It asks the browser for no access to that site, and no other website is contacted. |
 
 The `downloads` permission is used **only** in the seconds after you press Print
@@ -176,7 +176,7 @@ settings.
 
 ## Other add-ons' boxes on your seller pages
 
-On the Flipkart, Meesho and Amazon seller pages, Kartaan Click shrinks the floating
+On the Flipkart, Meesho and Amazon seller pages, Kartaan Dispatch shrinks the floating
 boxes that other add-ons draw on top of the page into small round buttons. It only
 hides and shows the box. It does not read what is inside it, change it, or send
 anything about it. One click on the round button shows the box; a second click
@@ -184,7 +184,7 @@ folds it again. It recognises only boxes drawn by add-ons, never the seller site
 own controls, but it recognises them by how they are drawn (a floating box with its
 own hidden layer), so a site's own box drawn that way could be shrunk by mistake;
 one click on its round button always shows it again. It does nothing on sign-in
-pages. If a box keeps redrawing itself, Kartaan Click leaves it as it was.
+pages. If a box keeps redrawing itself, Kartaan Dispatch leaves it as it was.
 
 ## Content policy
 

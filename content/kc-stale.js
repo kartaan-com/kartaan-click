@@ -7,7 +7,7 @@
     if (chrome.runtime && chrome.runtime.id) return;
     clearInterval(t);
     const bar = document.createElement('div');
-    bar.textContent = 'Click was updated -- refresh this tab.';
+    bar.textContent = 'Dispatch was updated -- refresh this tab.';
     bar.style.cssText = 'position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:2147483647;background:#fff5db;color:#6b4a00;border:1px solid #f0dca6;border-radius:8px;padding:8px 14px;font:13px system-ui,sans-serif';
     document.documentElement.appendChild(bar);
   }, 5000);

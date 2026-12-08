@@ -31,8 +31,8 @@ const PRINT_PDFS    = 'kcPrintPdfs_';      // session storage, + platform_at: th
 const PRINT_LATE_MS = 5 * 60 * 1000;       // later than this after its time = the computer was off: ask, never print (D664)
 const PRINT_WAIT_MS = 2 * 60 * 60 * 1000;  // a print waiting for a free computer gives up after this
 const PRINT_WAIT_MSG = 'Time to print. Print now? Otherwise it waits for a quiet moment.';
-const PRINT_MEESHO_LEFT = ' Meesho now shows these labels as Downloaded, so Click will not fetch them again: they are in your Downloads folder (Sub_Order_Labels files).';
-const PRINT_MEESHO_KEPT = ' Click keeps these labels and prints them at the next print (for 6 hours, while the browser stays open), so do not print them yourself unless that passes.';
+const PRINT_MEESHO_LEFT = ' Meesho now shows these labels as Downloaded, so Dispatch will not fetch them again: they are in your Downloads folder (Sub_Order_Labels files).';
+const PRINT_MEESHO_KEPT = ' Dispatch keeps these labels and prints them at the next print (for 6 hours, while the browser stays open), so do not print them yourself unless that passes.';
 const PRINT_SHOWN   = 'kcPrintShown';       // session storage: set once per browser run; gone when the browser closes
 const PRINT_LOG     = 'kcPrintLog';        // [{ ts, p, text, bridge? }] newest first, at most 20: what the last runs did (the panel shows it)
 const PRINT_PLATFORMS = ['meesho', 'flipkart', 'amazon'];
@@ -82,7 +82,7 @@ function printShipBy(cutoff, now) {
 }
 
 const printSay = (title, message, buttons, id) => chrome.notifications.create(id || '', {
-  type: 'basic', iconUrl: 'icons/icon128.png', title: 'Kartaan Click — ' + title, message,
+  type: 'basic', iconUrl: 'icons/icon128.png', title: 'Kartaan Dispatch — ' + title, message,
   ...(buttons ? { buttons: buttons.map(t => ({ title: t })), requireInteraction: true } : {}),
 });
 // One line of what a run did, kept for the panel. `bridge` is 'ok' or the cropper's own reason, when the run got as far as asking it.
@@ -127,7 +127,7 @@ async function printHold(p, old, at) {
   if (old.pendingAt === at) return;
   await chrome.storage.local.set({ [PRINT_RUN + p]: { ...old, pendingAt: at } });
   await printShow(p, old);   // his pop-up may be closed: bring the question back so he can answer it
-  return printSay(printName(p), 'Time to print, but you have not answered "did you get ' + (old.n === undefined ? old.orderIds.length : old.n) + '?" yet. Answer it and Click offers to print.');
+  return printSay(printName(p), 'Time to print, but you have not answered "did you get ' + (old.n === undefined ? old.orderIds.length : old.n) + '?" yet. Answer it and Dispatch offers to print.');
 }
 
 // A "Print now?" pop-up for this print time. Asked once: the same time again changes nothing.
@@ -189,10 +189,10 @@ async function printStart(p, at, since = Date.now(), byHand = false) {
   try {
     const saved = await chrome.storage.local.get([PRINT_KEY, 'kcCutoff']);
     const source = printSources[p];
-    if (!source) return await stop('Print time reached, but Click cannot fetch ' + name + ' labels yet. Nothing was printed.');
+    if (!source) return await stop('Print time reached, but Dispatch cannot fetch ' + name + ' labels yet. Nothing was printed.');
     // The cutoff comes from the latest print time that has come round, not from the moment of the click: a late "Print now" is still for today's orders.
     const shipBy = printShipBy((saved.kcCutoff || {})[p], Math.max(at, printLatest(printPlan(saved, p).times, Date.now())));
-    if (shipBy === null) return await stop('There is no cutoff set for ' + name + ', so Click cannot tell what to print. Nothing was printed.');
+    if (shipBy === null) return await stop('There is no cutoff set for ' + name + ', so Dispatch cannot tell what to print. Nothing was printed.');
     // Labels already fetched for THIS print time, kept when the cropper was busy: the walk changes Meesho (the labels stop saying "Not Downloaded"), so it must not run twice.
     const heldKey = 'kcPrintHeld_' + p, held = ((await chrome.storage.session.get(heldKey))[heldKey]) || null;
     const hold = g => !Array.isArray(g) && g && g.orderIds && g.orderIds.length ? chrome.storage.session.set({ [heldKey]: { ts: Date.now(), got: g } }).then(() => { if (p === 'meesho') left = PRINT_MEESHO_KEPT; }).catch(e => console.log('[Kartaan Click] could not keep the labels: ' + e)) : null;   // too big to keep: the real reason is still said
@@ -270,7 +270,7 @@ const printClick = (id, button) => printSerial(async () => {
   if (button === 0) {
     try { await printedMark(p, rec.orderIds); } catch (e) {
       await printShow(p, rec);   // the tapped pop-up is gone: bring it back so he can answer again
-      return printSay(printName(p), 'The labels were printed, but Click could not record it (' + (e && e.message || e) + '). Answer again, or they print again next time.');
+      return printSay(printName(p), 'The labels were printed, but Dispatch could not record it (' + (e && e.message || e) + '). Answer again, or they print again next time.');
     }
   }
   await runEnd(p);
@@ -309,10 +309,10 @@ if (typeof chrome !== 'undefined' && chrome.alarms) {
   });
   chrome.notifications.onButtonClicked.addListener((id, button) => { printClick(id, button).catch(printLog('answer', 'Something went wrong with your answer: ')); });
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && (changes[PRINT_KEY] || changes.kcCutoff)) printSerial(printSchedule).catch(printLog('schedule', 'Click could not set the next print time: '));
+    if (area === 'local' && (changes[PRINT_KEY] || changes.kcCutoff)) printSerial(printSchedule).catch(printLog('schedule', 'Dispatch could not set the next print time: '));
   });
   printSerial(printRecover).catch(printLog('recover', 'Something went wrong bringing back a print question: '));
-  printSerial(printSchedule).catch(printLog('schedule', 'Click could not set the next print time: '));
+  printSerial(printSchedule).catch(printLog('schedule', 'Dispatch could not set the next print time: '));
 }
 
 // The panel's "Print now" for one platform: the same print as at a print time, started by hand. Never while that platform's last labels are still open.

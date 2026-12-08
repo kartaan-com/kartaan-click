@@ -2,7 +2,7 @@
 'use strict';
 const version = el('span', 'p-what', 'Version ' + chrome.runtime.getManifest().version);
 version.style.marginLeft = 'auto';
-const bar = el('div', 'p-bar', null, [el('span', 'p-brand', 'Kartaan Click'), el('span', 'p-what', 'Free workflow fixes for seller and warehouse tools'), version]);
+const bar = el('div', 'p-bar', null, [el('span', 'p-brand', 'Kartaan Dispatch'), el('span', 'p-what', 'Accept orders, print labels, ready to dispatch'), version]);
 const printing = el('div', 'p-body');
 printing.style.padding = '0';
 const body = el('div', 'p-body', null, [printing, toolsCard(), el('p', 'p-note', 'More tools coming. ', [Object.assign(el('a', '', 'kartaan.com'), { href: 'https://kartaan.com', target: '_blank', rel: 'noopener' })])]);

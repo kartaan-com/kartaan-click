@@ -1,4 +1,4 @@
-# Kartaan Click — how it works
+# Kartaan Dispatch — how it works
 
 A guide for anyone using it, whether or not you know anything about browser
 extensions. Every tool in the extension is explained here. If a tool is not in
@@ -18,7 +18,7 @@ without it.
 
 ## What this is
 
-Kartaan Click is a free browser extension that removes repeated clicking from the
+Kartaan Dispatch is a free browser extension that removes repeated clicking from the
 websites seller and warehouse teams use all day.
 
 It has no account and it syncs nothing. Two of its four tools sit quietly and do
@@ -139,7 +139,7 @@ It is deliberately careful about when it listens:
 - Holding the key down does nothing. Neither does the key with Ctrl, Alt or
   Shift held.
 
-**To change the key:** click the Kartaan Click icon in your browser's toolbar,
+**To change the key:** click the Kartaan Dispatch icon in your browser's toolbar,
 find *Stop recording with a key*, click **Change**, and press the key you want.
 Escape cancels. Refresh the VMS tab afterwards.
 
@@ -254,7 +254,7 @@ To make it hands-free:
 - **Edge** — Settings → Downloads → turn off *"Ask me what to do with each
   download"*
 
-Labels then save on their own into **Downloads → Kartaan Click Labels**.
+Labels then save on their own into **Downloads → Kartaan Dispatch Labels**.
 
 The panel reminds you of this on the labels tab, and again if a label ever stalls
 waiting for you. The extension cannot see or change that setting itself, and it
@@ -268,15 +268,15 @@ at each label until you save it, and never clicks ahead in the meantime.
 
 ## Meesho labels from the panel
 
-Open Click's panel. Where a platform has no cutoff, type the time orders must be
+Open Dispatch's panel. Where a platform has no cutoff, type the time orders must be
 ready by and press **Save**. Add print times, or press **Print now**.
 
-Keep a Meesho seller tab open and signed in. Click moves it to Ready to Ship and,
+Keep a Meesho seller tab open and signed in. Dispatch moves it to Ready to Ship and,
 one order at a time, presses **Label** and then the box's **Label** button for each
 order due by your cutoff whose label is not downloaded. The files also stay in your
-Downloads folder. The cropped labels open ready to print, and Click asks whether
+Downloads folder. The cropped labels open ready to print, and Dispatch asks whether
 you got them; only **yes** marks them printed. If the page looks different from
-what Click knows, it stops and says what differs. A timed print waits until you
+what Dispatch knows, it stops and says what differs. A timed print waits until you
 have left the computer alone for three minutes.
 
 ---
@@ -330,7 +330,7 @@ asks for one.
 ### Setting it up
 
 Right-click the extension's icon and choose **Options** (or open
-`chrome://extensions`, find Kartaan Click, and click **Extension options**). You
+`chrome://extensions`, find Kartaan Dispatch, and click **Extension options**). You
 get one page with everything on it:
 
 | Setting | What it means | Starts as |
@@ -547,7 +547,7 @@ of the settings page says which one it was.
 
 ### Ticking your SKUs, and setting a daily limit
 
-Go to the orders page and find the Kartaan Click panel:
+Go to the orders page and find the Kartaan Dispatch panel:
 
 - **Flipkart** — Orders → Active Orders → **To Accept**. The panel is bottom-left.
 - **Meesho** — Orders → **Pending**. The panel is bottom-left.
@@ -691,9 +691,9 @@ one both have it — or close the tab it is working in.
 
 ## Tool 5 — Copy product details
 
-Open a product page on Amazon.in, Meesho or Flipkart, click the Kartaan Click icon and press
+Open a product page on Amazon.in, Meesho or Flipkart, click the Kartaan Dispatch icon and press
 **Copy product details**. It says "Copied, now paste it into your chat"; paste into ChatGPT,
-Gemini or Claude. The block starts with `=== KARTAAN CLICK PRODUCT DETAILS v1 ===` and has
+Gemini or Claude. The block starts with `=== KARTAAN DISPATCH PRODUCT DETAILS v1 ===` and has
 one `field: value` line each for the title, price, MRP, rating, seller, category, description,
 bullets, specifications and image links (Amazon). On Meesho and Flipkart the block also carries `page_text`, the text that product page shows (price, MRP, highlights, seller), because their pages do not give clean fields; Amazon pages give separate lines for each. It works only on the shop's own product pages, not on seller portals. It reads only the page in front of you, only when
 you press the button. If the page is a robot check or shows no product, it says so and
@@ -710,7 +710,7 @@ when there is one a line appears in the extension's popup — click the extensio
 icon to see it — and on the Flipkart panel, with a download link.
 
 **To take an update:** unzip the new version **over your existing folder**, then
-go to `chrome://extensions` and press the reload arrow on Kartaan Click. Keeping
+go to `chrome://extensions` and press the reload arrow on Kartaan Dispatch. Keeping
 the same folder is what keeps your settings and your panel position.
 
 Nothing installs itself and nothing is forced on you.

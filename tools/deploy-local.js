@@ -65,4 +65,4 @@ console.log('stamp written');
 
 const version = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8')).version;
 console.log(`copied ${files} files of version ${version} into:\n  ${target}`);
-console.log('Now press the reload arrow on Kartaan Click at chrome://extensions.');
+console.log('Now press the reload arrow on Kartaan Dispatch at chrome://extensions.');

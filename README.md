@@ -1,4 +1,4 @@
-# Kartaan Click
+# Kartaan Dispatch
 
 A free browser extension that removes small, repetitive clicks from the tools
 seller and warehouse teams use all day. Built by Vishal Jaiswal at

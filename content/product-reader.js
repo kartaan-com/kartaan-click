@@ -120,7 +120,7 @@
 
   const uniq = a => [...new Set(a.filter(Boolean))];
   const lines = [
-    '=== KARTAAN CLICK PRODUCT DETAILS v1 ===',
+    '=== KARTAAN DISPATCH PRODUCT DETAILS v1 ===',
     'platform: ' + platform,
     'page_link: ' + f.link,
     'title: ' + cap(f.title, 400),
