@@ -102,6 +102,13 @@ async function acceptingTab() {
   assert.ok(!('kcAcceptLog' in fresh));
   assert.strictEqual($(a, 'acceptLog').textContent, 'Nothing yet.');
 
+  const both = { kcAutoAccept: { enabled: true, sites: { meesho: true } } };
+  const one = await page(both);
+  await one.set({ kcAutoAccept: { enabled: false, sites: { meesho: true } } });  await wait();
+  assert.strictEqual($(one, 'autoEnabled').checked, false, 'a change saved elsewhere is drawn');
+  type(one, { autoMaxDay: '40' });
+  await press(one, 'Save');
+  assert.strictEqual(both.kcAutoAccept.enabled, false, 'an older form cannot switch accepting back on');
   const kept = await page({ kcAutoAccept: { enabled: true, sites: { meesho: true }, dueWithinDays: 3, maxPerDay: 40, includeBreached: false } });
   assert.deepStrictEqual(values(kept), [true, false, true, true, false, '3', '', '40'], 'what was saved before is shown as it was');
   assert.ok(!$(kept, 'autoRead').open, 'Read first is folded once accepting is on');
