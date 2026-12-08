@@ -125,7 +125,7 @@ async function checkForUpdate(force) {
   const now       = Date.now();
 
   // Once a day is plenty, and it means opening twenty tabs does not mean twenty
-  // requests. `force` is for the popup's own "check now".
+  // requests. `force` skips that wait (on install or update).
   //
   // ⚠️ WORK THE ANSWER OUT AGAIN BEFORE HANDING IT BACK. What is stored was decided
   // against whatever was installed at the time, and somebody who has just updated —
@@ -152,9 +152,9 @@ async function checkForUpdate(force) {
     info = {
       // `checkedAt` is when we last TRIED; `latestAt` is when we last actually
       // heard back. They part company the moment a check starts failing, and the
-      // popup needs the second one to say honestly how old its answer is.
+      // panel needs the second one to say honestly how old its answer is.
       checkedAt: now, latestAt: now, installed, latest,
-      // ⚠️ THIS BECOMES A LINK THE SELLER CAN CLICK, in the popup and on the order
+      // ⚠️ THIS BECOMES A LINK THE SELLER CAN CLICK, in the panel and on the order
       // panel, so it is checked before it is kept. Only a secure ordinary web
       // address survives — anything else, including a `javascript:` one, is dropped
       // and the notice simply shows no link. The version number beside it was
@@ -174,7 +174,7 @@ async function checkForUpdate(force) {
     // decided against whatever version was installed at the time, and the seller
     // has very likely installed the newer one since — that is what the notice told
     // them to do. Carrying it forward tells somebody already on 1.6.2 that 1.6.2 is
-    // available, and the popup hides the error line whenever a version is known, so
+    // available, and the panel hides the error line whenever a version is known, so
     // there is nothing on screen to explain it. Unreachable until now, because the
     // old address failed every single time and there was never a previous answer to
     // carry.
@@ -1664,6 +1664,13 @@ try {
   importScripts('meesho-label-walk.js');
 } catch (e) {
   console.log('[Kartaan Click] Meesho label walk did not load: ' + e);   // must never stop the rest of this file
+}
+
+// The toolbar icon and the right-click menu (its own file; nothing above depends on it).
+try {
+  importScripts('toolbar.js');
+} catch (e) {
+  console.log('[Kartaan Dispatch] toolbar did not load: ' + e);   // must never stop the rest of this file
 }
 
 // Loads a new build of itself at a safe moment (its own file; reads what the files above keep, after they loaded).

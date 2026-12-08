@@ -101,7 +101,7 @@ setInterval(checkForStop, 300);
 //
 // Enter by default, because the operator's hand is already there after a scan.
 // Anyone whose barcode scanner sends Enter of its own accord can change the key
-// from the extension's popup — for them, Enter would stop a recording the moment
+// from the Dispatch panel — for them, Enter would stop a recording the moment
 // it started.
 //
 // TWO GUARDS, and both matter:

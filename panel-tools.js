@@ -1,7 +1,6 @@
 // ─── Kartaan Click — the panel's Tools card: everything the old pop-up showed and did ───
 //
-// MOVED from popup.js (R496, his D1301: nothing of the pop-up is dropped). The words and the
-// states are the pop-up's own; the pure functions below take the saved records and hand back what
+// The words and states came from the old toolbar pop-up (R496, his D1301). The pure functions below take the saved records and hand back what
 // to show, so tests can check every state with no browser. The page draws them (panel.js).
 'use strict';
 

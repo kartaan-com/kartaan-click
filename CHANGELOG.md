@@ -3,6 +3,10 @@
 Newest first. Every released version has an entry here — the repository refuses a
 change whose version is not listed.
 
+## 1.8.3 — 8 December 2026
+
+Pressing the Dispatch icon now opens the panel straight away (the little pop-up is gone). Copy product details moved to the right-click menu on Amazon.in, Meesho and Flipkart product pages. New permissions: `contextMenus`, for that menu line, and `clipboardWrite`, to put the details on your clipboard.
+
 ## 1.8.2 — 8 December 2026
 
 Kartaan Click is now called Kartaan Dispatch, with a new icon: the Kartaan K and a small truck. Your settings stay as they are; labels now save into Downloads → Kartaan Dispatch Labels.

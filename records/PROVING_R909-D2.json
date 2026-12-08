@@ -1,0 +1,16 @@
+{
+ "record": "proving",
+ "commit": "19f2ad0",
+ "run_at": "2026-12-08T14:16:24.000Z",
+ "tool": "own line fault loop (Click has no prove tool), kept outside the repo",
+ "invoked_as": "node prove.js: each changed program line of 8b8fc50..19f2ad0 taken out, test-toolbar.js and check.js run; red = caught",
+ "ran_by": "Dispatch R909 session (Sonnet 5.5)",
+ "found": "68 of 72 caught; 4 survivors, each with why",
+ "lines_tried": 72,
+ "survivors": [
+  {"line": "toolbar.js:5", "why": "'use strict' changes nothing the file does"},
+  {"line": "toolbar.js:59", "why": "a log line; what he sees (the notice) is checked"},
+  {"line": "background.js:1673", "why": "a log line inside the load guard"},
+  {"line": "panel.js:69", "why": "words on screen (the picture's sentence); no check reads words (Rule 34)"}
+ ]
+}
