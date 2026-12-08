@@ -113,6 +113,11 @@ above the list; on Meesho it is read from the Dispatch Date column. It does not
 read customer names, addresses, phone numbers, order values or payment details, and
 **nothing from those pages leaves your computer** — there is nowhere for it to go.
 
+**Meesho labels due.** If you set Meesho print times or press Print now, Click reads
+each row of your Ready to Ship list: the order id, the dispatch date and whether the
+label is downloaded. It counts them against your cutoff and presses nothing. The order
+ids are only compared with the ones already marked printed on your computer.
+
 The only thing it presses to accept an order is **Accept**. It does not press
 Cancel. It does also open a row, move to another page of the list, or open a
 collapsed group — it has to, in order to read what is there — but nothing it opens

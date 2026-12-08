@@ -259,6 +259,8 @@ async function check(name, fn) {
     assert.deepStrictEqual(store.kcPrintRun_meesho.orderIds, ['B']);
   });
   await check('nothing to print / cropper failed: said, nothing opened, nothing asked', async () => {
+    await setup(); P.printSources.meesho = async () => ({ files: [], note: 'SOURCE-NOTE' }); await main('meesho', T(15, 18, 0));
+    assert.ok(JSON.stringify([store, said]).includes('Nothing to print. SOURCE-NOTE'), 'the source\'s own words are said');
     await setup(); P.printSources.meesho = async () => []; await main('meesho', T(15, 18, 0));
     assert.ok(/Nothing to print/.test(said[0].message) && !bridgeCalls.length && !store.kcPrintRun_meesho);
     await setup(); bridgeImpl = async () => ({ ok: false, reason: 'the cropper tab was closed.' }); await main('meesho', T(15, 18, 0));

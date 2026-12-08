@@ -188,8 +188,9 @@ async function printStart(p, at, since = Date.now()) {
     // The cutoff comes from the latest print time that has come round, not from the moment of the click: a late "Print now" is still for today's orders.
     const shipBy = printShipBy((saved.kcCutoff || {})[p], Math.max(at, printLatest(printPlan(saved, p).times, Date.now())));
     if (shipBy === null) return await stop('There is no cutoff set for ' + name + ', so Click cannot tell what to print. Nothing was printed.');
-    const files = await source(shipBy);
-    if (!files || files.length === 0) return await stop('Nothing to print.');
+    const got = await source(shipBy);   // a list of files, or { files, note }
+    const files = Array.isArray(got) ? got : got && got.files;
+    if (!files || files.length === 0) return await stop('Nothing to print.' + (got && got.note ? ' ' + got.note : ''));
     const r = await bridgeRun({ platform: p, files });
     if (!r.ok && r.reason === printBusy) {   // something else is using the cropper: try again in a minute, same record
       await runPut(p, { at, state: 'waiting', since, msg: PRINT_WAIT_MSG });
