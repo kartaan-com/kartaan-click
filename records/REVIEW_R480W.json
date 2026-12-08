@@ -1,0 +1,21 @@
+{
+ "record": "review",
+ "commit": "b312e3d (final); first read on 83b9cb4, fixes read on 36dc26d and 3fd85b7",
+ "run_at": "2026-12-08T09:30:00Z",
+ "tool": "Claude Opus subagent (higher than the Sonnet 5.5 that wrote it, D1120)",
+ "invoked_as": "fresh read-only review of git diff origin/main 83b9cb4, then of each fix commit; ran check.js, test-print, test-panel, test-bridge, test-meesho-walk",
+ "ran_by": "R480W run 2 (Sonnet 5.5) for Kartaan Control",
+ "found": [
+  { "severity": "Severe as reported", "file:line": "meesho-label-walk.js mlwPick / print-flow.js", "what": "a label once made says Downloaded on Meesho, so Click never picks it again, while the 'No' answer promised it would be offered again", "outcome": "fixed in 36dc26d and 3fd85b7: every failure says whether Click keeps the labels or they are only in Downloads. Still true by design: Click does not re-fetch a made label" },
+  { "severity": "Medium", "file:line": "meesho-label-walk.js walk", "what": "Chrome could stop the idle worker mid-walk", "outcome": "fixed in 36dc26d (kept awake every 20 s); not seen in a real long walk" },
+  { "severity": "Medium", "file:line": "print-flow.js printStart", "what": "a timed print was dropped when he came back before the first label", "outcome": "fixed in 36dc26d" },
+  { "severity": "Medium", "file:line": "content/meesho-labels.js open", "what": "a split order could be pressed twice if Meesho updates the first row late", "outcome": "open: not checked against the live page" },
+  { "severity": "Medium", "file:line": "print-flow.js hold", "what": "labels too big to keep hid the real reason", "outcome": "fixed in 36dc26d" },
+  { "severity": "Medium", "file:line": "print-flow.js:35,198", "what": "(from the fixes) kept labels were described as Downloads-only, so he could print them twice", "outcome": "fixed in 3fd85b7" },
+  { "severity": "Low", "file:line": "meesho-label-walk.js walk", "what": "orders with an unreadable date skipped without a word", "outcome": "fixed in 36dc26d" },
+  { "severity": "Low", "file:line": "meesho-label-walk.js mlwMine", "what": "an unrelated data/blob download with no referrer in the same seconds could be taken as the label (the run then stops on that order)", "outcome": "open" },
+  { "severity": "Low", "file:line": "print-flow.js orderIds", "what": "a file the cropper read but could not cut still has its order marked printed on Yes", "outcome": "open" },
+  { "severity": "Low", "file:line": "meesho-label-walk.js", "what": "test-only Buffer branch; swallowed script-injection error", "outcome": "fixed in 36dc26d" },
+  { "severity": "Low", "file:line": "meesho-label-walk.js tab", "what": "only a Meesho tab already on an Orders page is used", "outcome": "kept; the message now says Orders page" }
+ ]
+}

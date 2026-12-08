@@ -1,0 +1,21 @@
+{
+ "record": "security",
+ "commit": "b312e3d (final); first read on 83b9cb4, fixes read on 36dc26d and 3fd85b7",
+ "run_at": "2026-12-08T09:30:00Z",
+ "tool": "Claude Opus subagent (separate list in the same fresh read)",
+ "invoked_as": "read-only security read of git diff origin/main 83b9cb4 and of each fix commit",
+ "ran_by": "R480W run 2 (Sonnet 5.5) for Kartaan Control",
+ "found": [
+  { "severity": "High (rollout, store installs only)", "file:line": "manifest.json host_permissions", "what": "the new https://storage.googleapis.com/* access would switch a store install off until approved, and covers every bucket", "outcome": "open: Click is loaded unpacked, not from the store; narrow it once Meesho's bucket path is known to be fixed" },
+  { "severity": "Low", "file:line": "meesho-label-walk.js mlwFileFrom", "what": "redirects were followed", "outcome": "fixed in 3fd85b7 (redirect: 'error')" },
+  { "severity": "Low", "file:line": "meesho-label-walk.js messages", "what": "order ids appear in this computer's notices and the panel's last-runs list", "outcome": "kept: nothing leaves the computer" },
+  { "severity": "Note (code older than this round)", "file:line": "background.js computerInUse", "what": "the 3-minute idle rule counts as idle if the idle check itself fails or the screen is locked", "outcome": "open, for Kartaan Control" }
+ ],
+ "checked_and_safe": [
+  "the page script answers only this extension; Print now still only from panel.html",
+  "order ids digits only; page text never used as code or HTML",
+  "page reads only its own blobs and files; the worker fetches only supplier.meesho.com or storage.googleapis.com, no cookies to Google storage",
+  "label bytes stay in memory and session storage and go only to the Label Cropper tab; nothing new sent anywhere",
+  "no password typed; only the row's Label and the dialog's Label are pressed; Download Manifest unticked"
+ ]
+}
