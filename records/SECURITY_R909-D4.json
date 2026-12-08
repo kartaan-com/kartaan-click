@@ -1,9 +1,9 @@
 {
  "record": "security",
- "commit": "29cd28a",
+ "commit": "ab1c0f9",
  "run_at": "2026-12-08T17:10:00.000Z",
  "tool": "Claude Opus subagent (separate verdict in the same fresh read, cso approach)",
- "invoked_as": "read-only security read against SEC1 of a673634..b5c3e0c; later commits change the form refresh, the warning helper, the manual and checks",
+ "invoked_as": "read-only security read against SEC1 of a673634..b5c3e0c; later commits up to ab1c0f9 change the form refresh, the warning helper, the manual and checks",
  "ran_by": "Dispatch R909-D4 session (Sonnet 5.5)",
  "permissions_added": [],
  "found": "pass: no finding",

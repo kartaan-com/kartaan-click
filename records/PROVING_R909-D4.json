@@ -1,9 +1,9 @@
 {
  "record": "proving",
- "commit": "29cd28a",
+ "commit": "ab1c0f9",
  "run_at": "2026-12-08T17:14:00.000Z",
  "tool": "line fault run on GitHub (Click has no prove tool): branch r909-d4-prove, .github/prove.js, never merged",
- "invoked_as": "node .github/prove.js a673634 29cd28a: each added line of the changed program files taken out; test-panel-page, test-panel, test-bridge, check.js run; red = caught. https://github.com/kartaan-com/kartaan-click/actions/runs/48115763883",
+ "invoked_as": "node .github/prove.js a673634 29cd28a (ab1c0f9 adds one check line only, no program change): each added line of the changed program files taken out; test-panel-page, test-panel, test-bridge, check.js run; red = caught. https://github.com/kartaan-com/kartaan-click/actions/runs/48115763883",
  "ran_by": "Dispatch R909-D4 session (Sonnet 5.5)",
  "found": "158 of 183 caught; 25 survivors, each named below (counts as read by Kartaan Control)",
  "lines_tried": 183,

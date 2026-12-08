@@ -1,9 +1,9 @@
 {
  "record": "review",
- "commit": "29cd28a",
+ "commit": "ab1c0f9",
  "run_at": "2026-12-08T17:10:00.000Z",
  "tool": "Claude Opus subagent (higher than the Sonnet 5.5 and DeepSeek that wrote it, D1120)",
- "invoked_as": "fresh read-only review of git diff a673634..b5c3e0c with the three check files run; d968770 and 29cd28a then fix its findings and add checks (not re-read)",
+ "invoked_as": "fresh read-only review of git diff a673634..b5c3e0c with the three check files run; d968770, 29cd28a and ab1c0f9 then fix its findings and add checks (not re-read)",
  "ran_by": "Dispatch R909-D4 session (Sonnet 5.5)",
  "found": [
   {"severity": "Medium", "what": "a form open in a second panel window could save over a newer choice and switch accepting back on", "outcome": "fixed d968770: the form is refilled when the saved settings change; check added"},
