@@ -1,0 +1,25 @@
+{
+ "record": "review",
+ "commit": "e07d88d",
+ "run_at": "2026-12-08T11:40:53.042Z",
+ "tool": "Claude Opus subagent (higher than the Sonnet 5.5 that wrote it, D1120)",
+ "invoked_as": "fresh read-only review of git diff 8f8d044..f662b22, then of f662b22..807ab26; ran all six test files and check.js",
+ "ran_by": "Dispatch R909 session (Sonnet 5.5)",
+ "found": [
+  {
+   "severity": "Low",
+   "what": "LICENSE, the copied-text heading and deploy-local.js still said Click",
+   "outcome": "fixed 807ab26"
+  },
+  {
+   "severity": "Low",
+   "what": "CHANGELOG.md, test-print.js, then MANUAL.md line endings changed whole-file",
+   "outcome": "fixed 807ab26, bf35d6c"
+  },
+  {
+   "severity": "Low",
+   "what": "labels now save to \"Kartaan Dispatch Labels\"; old ones stay in \"Kartaan Click Labels\"",
+   "outcome": "kept: said in CHANGELOG"
+  }
+ ]
+}

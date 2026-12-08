@@ -1,0 +1,199 @@
+{
+ "record": "proving",
+ "commit": "e07d88d",
+ "run_at": "2026-12-08T11:40:53.042Z",
+ "tool": "own line fault loop (Click has no prove tool), kept outside the repo",
+ "invoked_as": "node prove.js <repo> HEAD: each changed program line put back to its 1.8.1 line, the file's own check run; red = caught",
+ "ran_by": "Dispatch R909 session (Sonnet 5.5)",
+ "found": "9 of 53 caught; 44 survivors, each with why",
+ "lines_tried": 53,
+ "caught_red": [
+  "manifest.json:4",
+  "manifest.json:5",
+  "meesho-label-walk.js:41",
+  "meesho-label-walk.js:44",
+  "meesho-label-walk.js:70",
+  "meesho-label-walk.js:90",
+  "meesho-label-walk.js:100",
+  "meesho-label-walk.js:124",
+  "print-flow.js:35"
+ ],
+ "survivors": [
+  {
+   "line": "background.js:35",
+   "why": "the Downloads label folder name: no check reads the folder name; one use (background.js:224), read by the Opus review"
+  },
+  {
+   "line": "content/checkin.js:593",
+   "why": "words on screen, a notice or a page title: no check reads them (Rule 34: no check blocks on words); the diff was read by the Opus review and no seller-visible \"Click\" remains"
+  },
+  {
+   "line": "content/fk-orders.js:100",
+   "why": "words on screen, a notice or a page title: no check reads them (Rule 34: no check blocks on words); the diff was read by the Opus review and no seller-visible \"Click\" remains"
+  },
+  {
+   "line": "content/fk-orders.js:596",
+   "why": "words on screen, a notice or a page title: no check reads them (Rule 34: no check blocks on words); the diff was read by the Opus review and no seller-visible \"Click\" remains"
+  },
+  {
+   "line": "content/fk-orders.js:613",
+   "why": "words on screen, a notice or a page title: no check reads them (Rule 34: no check blocks on words); the diff was read by the Opus review and no seller-visible \"Click\" remains"
+  },
+  {
+   "line": "content/fk-orders.js:670",
+   "why": "a code comment beside the fold line"
+  },
+  {
+   "line": "content/fk-orders.js:671",
+   "why": "words on screen, a notice or a page title: no check reads them (Rule 34: no check blocks on words); the diff was read by the Opus review and no seller-visible \"Click\" remains"
+  },
+  {
+   "line": "content/kc-shrink.js:74",
+   "why": "words on screen, a notice or a page title: no check reads them (Rule 34: no check blocks on words); the diff was read by the Opus review and no seller-visible \"Click\" remains"
+  },
+  {
+   "line": "content/kc-shrink.js:127",
+   "why": "words on screen, a notice or a page title: no check reads them (Rule 34: no check blocks on words); the diff was read by the Opus review and no seller-visible \"Click\" remains"
+  },
+  {
+   "line": "content/kc-stale.js:10",
+   "why": "words on screen, a notice or a page title: no check reads them (Rule 34: no check blocks on words); the diff was read by the Opus review and no seller-visible \"Click\" remains"
+  },
+  {
+   "line": "content/meesho-orders.js:1136",
+   "why": "words on screen, a notice or a page title: no check reads them (Rule 34: no check blocks on words); the diff was read by the Opus review and no seller-visible \"Click\" remains"
+  },
+  {
+   "line": "content/meesho-orders.js:1183",
+   "why": "a code comment beside the fold line"
+  },
+  {
+   "line": "content/meesho-orders.js:1184",
+   "why": "the KD on the folded box: seen on the saved Meesho page in a real Chromium"
+  },
+  {
+   "line": "content/product-reader.js:123",
+   "why": "words on screen, a notice or a page title: no check reads them (Rule 34: no check blocks on words); the diff was read by the Opus review and no seller-visible \"Click\" remains"
+  },
+  {
+   "line": "cropper-bridge.js:121",
+   "why": "words on screen, a notice or a page title: no check reads them (Rule 34: no check blocks on words); the diff was read by the Opus review and no seller-visible \"Click\" remains"
+  },
+  {
+   "line": "manifest.json:3",
+   "why": "the extension name: the checks do not assert it; read back from the running extension in a real Chromium (\"Kartaan Dispatch 1.8.2\")"
+  },
+  {
+   "line": "meesho-label-walk.js:66",
+   "why": "words on screen, a notice or a page title: no check reads them (Rule 34: no check blocks on words); the diff was read by the Opus review and no seller-visible \"Click\" remains"
+  },
+  {
+   "line": "meesho-label-walk.js:74",
+   "why": "words on screen, a notice or a page title: no check reads them (Rule 34: no check blocks on words); the diff was read by the Opus review and no seller-visible \"Click\" remains"
+  },
+  {
+   "line": "meesho-label-walk.js:128",
+   "why": "words on screen, a notice or a page title: no check reads them (Rule 34: no check blocks on words); the diff was read by the Opus review and no seller-visible \"Click\" remains"
+  },
+  {
+   "line": "meesho-label-walk.js:130",
+   "why": "words on screen, a notice or a page title: no check reads them (Rule 34: no check blocks on words); the diff was read by the Opus review and no seller-visible \"Click\" remains"
+  },
+  {
+   "line": "options.html:3",
+   "why": "title or heading: seen in the screenshot run of the panel, pop-up and settings pages in a real Chromium"
+  },
+  {
+   "line": "options.html:84",
+   "why": "title or heading: seen in the screenshot run of the panel, pop-up and settings pages in a real Chromium"
+  },
+  {
+   "line": "options.html:218",
+   "why": "words on screen, a notice or a page title: no check reads them (Rule 34: no check blocks on words); the diff was read by the Opus review and no seller-visible \"Click\" remains"
+  },
+  {
+   "line": "panel-print-ui.js:41",
+   "why": "words on screen, a notice or a page title: no check reads them (Rule 34: no check blocks on words); the diff was read by the Opus review and no seller-visible \"Click\" remains"
+  },
+  {
+   "line": "panel-print-ui.js:60",
+   "why": "words on screen, a notice or a page title: no check reads them (Rule 34: no check blocks on words); the diff was read by the Opus review and no seller-visible \"Click\" remains"
+  },
+  {
+   "line": "panel-print-ui.js:69",
+   "why": "words on screen, a notice or a page title: no check reads them (Rule 34: no check blocks on words); the diff was read by the Opus review and no seller-visible \"Click\" remains"
+  },
+  {
+   "line": "panel-start.js:5",
+   "why": "title or heading: seen in the screenshot run of the panel, pop-up and settings pages in a real Chromium"
+  },
+  {
+   "line": "panel.html:6",
+   "why": "title or heading: seen in the screenshot run of the panel, pop-up and settings pages in a real Chromium"
+  },
+  {
+   "line": "panel.js:69",
+   "why": "words on screen, a notice or a page title: no check reads them (Rule 34: no check blocks on words); the diff was read by the Opus review and no seller-visible \"Click\" remains"
+  },
+  {
+   "line": "popup.html:3",
+   "why": "title or heading: seen in the screenshot run of the panel, pop-up and settings pages in a real Chromium"
+  },
+  {
+   "line": "popup.html:32",
+   "why": "title or heading: seen in the screenshot run of the panel, pop-up and settings pages in a real Chromium"
+  },
+  {
+   "line": "print-flow.js:34",
+   "why": "words on screen, a notice or a page title: no check reads them (Rule 34: no check blocks on words); the diff was read by the Opus review and no seller-visible \"Click\" remains"
+  },
+  {
+   "line": "print-flow.js:85",
+   "why": "words on screen, a notice or a page title: no check reads them (Rule 34: no check blocks on words); the diff was read by the Opus review and no seller-visible \"Click\" remains"
+  },
+  {
+   "line": "print-flow.js:130",
+   "why": "words on screen, a notice or a page title: no check reads them (Rule 34: no check blocks on words); the diff was read by the Opus review and no seller-visible \"Click\" remains"
+  },
+  {
+   "line": "print-flow.js:192",
+   "why": "words on screen, a notice or a page title: no check reads them (Rule 34: no check blocks on words); the diff was read by the Opus review and no seller-visible \"Click\" remains"
+  },
+  {
+   "line": "print-flow.js:195",
+   "why": "words on screen, a notice or a page title: no check reads them (Rule 34: no check blocks on words); the diff was read by the Opus review and no seller-visible \"Click\" remains"
+  },
+  {
+   "line": "print-flow.js:273",
+   "why": "words on screen, a notice or a page title: no check reads them (Rule 34: no check blocks on words); the diff was read by the Opus review and no seller-visible \"Click\" remains"
+  },
+  {
+   "line": "print-flow.js:312",
+   "why": "words on screen, a notice or a page title: no check reads them (Rule 34: no check blocks on words); the diff was read by the Opus review and no seller-visible \"Click\" remains"
+  },
+  {
+   "line": "print-flow.js:315",
+   "why": "words on screen, a notice or a page title: no check reads them (Rule 34: no check blocks on words); the diff was read by the Opus review and no seller-visible \"Click\" remains"
+  },
+  {
+   "line": "print.html:3",
+   "why": "words on screen, a notice or a page title: no check reads them (Rule 34: no check blocks on words); the diff was read by the Opus review and no seller-visible \"Click\" remains"
+  },
+  {
+   "line": "reminders.js:53",
+   "why": "words on screen, a notice or a page title: no check reads them (Rule 34: no check blocks on words); the diff was read by the Opus review and no seller-visible \"Click\" remains"
+  },
+  {
+   "line": "self-reload.js:58",
+   "why": "words on screen, a notice or a page title: no check reads them (Rule 34: no check blocks on words); the diff was read by the Opus review and no seller-visible \"Click\" remains"
+  },
+  {
+   "line": "self-reload.js:59",
+   "why": "words on screen, a notice or a page title: no check reads them (Rule 34: no check blocks on words); the diff was read by the Opus review and no seller-visible \"Click\" remains"
+  },
+  {
+   "line": "self-reload.js:92",
+   "why": "words on screen, a notice or a page title: no check reads them (Rule 34: no check blocks on words); the diff was read by the Opus review and no seller-visible \"Click\" remains"
+  }
+ ]
+}
