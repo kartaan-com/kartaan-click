@@ -1,5 +1,5 @@
 {
-  "version": "1.8.4",
+  "version": "1.8.5",
   "url": "https://github.com/kartaan-com/kartaan-click/releases/latest/download/kartaan-click.zip",
-  "notes": "The Dispatch panel has five tabs: Today, Printing, Accepting, Check-ins and Tools."
+  "notes": "The Dispatch panel now carries its own Kartaan fonts, and its buttons match the latest Kartaan ERP ones."
 }
