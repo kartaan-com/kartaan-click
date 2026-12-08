@@ -17,7 +17,7 @@ unless you want to reword it.
 Kartaan Dispatch
 
 **Short description** (under 132 characters)
-Free workflow fixes for seller and warehouse teams — the VMS packing box clears itself, and Flipkart orders go one click at a time.
+Accepts orders, prints labels and marks orders ready to dispatch on seller sites. The VMS packing box clears itself.
 
 **Description**
 Kartaan Dispatch removes small, repetitive clicks from the tools that seller and warehouse teams use all day. It is free, from Kartaan.

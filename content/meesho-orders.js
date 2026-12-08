@@ -1180,8 +1180,8 @@ function buildPanel() {
 
   const applyCollapsed = c => {
     body.style.display = c ? 'none' : '';
-    panel.classList.toggle('kcI', c);          // folded = a small round KC icon
-    toggle.textContent = c ? 'KC' : '–';
+    panel.classList.toggle('kcI', c);          // folded = a small round KD icon
+    toggle.textContent = c ? 'KD' : '–';
     toggle.title = c ? 'Expand' : 'Collapse';
   };
   // ⚠️ OPEN IT FIRST, REMEMBER IT AFTER — same reason as the Flipkart panel. In a
