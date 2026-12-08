@@ -206,5 +206,8 @@ function io(over = {}) {
   dialogPage('Something else', true);
   const never = await send({ type: 'KC_LABEL_OPEN', orderId: id0, waitMs: 700 }); assert.strictEqual(never.ok, false); assert.ok(/did not come in time/.test(never.reason)); ok('page: no success message in time stops');
   send = load(html); assert.ok(/is not in the list/.test((await send({ type: 'KC_LABEL_OPEN', orderId: '999', waitMs: 500 })).reason)); assert.ok(/not showing/.test((await send({ type: 'KC_LABEL_SAVE', waitMs: 500 })).reason)); ok('page: an order not in the list, or no dialog showing, presses nothing');
+  // Seen 8 Dec on the saved page in a background tab: reading every element one by one took 3.7 s a pass, so the box was missed.
+  { send = load(html); let reads = 0; Object.defineProperty(window.HTMLElement.prototype, 'innerText', { configurable: true, get() { reads++; return this.textContent; } });
+    await send({ type: 'KC_LABEL_SAVE', waitMs: 300 }); assert.ok(reads < 5, 'elements read: ' + reads); ok('page: with no success words on the page, the box search reads no element one by one'); }
   console.log(n + ' checks passed');
 })().catch(e => { console.error('FAILED', e); process.exit(1); });

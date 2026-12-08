@@ -81,7 +81,10 @@
 
   // The dialog that says "Labels generated successfully": from that line, up to the first box that holds a "Label" button.
   function doneDialog() {
-    const lines = [...document.querySelectorAll('body *')].filter(e => DONE.test(txt(e))).reverse();   // innermost first: each one is tried, so a toast with the same words cannot hide the dialog
+    // Only branches that hold the words are entered: reading every element took 3.7 s a pass in a background tab (seen 8 Dec).
+    const lines = [];
+    (function find(el) { for (const c of el.children) if (/Labels\s*generated/i.test(c.textContent)) { if (DONE.test(txt(c))) lines.push(c); find(c); } })(document.body);
+    lines.reverse();   // innermost first: each one is tried, so a toast with the same words cannot hide the dialog
     for (const line of lines) for (let e = line; e && e !== document.body; e = e.parentElement) {
       if (e.querySelector('table')) break;   // reached the page itself (these words were in a toast): not the dialog, and never a row's Label
       if (labelButton(e)) return { line, box: e };

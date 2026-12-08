@@ -3,6 +3,10 @@
 Newest first. Every released version has an entry here — the repository refuses a
 change whose version is not listed.
 
+## 1.8.1 — 8 December 2026
+
+**New: Meesho labels print from Click.** At a Meesho print time, or on Print now, Click uses a Meesho tab you already have open: on Ready to Ship it takes each order due by your cutoff whose label is not downloaded, presses its Label button and the box's Label button as you would, reads back the file Chrome saves, hands it to the Label Cropper and puts the cropped labels in front of you. Then it asks "did you get N?" and marks orders printed only on your yes. A page that does not look as expected stops it, saying what differs. Also: where no cutoff is set, you can type it and press Save right in the panel. New permission: `storage.googleapis.com`, only to read the one label file Meesho hands Chrome.
+
 ## 1.8.0 — 16 November 2026
 
 **Groundwork: Click can now hand label files to the Kartaan Label Cropper and take the cropped labels back.** Nothing new appears on screen yet. Click opens kartaan.com/label-cropper in a background tab, passes the label PDFs to it over Chrome's own connection between a page and an extension, receives the finished PDFs and the counts, and closes the tab. Only that page, in the tab Click opened, can answer. It remembers which orders were printed so none is sent twice, and says plainly if the number of labels out does not match the number in. New: the manifest names the cropper page as allowed to connect ("externally_connectable"); no new permission. Also in this version, still with nothing on screen: several print times a day per platform, each one looking at the next cutoff; if the computer was off at a print time Click asks instead of printing late; if you are using the computer it waits for a quiet moment or asks "Print now?"; the finished labels open in a tab to print, and Click then asks "Printed N — did you get N?" and counts the orders as printed only on your yes. Nothing runs until the label download for each platform is added in a later version.
