@@ -1,0 +1,17 @@
+{
+ "record": "security",
+ "commit": "19f2ad0",
+ "run_at": "2026-12-08T14:16:24.000Z",
+ "tool": "Claude Opus subagent (separate list in the same fresh read)",
+ "invoked_as": "read-only security read against SEC1 and SEC2 section 8 of 8b8fc50..bea7af5 and bea7af5..19f2ad0",
+ "ran_by": "Dispatch R909 session (Sonnet 5.5)",
+ "permissions_added": [
+  {"name": "contextMenus", "why": "the one right-click line, only on Amazon.in, Meesho and Flipkart shop pages"},
+  {"name": "clipboardWrite", "why": "put the product details on the clipboard: in a real Chromium the page-side copy was refused 5 seconds after the right-click without it. Write only, nothing reads the clipboard. Beyond the plan; agreed by Kartaan Control"}
+ ],
+ "found": [
+  {"severity": "Low", "what": "the copied block is the shop page's own text (a hostile page could put anything in it) and is meant to be pasted into an AI chat", "outcome": "accepted: inherent to the feature, unchanged from the pop-up"}
+ ],
+ "checked": "SEC1 47 (two permissions, no host access added), 48 (content policy unchanged), 49 (no eval, no markup from page text, no remote code), no secrets, nothing sent anywhere, extension id unchanged",
+ "not_checked": "SEC1 50 (no native messaging here); SEC2 section 8 scans and version-file row (round D6)"
+}

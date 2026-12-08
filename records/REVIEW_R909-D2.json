@@ -1,0 +1,17 @@
+{
+ "record": "review",
+ "commit": "19f2ad0",
+ "run_at": "2026-12-08T14:16:24.000Z",
+ "tool": "Claude Opus subagent (higher than the Sonnet 5.5 that wrote it, D1120)",
+ "invoked_as": "fresh read-only review of git diff 8b8fc50..bea7af5, then of bea7af5..19f2ad0; ran test-toolbar.js and check.js",
+ "ran_by": "Dispatch R909 session (Sonnet 5.5)",
+ "found": [
+  {"severity": "High", "what": "the GitHub check still ran node --check popup.js after popup.js was deleted", "outcome": "fixed 19f2ad0"},
+  {"severity": "Medium", "what": "installed 1.8.2 copies will not load 1.8.3 by themselves (new permissions)", "outcome": "kept: self-reload.js working as designed; the reload arrow is pressed once on each computer"},
+  {"severity": "Low", "what": "a failed copy logged nothing and could say the page was unreadable", "outcome": "fixed 19f2ad0"},
+  {"severity": "Low", "what": "two quick presses could open two panels", "outcome": "fixed 19f2ad0; a very small window remains while the new tab loads"},
+  {"severity": "Low", "what": "menu line on a link would copy the current page, not the linked one", "outcome": "fixed 19f2ad0: not shown on links"},
+  {"severity": "Low", "what": "unused exports, a stale comment, the new check not run on GitHub", "outcome": "fixed 19f2ad0"},
+  {"severity": "Low", "what": "check.js does not follow importScripts when checking the package list", "outcome": "left: older than this change"}
+ ]
+}
