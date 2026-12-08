@@ -92,6 +92,7 @@ async function acceptingTab() {
   assert.match(lines[0].textContent, /meesho {2}RJ-1 {2}due 9 Dec {2}accepted$/);
   assert.match(lines[1].textContent, /flipkart {2}an order {2}due — {2}accepted 12 orders$/);
   assert.match(lines[2].textContent, /finished: 12 order\(s\) accepted, 1 attempt\(s\) did not go through$/);
+  assert.match(lines[2].textContent, /flipkart {2}— {2}due — {2}finished/, 'a run summary names no SKU and no date');
   assert.deepStrictEqual(lines.map(l => l.className), ['', '', 'p-state--no', ''], 'a run with a failed press is marked');
   assert.strictEqual($(a, 'acceptCount').textContent, '13 orders in the last 15 days');
   await a.set({ kcAcceptLog: [{ ts: now, portal: 'meesho', sku: '<img src=x>' }] });

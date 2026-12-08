@@ -1,0 +1,12 @@
+{
+ "record": "security",
+ "commit": "29cd28a",
+ "run_at": "2026-12-08T17:10:00.000Z",
+ "tool": "Claude Opus subagent (separate verdict in the same fresh read, cso approach)",
+ "invoked_as": "read-only security read against SEC1 of a673634..b5c3e0c; later commits change the form refresh, the warning helper, the manual and checks",
+ "ran_by": "Dispatch R909-D4 session (Sonnet 5.5)",
+ "permissions_added": [],
+ "found": "pass: no finding",
+ "checked": "SEC1 25, 29, 32, 39, 42, 43, 47, 48, 49, 56: seller-page text is shown as text only; no new permission, address, outside code or stored data; fail-safe defaults unchanged; saving code same as the old page",
+ "not_checked": "SEC1 items that this round does not touch (1-24, 26-28, 30-31, 33-38, 40-41, 44-46, 50-55); SEC2 section 8 rows 49, 06, 10 (round D6)"
+}

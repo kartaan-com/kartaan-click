@@ -1,0 +1,15 @@
+{
+ "record": "review",
+ "commit": "29cd28a",
+ "run_at": "2026-12-08T17:10:00.000Z",
+ "tool": "Claude Opus subagent (higher than the Sonnet 5.5 and DeepSeek that wrote it, D1120)",
+ "invoked_as": "fresh read-only review of git diff a673634..b5c3e0c with the three check files run; d968770 and 29cd28a then fix its findings and add checks (not re-read)",
+ "ran_by": "Dispatch R909-D4 session (Sonnet 5.5)",
+ "found": [
+  {"severity": "Medium", "what": "a form open in a second panel window could save over a newer choice and switch accepting back on", "outcome": "fixed d968770: the form is refilled when the saved settings change; check added"},
+  {"severity": "Low", "what": "unused status texts left in the accept status helper", "outcome": "fixed d968770: it returns the warning only"},
+  {"severity": "Low", "what": "the manual still described the accepted list as a table with columns", "outcome": "fixed d968770"},
+  {"severity": "Low", "what": "'in settings' words on the seller pages and old code comments", "outcome": "open for D6"},
+  {"severity": "Low", "what": "D5 must reuse $, LOG_DAYS and withinRecord, not declare them again", "outcome": "written in DONE_R909-D4"}
+ ]
+}
