@@ -97,7 +97,7 @@ are never asked to find and paste it yourself.
 
 ### 4. Accepting orders — `seller.flipkart.com` and `supplier.meesho.com`
 
-**Off unless you switch it on**, from the extension's own settings page — and even
+**Off unless you switch it on**, on the Dispatch panel's Accepting tab — and even
 switched on it accepts nothing until you have separately ticked the SKUs you are
 willing to have accepted.
 
@@ -125,7 +125,7 @@ nothing at all, writes down the exact words that were on the box, and stops.
 Four more things are written down, all in your own browser and none of them sent
 anywhere: which SKUs you ticked, the daily number you set against each, how many of
 each SKU have been accepted so far today, and a list of the orders it accepted.
-You can clear the list from the settings page at any time.
+You can clear the list from the Accepting tab at any time.
 
 Two smaller things are also written to the panel's own troubleshooting log on your
 computer, and are worth naming rather than glossing over: if a box comes up that it

@@ -24,6 +24,7 @@ const include = [
   'panel-tools.js',
   'panel-print.js',
   'panel-print-ui.js',
+  'panel-accept.js',
   'panel-start.js',
   'from-the-erp',
   'background.js',

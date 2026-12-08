@@ -4,7 +4,7 @@ const version = el('span', 'p-what', 'Version ' + chrome.runtime.getManifest().v
 version.style.marginLeft = 'auto';
 const bar = el('div', 'p-bar', null, [el('span', 'p-brand', 'Kartaan Dispatch'), el('span', 'p-what', 'Accept orders, print labels, ready to dispatch'), version]);
 const said = el('p', 'p-said'), printing = el('div', 'p-stack'), status = el('div', 'p-stack');
-const TABS = { Today: [status], Printing: [printing], Accepting: [acceptCard()], 'Check-ins': [checkinCard()], Tools: [toolsCard()] };
+const TABS = { Today: [status], Printing: [printing], Accepting: [acceptTabNodes()], 'Check-ins': [checkinCard()], Tools: [toolsCard()] };
 const pages = Object.entries(TABS).map(([name, kids]) => {
   const tab = el('button', 'p-tab', name); tab.type = 'button';
   const page = el('div', 'p-stack', null, kids);
@@ -19,6 +19,7 @@ const foot = el('p', 'p-note', 'More tools coming. ', [Object.assign(el('a', '',
 const body = el('div', 'p-body', null, [...pages.map(p => p.page), foot]);
 document.body.appendChild(el('div', 'p-page', null, [bar, el('div', 'p-tabs', null, pages.map(p => p.tab)), body]));
 show('Printing');
+startAccepting();
 const draw = () => printingCards(printing, status, said).then(needs => pages[1].tab.classList.toggle('p-tab--dot', needs));
 draw();
 chrome.storage.onChanged.addListener((changes, area) => {

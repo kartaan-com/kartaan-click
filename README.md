@@ -112,7 +112,7 @@ limits — the limits are there to bound what happens while you are not watching
 Switching it on is deliberately not enough on its own: until you have ticked at
 least one SKU, it accepts nothing. A list nobody has filled in is not permission.
 
-The settings page keeps a list of every order it accepted, so you can read back what
+The Dispatch panel keeps a list of every order it accepted, so you can read back what
 you were committed to while you were somewhere else.
 
 Amazon is not in this tool. Its orders normally move on by themselves once payment

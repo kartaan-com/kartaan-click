@@ -3,6 +3,10 @@
 Newest first. Every released version has an entry here — the repository refuses a
 change whose version is not listed.
 
+## 1.8.6 — 8 December 2026
+
+Accepting orders is now set on the Dispatch panel, Accepting tab: the switch, portals, SKUs, due days, limits and the list of what it accepted. It has left the Settings page. Your saved choices are kept.
+
 ## 1.8.5 — 8 December 2026
 
 The Dispatch panel now carries its own Kartaan fonts, and its buttons match the latest Kartaan ERP ones.
