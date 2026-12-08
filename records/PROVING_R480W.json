@@ -1,0 +1,24 @@
+{
+ "record": "proving",
+ "commit": "b312e3d",
+ "run_at": "2026-12-08T09:55:00Z",
+ "tool": "own line-deletion loop on a copy (Click has no prove tool; one-round local proving by Kartaan Control's yes, as D1629)",
+ "invoked_as": "python prove.py (kept outside the repo): each line added since 1.8.0 taken out, node --check, then the file's checks; red = caught",
+ "ran_by": "R480W run 2 (Sonnet 5.5)",
+ "files": ["meesho-label-walk.js", "content/meesho-labels.js", "print-flow.js", "panel-print.js"],
+ "lines_tried": 224,
+ "caught_red": 154,
+ "not_counted_syntax_error": 45,
+ "survivors": [
+  {
+   "line": "meesho-label-walk.js:16,17,134-159,162 (22 lines)",
+   "why": "the thin layer over Chrome itself (tab find and move, messages, idle, keep-awake, download watch, waits, registering the source): the node stand-ins replace it by design. The saved-page run in a real Chromium on b312e3d went through find tab, messages, download watch and registration to 'Printed 1'. Not exercised by that run: moving a tab to Ready to Ship, the script put-back, the keep-awake over a long wait, the 'file did not come' timer"
+  },
+  { "line": "content/meesho-labels.js:14", "why": "guard for a page with no extension messaging; Chrome never loads the content script without it" },
+  { "line": "content/meesho-labels.js:33", "why": "extra counts in the 'what the page showed' report used only to describe a changed page" },
+  { "line": "content/meesho-labels.js:92", "why": "return null: without it the function returns undefined, which every caller treats the same" }
+ ],
+ "first_run": "on 3fd85b7: 225 tried, 142 red, 38 survivors; checks added for the page script and the pause, one unused line removed, and a check that never came back now fails the run (b312e3d)",
+ "saved_page_run": "b312e3d, real Chromium, saved Meesho page, real Label Cropper: Print now -> 'Printed 1 -- did you get 1? Labels made for 1 of 1 orders.', 1 print tab, download seen from storage.googleapis.com",
+ "not_in_the_loop": "panel-print-ui.js (cutoff row; page code with no node checks, seen in the browser and approved by him), background.js, manifest.json, tools/check.js, tools/make-zip.js"
+}

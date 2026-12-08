@@ -258,6 +258,34 @@ async function check(name, fn) {
     await setup(); bridgeImpl = async () => ({ ...answer(['A', 'B']), alreadyPrinted: ['A'] }); await main('meesho', T(15, 18, 0));
     assert.deepStrictEqual(store.kcPrintRun_meesho.orderIds, ['B']);
   });
+  await check('R480W (N9): a source that returns { files, orderIds } decides which orders a Yes marks, not the cropper page', async () => {
+    await setup(); bridgeImpl = async () => answer(['A', 'B', 'Z']);   // the page says it read Z too
+    P.printSources.meesho = async () => ({ files: [{ name: 'l.pdf', base64: 'JVBERg==' }], orderIds: ['A', 'B'] }); await main('meesho', T(15, 18, 0));
+    assert.deepStrictEqual(store.kcPrintRun_meesho.orderIds, ['A', 'B']);
+  });
+  await check('R480W review: a busy cropper after the walk keeps the fetched labels; the retry does not walk again', async () => {
+    await setup(); let walks = 0; P.printSources.meesho = async () => { walks++; return { files: [{ name: 'a.pdf', base64: 'JVBERg==' }], orderIds: ['A'] }; };
+    bridgeImpl = async () => ({ ok: false, reason: B.BRIDGE_BUSY }); await main('meesho', T(15, 18, 0));
+    bridgeImpl = async f => answer(['A']); await ring('kcPrintWait_meesho', T(15, 18, 1));
+    assert.strictEqual(walks, 1); assert.deepStrictEqual(store.kcPrintRun_meesho.orderIds, ['A']); assert.ok(!Object.keys(sess).some(k => /^kcPrintHeld/.test(k)), 'kept labels are dropped once used');
+  });
+  await check('R480W second review: labels already made are used again by ANY later print (Print now, next time), not only the same-time retry', async () => {
+    await setup(); let walks = 0; P.printSources.meesho = async () => { walks++; return { files: [{ name: 'a.pdf', base64: 'JVBERg==' }], orderIds: ['A'] }; };
+    bridgeImpl = async () => ({ ok: false, reason: B.BRIDGE_BUSY }); await main('meesho', T(15, 18, 0));
+    bridgeImpl = async () => ({ ok: false, reason: 'the cropper page broke' }); await main('meesho', T(15, 19, 0));
+    assert.ok(Object.keys(sess).some(k => /^kcPrintHeld/.test(k)), 'a failed hand-over keeps the labels');
+    bridgeImpl = async () => answer(['A']); await main('meesho', T(15, 20, 0));
+    assert.strictEqual(walks, 1); assert.deepStrictEqual(store.kcPrintRun_meesho.orderIds, ['A']); assert.ok(!Object.keys(sess).some(k => /^kcPrintHeld/.test(k)));
+  });
+  await check('R480W review: an order whose file the cropper left out is not marked printed by a Yes', async () => {
+    await setup(); P.printSources.meesho = async () => ({ files: [{ name: 'a.pdf', base64: 'JVBERg==' }, { name: 'b.pdf', base64: 'JVBERg==' }], orderIds: ['A', 'B'] });
+    bridgeImpl = async () => ({ ...answer(['A']), leftOut: [{ file: 'b.pdf', reason: 'is empty' }] }); await main('meesho', T(15, 18, 0));
+    assert.deepStrictEqual(store.kcPrintRun_meesho.orderIds, ['A']);
+  });
+  await check('R480W: nothing to print says why when the source gives a reason', async () => {
+    await setup(); P.printSources.meesho = async () => ({ files: [], orderIds: [], note: 'The Ready to Ship list shows 1 order; none was picked. 1 due after the cutoff day.' }); await main('meesho', T(15, 18, 0));
+    assert.ok(/Nothing to print\. The Ready to Ship list shows 1 order; none was picked/.test(said[0].message) && !bridgeCalls.length);
+  });
   await check('nothing to print / cropper failed: said, nothing opened, nothing asked', async () => {
     await setup(); P.printSources.meesho = async () => []; await main('meesho', T(15, 18, 0));
     assert.ok(/Nothing to print/.test(said[0].message) && !bridgeCalls.length && !store.kcPrintRun_meesho);
@@ -440,6 +468,12 @@ async function check(name, fn) {
     assert.strictEqual(bridgeCalls.length, 1);
     const log = store.kcPrintLog; assert.strictEqual(log[0].p, 'meesho'); assert.strictEqual(log[0].bridge, 'ok'); assert.match(log[0].text, /^Printed 2/);
   });
+  await check('R480W: the source is told when HE pressed Print now (no 3-minute wait), and not for a timed print', async () => {
+    const opts = [], src = async (by, o) => { opts.push(o); return [{ name: 'l.pdf', base64: 'JVBERg==' }]; };
+    await setup(['18:00'], ['meesho']); P.printSources.meesho = src; setNow(T(15, 10, 0)); await now('meesho');
+    await setup(['18:00'], ['meesho']); P.printSources.meesho = src; await main('meesho', T(16, 18, 0));
+    assert.deepStrictEqual(opts, [{ byHand: true }, { byHand: false }]);
+  });
   await check('R496 Print now is refused while that platform has an open print, and from a stranger', async () => {
     await setup(['18:00'], ['meesho']); setNow(T(15, 10, 0)); await now('meesho');   // now "asked"
     const again = await now('meesho'); assert.strictEqual(again.ok, false); assert.match(again.reason, /already open/); assert.strictEqual(bridgeCalls.length, 1);
@@ -454,6 +488,36 @@ async function check(name, fn) {
     assert.match(store.kcPrintLog[0].text, /Answered: got them/); assert.match(store.kcPrintLog[1].text, /^Printed 1/);
     for (let i = 0; i < 25; i++) { bridgeImpl = async () => answer(['X' + i]); await now('meesho'); await click(idOf('meesho'), 1); }
     assert.strictEqual(store.kcPrintLog.length, 20);
+  });
+
+  // ── R480W second review: a Meesho label once made is never fetched again, so every failure says where it is ──
+  const made = async () => ({ files: [{ name: 'a.pdf', base64: 'JVBERg==' }], orderIds: ['A'] });
+  const last = () => said[said.length - 1].message;
+  await check('R480W: "No" on Meesho points to the Downloads folder, never "offered again"; other platforms keep that line', async () => {
+    await setup(); await main('meesho', T(15, 18, 0)); await click(idOf('meesho'), 1);
+    assert.ok(/Downloads folder/.test(last()) && !/offered again/.test(last()), last());
+    await setup(['18:00'], ['flipkart']); await main('flipkart', T(15, 18, 0)); await click(idOf('flipkart'), 1); assert.ok(/offered again/.test(last()));
+  });
+  await check('R480W: labels made, then the cropper fails or the print tab cannot open: the words say where the labels are', async () => {
+    await setup(); P.printSources.meesho = made; bridgeImpl = async () => ({ ok: false, reason: 'the cropper page broke.' }); await main('meesho', T(15, 18, 0));
+    assert.ok(/not made.*Click keeps these labels/.test(last()) && !/will not fetch them again/.test(last()), 'kept labels are not called Downloads-only: ' + last());
+    await setup(); P.printSources.meesho = made; bridgeImpl = async () => { throw new Error('bridge fell over'); }; await main('meesho', T(15, 18, 0));
+    assert.ok(/bridge fell over.*Click keeps these labels/.test(last()), last());
+    bridgeImpl = async () => answer(['A']);
+    await setup(); P.printSources.meesho = made; const was = chrome.tabs.create; chrome.tabs.create = async () => { throw new Error('no tab'); };
+    await main('meesho', T(15, 18, 0)); chrome.tabs.create = was; assert.ok(/no tab.*Downloads folder/.test(last()), last());
+    await setup(); P.printSources.meesho = async () => { throw new Error('page changed'); }; await main('meesho', T(15, 18, 0)); assert.ok(!/Downloads folder/.test(last()), 'nothing made: no such line');
+  });
+  await check('R480W: labels too big to keep do not hide the real reason', async () => {
+    await setup(); P.printSources.meesho = made; bridgeImpl = async () => ({ ok: false, reason: 'the cropper page broke.' });
+    const was = chrome.storage.session.set; chrome.storage.session.set = async o => { if ('kcPrintHeld_meesho' in o) throw new Error('quota'); return was(o); };
+    const log = console.log; console.log = () => {}; await main('meesho', T(15, 18, 0)); console.log = log; chrome.storage.session.set = was;
+    assert.ok(/the cropper page broke/.test(last()) && !/quota/.test(last()), last());
+  });
+  await check('R480W: he comes back before the first label of a timed print: it waits again and prints later, not dropped', async () => {
+    await setup(); let walks = 0; P.printSources.meesho = async () => { if (!walks++) { idleActive = true; throw Object.assign(new Error('you came back'), { used: true }); } return made(); };
+    await main('meesho', T(15, 18, 0)); assert.strictEqual(store.kcPrintRun_meesho.state, 'waiting'); assert.ok(alarms.kcPrintWait_meesho);
+    idleActive = false; await ring('kcPrintWait_meesho', T(15, 18, 1)); assert.strictEqual(store.kcPrintRun_meesho.state, 'asked');
   });
 
   if (failed) { console.log(failed + ' check(s) failed'); process.exit(1); }

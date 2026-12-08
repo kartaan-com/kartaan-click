@@ -30,6 +30,12 @@ function addTime(times, value) {
 }
 const removeTime = (times, value) => times.filter(t => t !== value);
 
+// The cutoff set from the panel is only the time: reminder minutes already saved stay, else 0 (the notice comes at the cutoff).
+function cutoffWith(old, time) {
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time || '')) return { error: 'Pick a time first.' };
+  return { cutoff: { time, remindMin: old && old.remindMin != null ? old.remindMin : 0 } };
+}
+
 // The cropper line: what the last run that reached it found. It is not asked about by itself: nothing is sent to it except to make labels.
 function cropperView(log) {
   const e = (log || []).find(x => x && x.bridge);
@@ -46,4 +52,4 @@ function reloadView(res, version) {
 // The runs list, newest first, one line each, as the seller reads it.
 const logLines = (log, fmt) => (log || []).filter(e => e && e.text).map(e => fmt(e.ts) + '  ' + e.p.charAt(0).toUpperCase() + e.p.slice(1) + '  ' + e.text);
 
-if (typeof module !== 'undefined') module.exports = { platformView, addTime, removeTime, cropperView, reloadView, logLines, PRINT_MODE_LABELS };
+if (typeof module !== 'undefined') module.exports = { cutoffWith, platformView, addTime, removeTime, cropperView, reloadView, logLines, PRINT_MODE_LABELS };

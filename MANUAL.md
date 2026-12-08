@@ -266,6 +266,21 @@ at each label until you save it, and never clicks ahead in the meantime.
 
 ---
 
+## Meesho labels from the panel
+
+Open Click's panel. Where a platform has no cutoff, type the time orders must be
+ready by and press **Save**. Add print times, or press **Print now**.
+
+Keep a Meesho seller tab open and signed in. Click moves it to Ready to Ship and,
+one order at a time, presses **Label** and then the box's **Label** button for each
+order due by your cutoff whose label is not downloaded. The files also stay in your
+Downloads folder. The cropped labels open ready to print, and Click asks whether
+you got them; only **yes** marks them printed. If the page looks different from
+what Click knows, it stops and says what differs. A timed print waits until you
+have left the computer alone for three minutes.
+
+---
+
 ## Tool 3 — portal check-ins
 
 **This one is switched off when you install it. Nothing happens until you turn it
