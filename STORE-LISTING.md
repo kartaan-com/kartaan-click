@@ -9,7 +9,7 @@ unless you want to reword it.
    your Microsoft account, and choose the **Microsoft Edge** program.
    There is no fee for Edge — unlike Chrome, which charges $5.
 2. Build the upload file: `node tools/make-zip.js`, which produces
-   `kartaan-dispatch-1.8.3.zip` with `manifest.json` at the top level.
+   `kartaan-dispatch-1.8.4.zip` with `manifest.json` at the top level.
 
 ## Listing fields
 
@@ -95,7 +95,7 @@ successfully. It is armed by the extension only in the seconds after the user
 presses Print Labels, and is completely inert at all other times: downloads the
 user starts themselves are never touched, renamed, moved, or cancelled.
 
-*notifications* — shows the cutoff reminder you set on the settings page, one small
+*notifications* — shows the cutoff reminder you set in the panel, one small
 notice at the time you chose. It reads no page, and the times stay on your computer.
 
 *alarms* — the portal check-in feature has to know when the next round is due. A
