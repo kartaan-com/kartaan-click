@@ -16,4 +16,4 @@ jobs:
         with:
           node-version: '20'
       - run: npm install --no-save --no-package-lock jsdom@24.1.0
-      - run: node .github/prove.js a673634 b5c3e0c
+      - run: node .github/prove.js a673634 29cd28a

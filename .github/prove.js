@@ -4,7 +4,7 @@
 const fs = require('fs');
 const { execFileSync, execSync } = require('child_process');
 const [base, head] = process.argv.slice(2);
-const FILES = ['panel-accept.js', 'panel-start.js', 'panel.js', 'panel.html', 'panel.css', 'tools/make-zip.js', 'manifest.json', 'background.js'];
+const FILES = ['panel-accept.js', 'panel-tools.js', 'panel-start.js', 'panel.js', 'panel.html', 'panel.css', 'tools/make-zip.js', 'manifest.json', 'background.js'];
 const CHECKS = ['tools/test-panel-page.js', 'tools/test-panel.js', 'tools/test-bridge.js', 'tools/check.js'];
 const green = () => CHECKS.every(c => {
   try { execFileSync(process.execPath, [c], { stdio: 'ignore', timeout: 90000 }); return true; } catch (e) { return false; }
