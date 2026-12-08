@@ -1,5 +1,5 @@
 {
-  "version": "1.8.5",
+  "version": "1.8.6",
   "url": "https://github.com/kartaan-com/kartaan-click/releases/latest/download/kartaan-click.zip",
-  "notes": "The Dispatch panel now carries its own Kartaan fonts, and its buttons match the latest Kartaan ERP ones."
+  "notes": "Accepting orders is now set on the Dispatch panel, Accepting tab: the switch, portals, SKUs, due days, limits and the list of what it accepted."
 }
