@@ -138,5 +138,4 @@
     else if (msg.type === 'KC_LABEL_BLOB') { readBlob(msg.url).then(respond, e => respond({ ok: false, reason: String(e && e.message || e) })); return true; }
     else if (msg.type === 'KC_LABEL_SAVE') { save(msg.waitMs || 15000).then(respond); return true; }
   });
-  if (typeof module !== 'undefined') module.exports = { check, rowsOf, open, save };
 })();

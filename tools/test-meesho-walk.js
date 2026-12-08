@@ -7,6 +7,8 @@ const assert = require('assert'), fs = require('fs'), path = require('path');
 const W = require('../meesho-label-walk.js');
 const day = (d, h = 12) => new Date(2026, 10, d, h, 0).getTime();   // 2026-11-<d>
 let n = 0; const ok = name => { n++; console.log('ok ' + name); };
+let finished = false;   // an answer that never comes would otherwise end node quietly, with success
+process.on('exit', code => { if (!finished && !code) { console.error('FAILED: a check never came back'); process.exitCode = 1; } });
 
 // ── dates, picking, file bytes ──
 assert.strictEqual(W.mlwDueDay('17 Nov', day(18)), day(17, 0)); ok('a date shown as "17 Nov" is read');
@@ -126,9 +128,9 @@ function io(over = {}) {
   const jsdomDir = process.env.KC_JSDOM, saved = 'D:\\Click-saved-pages\\2026-11-17\\meesho-ready-to-ship-label-not-downloaded-2026-11-17.html';
   assert.ok(jsdomDir && fs.existsSync(saved), 'the page part needs KC_JSDOM and the saved page; it is not skipped');
   const { JSDOM } = require(path.join(jsdomDir, 'node_modules', 'jsdom'));
-  let window;
+  let window, handler;
   const load = (html, url = 'https://supplier.meesho.com/panel/v3/new/fulfillment/xuptj/orders/ready-to-ship') => {
-    const dom = new JSDOM(html, { url }); let handler; window = dom.window;
+    const dom = new JSDOM(html, { url }); window = dom.window;
     global.document = dom.window.document; global.location = dom.window.location;
     global.chrome = { runtime: { id: 'me', onMessage: { addListener: f => { handler = f; } } } };
     delete require.cache[require.resolve('../content/meesho-labels.js')]; require('../content/meesho-labels.js');
@@ -219,5 +221,28 @@ function io(over = {}) {
   // Seen 8 Dec on the saved page in a background tab: reading every element one by one took 3.7 s a pass, so the box was missed.
   { send = load(html); let reads = 0; Object.defineProperty(window.HTMLElement.prototype, 'innerText', { configurable: true, get() { reads++; return this.textContent; } });
     await send({ type: 'KC_LABEL_SAVE', waitMs: 300 }); assert.ok(reads < 5, 'elements read: ' + reads); ok('page: with no success words on the page, the box search reads no element one by one'); }
+  // ── lines the first line-by-line run found no check for ──
+  { const d = () => window.document, firstRow = () => d().querySelector('tbody button').closest('tr');
+    send = load(html); firstRow().innerHTML = firstRow().innerHTML.split('Order ID:').join('Order:');
+    assert.deepStrictEqual(await send({ type: 'KC_LABEL_ROWS' }), { ok: false, reason: 'a row has no order id' }); ok('page: a row without an order id is said, not skipped');
+    send = load(html, 'https://supplier.meesho.com/panel/v3/new/fulfillment/xuptj/orders/pending');
+    assert.match((await send({ type: 'KC_LABEL_OPEN', orderId: id0, waitMs: 200 })).reason, /not the Ready to Ship page/); ok('page: nothing is pressed on another page');
+    send = load(html); { const row = firstRow(); row.innerHTML = row.innerHTML.replace(/Not Downloaded/i, 'Downloaded'); let hits = 0; row.querySelectorAll('button').forEach(b => b.addEventListener('click', () => hits++));
+      assert.match((await send({ type: 'KC_LABEL_OPEN', orderId: id0, waitMs: 200 })).reason, /no longer says Not Downloaded/); assert.strictEqual(hits, 0); ok('page: a row that says Downloaded is never pressed'); }
+    send = load(html); [...firstRow().querySelectorAll('button')].find(b => b.textContent.trim() === 'Label').textContent = 'Tag';
+    assert.match((await send({ type: 'KC_LABEL_OPEN', orderId: id0, waitMs: 200 })).reason, /Label button is missing/); ok('page: a row without its Label button is said');
+    dialogPage('Labels generated successfully for 1 order', false); await send({ type: 'KC_LABEL_OPEN', orderId: id0, waitMs: 3000 });
+    assert.match((await send({ type: 'KC_LABEL_SAVE', waitMs: 400 })).reason, /did not close/); ok('page: a dialog that stays open after Label is said');
+    send = load(html); d().querySelector('table').parentElement.insertAdjacentHTML('beforeend', '<div class="toast">Labels generated successfully for 1 order</div>');
+    let hits = 0; d().querySelectorAll('tbody button').forEach(b => b.addEventListener('click', () => hits++));
+    assert.match((await send({ type: 'KC_LABEL_SAVE', waitMs: 300 })).reason, /not showing/); assert.strictEqual(hits, 0); ok('page: success words beside the table never press a row Label');
+    send = load(html); d().body.insertAdjacentHTML('beforeend', '<div><button id="other">Label</button><div role="dialog"><h3>Labels generated successfully for 1 order</h3><button id="own">Label</button></div></div>');
+    const pressed = []; for (const x of ['other', 'own']) d().getElementById(x).addEventListener('click', () => pressed.push(x));
+    await send({ type: 'KC_LABEL_SAVE', waitMs: 300 }); assert.deepStrictEqual(pressed, ['own']); ok('page: the button pressed is the one of the smallest box with the words');
+    send = load(html); let heard = false;
+    assert.strictEqual(handler({ type: 'KC_LABEL_ROWS', waitMs: 0 }, { id: 'someone-else' }, () => { heard = true; }), undefined); assert.strictEqual(heard, false);
+    for (const type of ['KC_LABEL_CHECK', 'KC_LABEL_ROWS']) assert.strictEqual(handler({ type, waitMs: 0 }, { id: 'me' }, () => {}), true); ok('page: only Click is answered, and the answer line is held open'); }
+  { let pauses = 0; await W.meeshoLabelWalk(day(18, 12), io({ pause: async () => { pauses++; } })); assert.strictEqual(pauses, 2); ok('a human-sized pause between orders, none after the last'); }
+  finished = true;
   console.log(n + ' checks passed');
 })().catch(e => { console.error('FAILED', e); process.exit(1); });
