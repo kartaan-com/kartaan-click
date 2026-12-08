@@ -1,5 +1,5 @@
 {
-  "version": "1.8.2",
+  "version": "1.8.3",
   "url": "https://github.com/kartaan-com/kartaan-click/releases/latest/download/kartaan-click.zip",
-  "notes": "Kartaan Click is now called Kartaan Dispatch, with a new icon: the Kartaan K and a small truck."
+  "notes": "Pressing the Dispatch icon now opens the panel straight away (the little pop-up is gone)."
 }
