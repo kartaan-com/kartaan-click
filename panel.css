@@ -140,14 +140,6 @@ body {
   min-width: 0;
 }
 
-.p-figure {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: 22px;
-  font-weight: 700;
-  color: var(--text);
-}
-
 /* ------------------------------------------------------- what is happening
  *
  * Four states and each one its own, because "nothing has ever run" is not a

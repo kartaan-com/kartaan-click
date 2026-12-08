@@ -10,7 +10,7 @@ const { spawnSync } = require('child_process');
 
 function tryOn(change, script) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kd-zip-'));
-  fs.cpSync(path.join(__dirname, '..'), dir, { recursive: true, filter: s => !/[\/](\.git|node_modules)$|\.zip$/.test(s) });
+  fs.cpSync(path.join(__dirname, '..'), dir, { recursive: true, filter: s => !/[\\/](\.git|node_modules)$|\.zip$/.test(s) });
   const edit = (f, g) => fs.writeFileSync(path.join(dir, f), g(fs.readFileSync(path.join(dir, f), 'utf8')));
   change(edit);
   const r = spawnSync(process.execPath, [path.join(dir, 'tools', script)], { encoding: 'utf8' });
@@ -33,5 +33,9 @@ assert.match(rules.said, /button\.css" is not the live one/);
 for (const [left, missed] of [['fonts', /not packaged\s+"fonts\//], ['panel.css', /"panel\.css" is used/], ['self-reload.js', /"self-reload\.js" is used/]]) {
   const r = tryOn(edit => edit('tools/make-zip.js', s => s.replace(new RegExp(`\n  '${left}',`), '')), 'check.js');
   assert.match(r.said, missed, left);
+}
+const here = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+for (const f of fs.readdirSync(path.join(__dirname, '..', 'fonts')).filter(n => n.endsWith('.woff2'))) {
+  assert.ok(here('panel.css').includes(`url('fonts/${f}')`), `${f} is packed but never used`);
 }
 console.log('zip checks passed');
