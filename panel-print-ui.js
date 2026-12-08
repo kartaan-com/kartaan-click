@@ -14,15 +14,19 @@ async function savePrintTimes(p, patch) {
   await chrome.storage.local.set({ kcPrintTimes: all });
 }
 
+const typed = {};   // typed and not saved yet, per platform: a redraw must not wipe it
 // The cutoff and its reminder, always on the platform's box (his words, 8 Dec). reminders.js follows what is saved here.
 function cutoffRow(p, v, said) {
   const input = el('input', 'k-control'); input.type = 'time'; input.value = v.cutoff || ''; input.setAttribute('aria-label', nameOf(p) + ' cutoff time');
   const min = el('input', 'k-control p-min'); min.type = 'number'; min.min = 0; min.max = 1439; min.value = v.remindMin; min.setAttribute('aria-label', nameOf(p) + ' reminder, minutes before');
+  if (typed[p]) [input.value, min.value] = typed[p];
+  for (const box of [input, min]) box.addEventListener('input', () => { typed[p] = [input.value, min.value]; });
   const save = button('Save', 'k-button--quiet k-button--small', async () => {
     const all = (await store('kcCutoff')).kcCutoff || {}, r = cutoffWith(input.value, min.value);
     if (r.error || (!r.cutoff && !all[p])) { said.textContent = nameOf(p) + ': ' + (r.error || 'Pick a time first.'); return; }
     const next = { ...all, [p]: r.cutoff };
     if (!r.cutoff) delete next[p];
+    delete typed[p];
     await chrome.storage.local.set({ kcCutoff: next });
     // Notices switched off in the computer's own settings would make the reminder silently vanish, so say so here.
     const muted = r.cutoff && await chrome.notifications.getPermissionLevel() !== 'granted';
@@ -59,7 +63,7 @@ function platformBox(p, saved, said) {
 function printingCard(saved, said) {
   return el('div', 'p-card', null, [el('h2', 'p-title', 'Printing, by platform'),
     el('p', 'p-note', 'At each print time Dispatch makes the labels for everything due by the next cutoff and prints them. It waits while you are using the computer. If the computer was off at a print time, it asks you instead of printing late.'),
-    el('details', 'p-note', null, [el('summary', '', 'ⓘ Cutoff and reminder'), el('p', '', 'The cutoff is the time orders must be ready by. Every day, that many minutes before it, one small notice appears on this computer. It opens no portal page. If the computer was off or asleep then, the notice is skipped, never shown late. Empty the time and press Save to remove it.')]),
+    el('details', 'p-note', null, [el('summary', '', 'ⓘ Cutoff and reminder'), el('p', '', 'The cutoff is the time orders must be ready by. Every day, that many minutes before it, one small notice appears on this computer. It opens no portal page. If the computer was off or asleep then, the notice is skipped, never shown late. Empty both boxes and press Save to remove it.')]),
     el('div', 'p-grid', null, ['meesho', 'flipkart', 'amazon'].map(p => platformBox(p, saved, said))), said]);
 }
 

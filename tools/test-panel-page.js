@@ -57,7 +57,15 @@ async function page(saved, level = 'granted') {
   await p.save('Flipkart', '16:00', '2000');
   assert.match(p.said(), /0 to 1439/); assert.strictEqual(saved.kcCutoff.flipkart.remindMin, 20);
   await p.save('Flipkart', '', '20');
-  assert.deepStrictEqual(Object.keys(saved.kcCutoff), ['meesho'], 'an emptied time removes only that cutoff');
+  assert.strictEqual(p.said(), 'Flipkart: Pick a time first.'); assert.ok(saved.kcCutoff.flipkart, 'minutes alone do not remove it');
+  const type = (n, i, v) => { const b = p.box(n).querySelectorAll('input')[i]; b.value = v; b.dispatchEvent(new b.ownerDocument.defaultView.Event('input')); };
+  type('Meesho', 0, '18:00'); type('Meesho', 1, '45');
+  await p.save('Flipkart', '16:00', '20');
+  assert.deepStrictEqual(values('Meesho'), ['18:00', '45'], 'typed and unsaved values stay when the boxes are drawn again');
+  await p.save('Meesho', '17:00', '30');
+  assert.deepStrictEqual(values('Meesho'), ['17:00', '30']);
+  await p.save('Flipkart', '', '');
+  assert.deepStrictEqual(Object.keys(saved.kcCutoff), ['meesho'], 'emptying both removes only that cutoff');
   assert.strictEqual(p.said(), 'Flipkart: cutoff removed.');
   await p.save('Amazon', '', '');
   assert.strictEqual(p.said(), 'Amazon: Pick a time first.');

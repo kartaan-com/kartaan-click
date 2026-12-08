@@ -271,7 +271,7 @@ at each label until you save it, and never clicks ahead in the meantime.
 Press the Dispatch icon. The panel has five tabs: Today, Printing, Accepting,
 Check-ins and Tools. On **Printing**, type each platform's cutoff, the time orders must be
 ready by, and how many minutes before it to remind you, then press **Save**.
-(Empty the time and save to remove it.) Add print times, or press **Print now**.
+(Empty both boxes and save to remove it.) Add print times, or press **Print now**.
 
 Keep a Meesho seller tab open and signed in. Dispatch moves it to Ready to Ship and,
 one order at a time, presses **Label** and then the box's **Label** button for each

@@ -31,11 +31,11 @@ function addTime(times, value) {
 }
 const removeTime = (times, value) => times.filter(t => t !== value);
 
-// A platform's cutoff from its two boxes. No time = no cutoff (null); no minutes = 0 (the notice comes at the cutoff).
+// A platform's cutoff from its two boxes. Both empty = no cutoff (null); no minutes = 0 (the notice comes at the cutoff).
 function cutoffWith(time, min) {
-  if (!time) return { cutoff: null };
-  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return { error: 'Pick a time first.' };
   const m = String(min).trim();
+  if (!time && !m) return { cutoff: null };
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return { error: 'Pick a time first.' };
   if (!/^\d*$/.test(m) || Number(m) > 1439) return { error: 'Minutes before: 0 to 1439.' };
   return { cutoff: { time, remindMin: Number(m) } };
 }
