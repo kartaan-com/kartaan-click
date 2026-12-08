@@ -48,9 +48,9 @@ assert.ok(!W.mlwIsPdf(Buffer.from('<html>').toString('base64'))); ok('a data: ad
   assert.strictEqual((await W.mlwFileFrom({ url: 'https://storage.googleapis.com/b/x.pdf?sig=1' }, async () => ({ ok: false, reason: 'no' }))).base64, Buffer.from('%PDF-1').toString('base64')); assert.strictEqual(init2.credentials, 'omit', 'no cookies go to Google storage');
   asked2 = 0; await assert.rejects(W.mlwFileFrom({ url: 'https://cdn.example.com/x.pdf' }, async () => ({ ok: false, reason: 'no' })), /https address of cdn\.example\.com could not be read \(no; Click does not read files from that host\)/); assert.strictEqual(asked2, 0, 'a host that is not Meesho or its label storage is never fetched');
   global.fetch = was; ok('an https label is tried through the page first, then Click; a failed read names the address kind and the reason, never the path');
-  global.fetch = async () => ({ url: 'https://evil.example/x.pdf', arrayBuffer: async () => Buffer.from('%PDF-1') });
-  await assert.rejects(W.mlwFileFrom({ url: 'https://storage.googleapis.com/b/x.pdf' }, async () => ({ ok: false, reason: 'no' })), /sent on to another site/);
-  global.fetch = was; ok('a label address that sends Click on to another site is refused');
+  let how; global.fetch = async (u, i) => { how = i.redirect; return { arrayBuffer: async () => Buffer.from('%PDF-1') }; };
+  await W.mlwFileFrom({ url: 'https://storage.googleapis.com/b/x.pdf' }, async () => ({ ok: false, reason: 'no' })); assert.strictEqual(how, 'error');
+  global.fetch = was; ok('Click never follows a label address on to another site');
 
 })().then(() => {})
 .catch(e => { console.error('FAILED', e); process.exit(1); });

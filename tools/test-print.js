@@ -500,7 +500,10 @@ async function check(name, fn) {
   });
   await check('R480W: labels made, then the cropper fails or the print tab cannot open: the words say where the labels are', async () => {
     await setup(); P.printSources.meesho = made; bridgeImpl = async () => ({ ok: false, reason: 'the cropper page broke.' }); await main('meesho', T(15, 18, 0));
-    assert.ok(/not made.*Downloads folder/.test(last()), last());
+    assert.ok(/not made.*Click keeps these labels/.test(last()) && !/will not fetch them again/.test(last()), 'kept labels are not called Downloads-only: ' + last());
+    await setup(); P.printSources.meesho = made; bridgeImpl = async () => { throw new Error('bridge fell over'); }; await main('meesho', T(15, 18, 0));
+    assert.ok(/bridge fell over.*Click keeps these labels/.test(last()), last());
+    bridgeImpl = async () => answer(['A']);
     await setup(); P.printSources.meesho = made; const was = chrome.tabs.create; chrome.tabs.create = async () => { throw new Error('no tab'); };
     await main('meesho', T(15, 18, 0)); chrome.tabs.create = was; assert.ok(/no tab.*Downloads folder/.test(last()), last());
     await setup(); P.printSources.meesho = async () => { throw new Error('page changed'); }; await main('meesho', T(15, 18, 0)); assert.ok(!/Downloads folder/.test(last()), 'nothing made: no such line');

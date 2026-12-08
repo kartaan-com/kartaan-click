@@ -123,9 +123,7 @@ const mlwFileFrom = async (item, readBlob) => {
     const host = (/^https:\/\/([^/?#]*)/.exec(url) || [])[1];
     if (!MLW_FILE_HOSTS.includes(host)) why += (why ? '; ' : '') + 'Click does not read files from that host';
     else try {   // NET-OK: only Meesho's own site and its label storage (MLW_FILE_HOSTS), and only the address of the label Chrome is saving; the bytes go to the Label Cropper tab, nowhere else.
-      const res = await fetch(url, { credentials: host === 'supplier.meesho.com' ? 'include' : 'omit' });
-      if (res.url && !MLW_FILE_HOSTS.includes(new URL(res.url).host)) throw new Error('it was sent on to another site');
-      const buf = new Uint8Array(await res.arrayBuffer());
+      const buf = new Uint8Array(await (await fetch(url, { redirect: 'error', credentials: host === 'supplier.meesho.com' ? 'include' : 'omit' })).arrayBuffer());
       base64 = btoa(Array.from(buf, b => String.fromCharCode(b)).join(''));
     } catch (e) { why += (why ? '; ' : '') + 'Click: ' + (e && e.message || e); }
   }
