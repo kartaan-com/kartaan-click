@@ -1,5 +1,5 @@
 {
-  "version": "1.8.3",
+  "version": "1.8.4",
   "url": "https://github.com/kartaan-com/kartaan-click/releases/latest/download/kartaan-click.zip",
-  "notes": "Pressing the Dispatch icon now opens the panel straight away (the little pop-up is gone)."
+  "notes": "The Dispatch panel has five tabs: Today, Printing, Accepting, Check-ins and Tools."
 }
