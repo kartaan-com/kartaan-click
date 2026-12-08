@@ -33,7 +33,7 @@ async function page(saved, level = 'granted') {
     [...box(n).querySelectorAll('button')].find(b => b.textContent === 'Save').click();
     await wait();
   };
-  return { d, tabs, shown, box, said, save, set: o => dom.window.chrome.storage.local.set(o) };
+  return { d, tabs, shown, box, said, save, set: o => dom.window.chrome.storage.local.set(o), elsewhere: k => heard.forEach(f => f({ [k]: {} }, 'sync')) };
 }
 
 // The Accepting tab: what is shown is what is saved, a bad number falls to the safe value, and nothing is hidden.
@@ -68,7 +68,7 @@ async function acceptingTab() {
   type(a, { autoMeesho: true, autoDays: '0', autoMax: '-3', autoMaxDay: '', autoBreached: false });
   await press(a, 'Save');
   assert.deepStrictEqual(fresh.kcAutoAccept, { enabled: true, sites: { flipkart: true, meesho: true }, onlyTickedSkus: true, includeBreached: false, dueWithinDays: 0, maxPerRound: null, maxPerDay: null });
-  assert.match($(a, 'autoSaved').textContent, /Now tick your SKUs/);
+  assert.match($(a, 'autoSaved').textContent, /Now tick your SKUs.*nothing will be accepted/);
   type(a, { autoOnlyTicked: false, autoDays: 'x' });
   await press(a, 'Save');
   assert.strictEqual(fresh.kcAutoAccept.onlyTickedSkus, false);
@@ -98,6 +98,10 @@ async function acceptingTab() {
   await wait();
   assert.strictEqual($(a, 'acceptLog').querySelector('img'), null, 'a SKU name is shown as text, never as markup');
   assert.strictEqual($(a, 'acceptCount').textContent, '1 order in the last 15 days');
+  fresh.kcAcceptLog = [];
+  a.elsewhere('kcAcceptLog');
+  await wait();
+  assert.strictEqual($(a, 'acceptCount').textContent, '1 order in the last 15 days', 'only a change in local storage redraws');
   await press(a, 'Clear this list');
   assert.ok(!('kcAcceptLog' in fresh));
   assert.strictEqual($(a, 'acceptLog').textContent, 'Nothing yet.');
@@ -112,6 +116,14 @@ async function acceptingTab() {
   const kept = await page({ kcAutoAccept: { enabled: true, sites: { meesho: true }, dueWithinDays: 3, maxPerDay: 40, includeBreached: false } });
   assert.deepStrictEqual(values(kept), [true, false, true, true, false, '3', '', '40'], 'what was saved before is shown as it was');
   assert.ok(!$(kept, 'autoRead').open, 'Read first is folded once accepting is on');
+  const fk = await page({ kcAutoAccept: { enabled: true, sites: { flipkart: true } } });
+  assert.deepStrictEqual(values(fk).slice(1, 3), [true, false]);
+
+  // The panel and the part that accepts must agree on the saved name and on what "nothing saved" means: off.
+  const defaults = f => new Function('return ' + read(f).match(/const AUTO_DEFAULTS = (\{[\s\S]*?\n\});/)[1])();
+  assert.deepStrictEqual(defaults('panel-accept.js'), { enabled: false, sites: { flipkart: false, meesho: false }, onlyTickedSkus: true, dueWithinDays: 1, includeBreached: true, maxPerRound: null, maxPerDay: null });
+  assert.deepStrictEqual(defaults('background.js'), defaults('panel-accept.js'));
+  for (const f of ['panel-accept.js', 'background.js']) assert.match(read(f), /^const AUTO_KEY\s*= 'kcAutoAccept';/m);
 }
 
 (async () => {

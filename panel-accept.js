@@ -196,9 +196,8 @@ async function saveAuto() {
   setTimeout(() => { $('autoSaved').textContent = ''; }, 9000);
 }
 
-async function clearAccepts() {
+async function clearAccepts() {   // the listener below redraws the list
   await chrome.storage.local.remove(ACCEPT_LOG);
-  showAcceptLog();
 }
 
 // The saved answers into the boxes. Also run when they change (another panel window),
