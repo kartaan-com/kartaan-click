@@ -35,6 +35,9 @@ const manifest = JSON.parse(read('manifest.json'));
 function manifestFiles() {
   const out = [];
   if (manifest.background && manifest.background.service_worker) out.push(manifest.background.service_worker);
+  // ...and what the service worker pulls in with importScripts: a file left off the zip list must not pass.
+  const worker = manifest.background && manifest.background.service_worker;
+  if (worker && exists(worker)) for (const m of read(worker).matchAll(/importScripts\(['"]([^'"]+)['"]\)/g)) out.push(m[1]);
   for (const cs of manifest.content_scripts || []) for (const js of cs.js || []) out.push(js);
   // Every page the extension owns — the panel and the settings page. Both are
   // real pages, and whatever each of them loads has to ship with it.
@@ -49,7 +52,11 @@ function manifestFiles() {
   for (const page of pages) {
     if (!exists(page)) continue;
     const html = read(page);
-    for (const m of html.matchAll(/<script[^>]+src=["']([^"']+)["']/g)) out.push(m[1]);
+    for (const m of html.matchAll(/<(?:script[^>]+src|link[^>]+href)=["']([^"']+)["']/g)) out.push(m[1]);
+  }
+  // ...and what a style sheet loads (the packed fonts), named from the sheet's own folder.
+  for (const css of out.filter(f => f.endsWith('.css') && exists(f))) {
+    for (const m of read(css).matchAll(/url\(['"]?([^'")]+)/g)) out.push(path.posix.join(path.posix.dirname(css), m[1]));
   }
   return [...new Set(out)];
 }
@@ -80,7 +87,7 @@ for (const f of referenced) {
 if (!failures.length) {
   const tmp = path.join(os.tmpdir(), `kc-check-${Date.now()}.zip`);
   try {
-    execFileSync(process.execPath, [path.join(root, 'tools', 'make-zip.js')], { stdio: 'ignore' });
+    execFileSync(process.execPath, [path.join(root, 'tools', 'make-zip.js')], { stdio: 'pipe' });
     const built = path.join(root, `kartaan-dispatch-${manifest.version}.zip`);
     fs.copyFileSync(built, tmp);
     const listed = listZip(tmp);
@@ -99,7 +106,7 @@ if (!failures.length) {
       }
     }
   } catch (e) {
-    warn('could not open the ZIP', `the package could not be built or read, so its contents were not checked — ${e.message}`);
+    fail('no ZIP', `the package could not be built or read — ${String(e.stderr || '').trim() || e.message}`);
   } finally {
     fs.rmSync(tmp, { force: true });
   }

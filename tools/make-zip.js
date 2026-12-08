@@ -6,6 +6,7 @@
 const fs   = require('fs');
 const path = require('path');
 const { createZip, listZip } = require('./zip');
+const { execFileSync } = require('child_process');
 
 const root    = path.join(__dirname, '..');
 const version = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8')).version;
@@ -35,6 +36,7 @@ const include = [
   'self-reload.js',
   'toolbar.js',
   'content',
+  'fonts',
   'icons/icon16.png',
   'icons/icon48.png',
   'icons/icon128.png',
@@ -46,6 +48,7 @@ const include = [
 ];
 
 fs.rmSync(out, { force: true });
+execFileSync(process.execPath, [path.join(__dirname, 'drift.js')], { stdio: 'inherit' });   // refuses a stale ERP look
 createZip(root, include, out);
 
 // Read the archive back the way an unzip tool would, rather than trusting the

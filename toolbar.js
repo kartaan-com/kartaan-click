@@ -6,7 +6,7 @@
 
 const COPY_MENU = 'kcCopyDetails';
 const COPY_NOTICE = 'kcCopyNotice';
-const SHOP_PAGES = ['amazon.in', 'meesho.com', 'flipkart.com'].flatMap(h => ['https://www.' + h + '/*', 'https://' + h + '/*']);
+const SHOP_PAGES = ['amazon.in', 'meesho.com', 'flipkart.com'].flatMap(h => ['www.', ''].map(w => 'https://' + w + h + '/*'));
 
 // One at a time: a second press before the first tab exists must not open a second panel.
 let opening = null;
