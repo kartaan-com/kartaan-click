@@ -149,7 +149,7 @@ recording the moment a scan starts it — pick a function key such as **F4**
 instead, which no scanner sends.
 
 Avoid plain letters and numbers: the scanner types those into the page, so one
-could stop a recording by accident. The popup warns you if you pick one.
+could stop a recording by accident. The panel warns you if you pick one.
 
 ### What it saved us
 
@@ -691,13 +691,13 @@ one both have it — or close the tab it is working in.
 
 ## Tool 5 — Copy product details
 
-Open a product page on Amazon.in, Meesho or Flipkart, click the Kartaan Dispatch icon and press
-**Copy product details**. It says "Copied, now paste it into your chat"; paste into ChatGPT,
+Open a product page on Amazon.in, Meesho or Flipkart, right-click it and choose
+**Kartaan Dispatch: Copy product details**. A Chrome notice says "Copied, now paste it into your chat"; paste into ChatGPT,
 Gemini or Claude. The block starts with `=== KARTAAN DISPATCH PRODUCT DETAILS v1 ===` and has
 one `field: value` line each for the title, price, MRP, rating, seller, category, description,
 bullets, specifications and image links (Amazon). On Meesho and Flipkart the block also carries `page_text`, the text that product page shows (price, MRP, highlights, seller), because their pages do not give clean fields; Amazon pages give separate lines for each. It works only on the shop's own product pages, not on seller portals. It reads only the page in front of you, only when
-you press the button. If the page is a robot check or shows no product, it says so and
-copies nothing. It uses the `activeTab` and `scripting` permissions.
+you choose it. If the page is a robot check or shows no product, it says so and
+copies nothing. It uses the `activeTab`, `scripting`, `contextMenus` and `clipboardWrite` permissions.
 
 ## Getting updates
 
@@ -706,8 +706,8 @@ not update itself. Browsers only do that for extensions installed from their own
 store, and there is no way around it on Windows.
 
 So instead it tells you. Once a day it checks whether a newer version exists, and
-when there is one a line appears in the extension's popup — click the extension's
-icon to see it — and on the Flipkart panel, with a download link.
+when there is one a line appears in the Dispatch panel — click the extension's
+icon to open it — and on the Flipkart panel, with a download link.
 
 **To take an update:** unzip the new version **over your existing folder**, then
 go to `chrome://extensions` and press the reload arrow on Kartaan Dispatch. Keeping
@@ -733,8 +733,10 @@ Nothing leaves your computer, with one exception, described below.
   which holds the time the next portal check-in is due and nothing else; and
   `notifications`, which shows the cutoff reminder you set, on your own computer only; and
   `idle`, which only answers whether the computer was used in the last 3 minutes; and
-  `activeTab` with `scripting`, used only when you press Copy product details, to read the
-  one product page you are looking at.
+  `activeTab` with `scripting`, used only when you choose Copy product details, to read the
+  one product page you are looking at; and `contextMenus`, which puts that one line on the
+  right-click menu of those shop pages; and `clipboardWrite`, which only lets it put the
+  copied product details on your clipboard.
 
 **The one exception:** once a day it reads a small public file on
 `raw.githubusercontent.com` — in this extension's own public repository, the same

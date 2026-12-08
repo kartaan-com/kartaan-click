@@ -30,7 +30,7 @@ again before the scanner would work. Now you click Stop and the box empties itse
 and takes the cursor. The next parcel scans straight in.
 
 You can also **stop a recording by pressing a key** rather than reaching for the
-mouse — Enter by default, changeable from the extension's popup if your scanner
+mouse — Enter by default, changeable from the Dispatch panel if your scanner
 already sends Enter.
 
 We pack our own orders on that screen every day, which is how we came to build
@@ -170,7 +170,7 @@ installed from their own store, and self-hosted auto-update is not permitted on
 Windows.
 
 So the extension tells you instead. Once a day it checks whether a newer version
-exists, and when there is one a line appears in the extension's popup and on the
+exists, and when there is one a line appears in the Dispatch panel and on the
 Flipkart panel with a download link.
 
 To take an update: unzip the new version **over your existing folder**, then press

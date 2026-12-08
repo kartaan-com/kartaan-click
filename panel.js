@@ -66,7 +66,7 @@ function toolsCard() {
       [savedState(['kcCheckin', 'kcCheckinNext'], res => checkinView(res, clock)), settings()]),
     tile('Accepting orders', 'On Flipkart and Meesho, accepts the orders waiting for you — but only the SKUs you have ticked, only ones due soon enough, and only up to the daily number you set per SKU. Off until you switch it on, and it accepts nothing until you tick your SKUs.',
       [savedState(['kcAutoAccept', 'kcOrdersFilter'], acceptView), settings()]),
-    tile('Copy product details', 'Open a product page on Amazon.in, Meesho or Flipkart, press the Dispatch icon on that page, then press Copy product details and paste into ChatGPT, Gemini or Claude. It reads only the page you are looking at, only when you press. It lives on the icon because Chrome only allows it from there.', []),
+    tile('Copy product details', 'On an Amazon.in, Meesho or Flipkart product page, right-click and choose Kartaan Dispatch: Copy product details, then paste into ChatGPT, Gemini or Claude. It reads only that page, only when you choose it.', []),
     updateTile(),
   ])]);
 }

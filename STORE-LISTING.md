@@ -9,7 +9,7 @@ unless you want to reword it.
    your Microsoft account, and choose the **Microsoft Edge** program.
    There is no fee for Edge — unlike Chrome, which charges $5.
 2. Build the upload file: `node tools/make-zip.js`, which produces
-   `kartaan-dispatch-1.8.2.zip` with `manifest.json` at the top level.
+   `kartaan-dispatch-1.8.3.zip` with `manifest.json` at the top level.
 
 ## Listing fields
 
@@ -108,8 +108,14 @@ has been used in the last 3 minutes, and waits if it has, so a round never opens
 while the seller is working. Only the browser's "active / idle / locked" answer is
 read; nothing is stored or sent.
 
-*activeTab* and *scripting* — the "Copy product details" button. When the user
-presses it, the browser lets the extension read the one tab in front of them, for that
+*contextMenus* — one right-click menu line, "Kartaan Dispatch: Copy product details", shown
+only on Amazon.in, Meesho and Flipkart shop pages. It reads nothing by itself.
+
+*clipboardWrite* — puts those product details on the clipboard when the user chooses that line.
+It only writes; the clipboard is never read.
+
+*activeTab* and *scripting* — that "Copy product details" line. When the user
+chooses it, the browser lets the extension read the one tab in front of them, for that
 press only, and a small reader collects the product's public details (title, price,
 description, specifications, rating, image links; on Meesho and Flipkart, the text that product page shows) and puts them on the clipboard.
 Nothing is stored or sent. It works only on the shop pages of Amazon.in, Meesho and Flipkart (not their seller portals) and
@@ -176,7 +182,8 @@ source, which is small:
   user opened. When the answer is yes it clicks a short, fixed list of the site's
   own tab names, and closes pop-ups that are in the way under the rules set out in
   MANUAL.md. No `fetch`, no `XMLHttpRequest`, and it reads no order data.
-- `popup.js` — reads the result of that version check and puts it on screen.
+- `panel*.js` — the Dispatch panel. Shows the saved settings and the result of that version check.
+- `toolbar.js` — the toolbar icon opens the panel; the right-click Copy product details line.
 - `options.js` — the settings page for check-ins. Reads and writes local settings
   only.
 
@@ -195,7 +202,7 @@ seller portals the user already works on, opened only for a check-in round — a
 `raw.githubusercontent.com` for the version file, which is read once a day, and
 `*.synlabs.io` for the VMS tool described above. Two further addresses appear in
 the package but are never requested by the extension: `kartaan.com`, the
-publisher's home page, set as `homepage_url` and linked from the popup and the
+publisher's home page, set as `homepage_url` and linked from the panel and the
 settings page; and `github.com`, which is the download address carried in the
 version file, the link to the manual on the settings page, and referenced in the
 included README. Both are opened only if the user clicks them.
@@ -203,5 +210,5 @@ included README. Both are opened only if the user clicks them.
 ## Screenshots
 
 Edge asks for at least one, 1280x800 or 640x480. Use a shot of the VMS packing
-screen with the extension popup open, and one of the Flipkart Active Orders panel.
+screen with the Dispatch panel open, and one of the Flipkart Active Orders panel.
 Blur any real AWB numbers, order IDs and customer details first.

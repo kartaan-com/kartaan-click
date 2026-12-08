@@ -1,12 +1,12 @@
 // Reads the product page the user is looking at and turns it into one plain-text block.
 //
-// Injected by the popup only when the user presses "Copy product details" (activeTab),
+// Injected by toolbar.js only when the user chooses "Copy product details" on the right-click menu (activeTab),
 // so it never runs on its own and never touches any other page. It reads only what
 // the page already shows in the user's own browser. It does not fetch anything, does
 // not click anything, and if the page is a robot check or sign-in wall it says so
 // and stops — it never tries to get past one.
 //
-// The value of the LAST expression is what executeScript hands back to the popup.
+// The value of the LAST expression is what executeScript hands back to toolbar.js.
 
 (() => {
   'use strict';
