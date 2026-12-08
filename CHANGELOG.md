@@ -5,7 +5,7 @@ change whose version is not listed.
 
 ## 1.8.2 — 8 December 2026
 
-Kartaan Click is now called Kartaan Dispatch, with a new truck icon. Your settings stay as they are; labels now save into Downloads → Kartaan Dispatch Labels.
+Kartaan Click is now called Kartaan Dispatch, with a new icon: the Kartaan K and a small truck. Your settings stay as they are; labels now save into Downloads → Kartaan Dispatch Labels.
 
 ## 1.8.1 — 8 December 2026
 
