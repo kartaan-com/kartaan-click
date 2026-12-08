@@ -20,7 +20,7 @@ const chrome = {
   windows: { update: async (id, o) => log.push(['window', id, o.focused]) },
   contextMenus: { onClicked: on('menu'), removeAll: cb => { menus = []; cb(); }, create: (o, cb) => { menus.push(o); cb(); } },
   scripting: { executeScript: async o => {
-    if (injectFails) throw new Error('cannot access');
+    if (injectFails === true || (injectFails === 'copy' && o.func)) throw new Error('cannot access');
     injected.push(o);
     return [{ result: o.files ? reader : copied }];
   } },
@@ -39,6 +39,11 @@ const tick = () => new Promise(r => setTimeout(r, 5));
   // A panel already open: that tab and its window come forward, no second copy.
   log = []; open = [{ tabId: 7, windowId: 3 }]; listeners.icon(); await tick();
   assert.deepStrictEqual(log, [['tab', 7, true], ['window', 3, true]]);
+  // Two quick presses open one panel; a later press works again.
+  log = []; open = []; listeners.icon(); listeners.icon(); await tick();
+  assert.deepStrictEqual(log, [['create', URL_]]);
+  listeners.icon(); await tick();
+  assert.strictEqual(log.length, 2);
 
   // The menu: made on install and on startup, one item, only on the three shops (never a seller portal).
   for (const n of ['installed', 'startup']) {
@@ -46,7 +51,7 @@ const tick = () => new Promise(r => setTimeout(r, 5));
   }
   const m = menus[0];
   assert.strictEqual(m.title, 'Kartaan Dispatch: Copy product details');
-  assert.deepStrictEqual([...m.contexts], ['page', 'selection', 'image', 'link']);
+  assert.deepStrictEqual([...m.contexts], ['page', 'selection', 'image']);
   assert.deepStrictEqual([...m.documentUrlPatterns], [
     'https://www.amazon.in/*', 'https://amazon.in/*', 'https://www.meesho.com/*', 'https://meesho.com/*',
     'https://www.flipkart.com/*', 'https://flipkart.com/*']);
@@ -77,6 +82,9 @@ const tick = () => new Promise(r => setTimeout(r, 5));
   assert.match(await copyDetails({ id: 1 }), /Could not copy/);
   injectFails = true;
   assert.strictEqual(await copyDetails({ id: 1 }), 'Could not read this page.');
+  // Read worked, copying threw: it says the copy failed, not the read.
+  injectFails = 'copy';
+  assert.match(await copyDetails({ id: 1 }), /Could not copy/);
 
   // The copy step itself, as the page runs it: the clipboard first, the older way if that is refused.
   const page = { navigator: { clipboard: { writeText: async t => { page.wrote = t; } } }, document: null };
@@ -85,9 +93,9 @@ const tick = () => new Promise(r => setTimeout(r, 5));
   assert.strictEqual(page.wrote, 'X');
   const ta = { select() { page.selected = true; }, remove() { page.removed = true; } };
   page.navigator.clipboard.writeText = async () => { throw new Error('not focused'); };
-  page.document = { createElement: () => ta, body: { appendChild: () => {} }, execCommand: c => c === 'copy' };
+  page.document = { createElement: () => ta, body: { appendChild: x => { page.added = x; } }, execCommand: c => c === 'copy' };
   assert.strictEqual(await vm.runInNewContext('(' + src + ')', page)('Y'), true);
-  assert.strictEqual(ta.value, 'Y'); assert.ok(page.selected && page.removed);
+  assert.strictEqual(ta.value, 'Y'); assert.ok(page.added === ta && page.selected && page.removed, 'only text on the page can be selected');
 
   // The manifest and the files agree: no pop-up, the menu permission is asked, background.js loads the file.
   const man = JSON.parse(read('manifest.json'));

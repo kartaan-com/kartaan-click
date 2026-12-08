@@ -21,8 +21,10 @@ jobs:
       - name: Check every shipped file parses
         run: |
           node --check background.js
-          node --check popup.js
+          node --check toolbar.js
           node --check content/fk-orders.js
           node --check content/vms-awb.js
+      - name: Toolbar and right-click checks
+        run: node tools/test-toolbar.js
       - name: Release rules
         run: node tools/check.js

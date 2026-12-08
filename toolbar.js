@@ -8,7 +8,11 @@ const COPY_MENU = 'kcCopyDetails';
 const COPY_NOTICE = 'kcCopyNotice';
 const SHOP_PAGES = ['amazon.in', 'meesho.com', 'flipkart.com'].flatMap(h => ['https://www.' + h + '/*', 'https://' + h + '/*']);
 
-async function openPanel() {
+// One at a time: a second press before the first tab exists must not open a second panel.
+let opening = null;
+const openPanel = () => opening || (opening = showPanel().finally(() => { opening = null; }));
+
+async function showPanel() {
   const url = chrome.runtime.getURL('panel.html');
   const [open] = await chrome.runtime.getContexts({ contextTypes: ['TAB'], documentUrls: [url] });
   if (!open) return chrome.tabs.create({ url });
@@ -19,7 +23,7 @@ async function openPanel() {
 function makeCopyMenu() {
   chrome.contextMenus.removeAll(() => chrome.contextMenus.create({
     id: COPY_MENU, title: 'Kartaan Dispatch: Copy product details',
-    contexts: ['page', 'selection', 'image', 'link'], documentUrlPatterns: SHOP_PAGES,
+    contexts: ['page', 'selection', 'image'], documentUrlPatterns: SHOP_PAGES,   // not 'link': it copies this page, not the linked one
   }, () => { const e = chrome.runtime.lastError; if (e) console.log('[Kartaan Dispatch] menu: ' + e.message); }));
 }
 
@@ -37,6 +41,7 @@ async function copyOnPage(text) {
 }
 
 async function copyDetails(tab) {
+  let failed = 'Could not read this page.';
   try {
     const target = { tabId: tab.id };
     const [run] = await chrome.scripting.executeScript({ target, files: ['content/product-reader.js'] });
@@ -47,10 +52,12 @@ async function copyDetails(tab) {
         : r.reason === 'no-product' ? 'This page does not show a product. Open one product page and try again.'
         : 'Open a product page on Amazon.in, Meesho or Flipkart first.';
     }
+    failed = 'Could not copy. Click the page once, then choose it again.';
     const [copy] = await chrome.scripting.executeScript({ target, func: copyOnPage, args: [r.text] });
-    return copy && copy.result ? 'Copied, now paste it into your chat.' : 'Could not copy. Click the page once, then choose it again.';
+    return copy && copy.result ? 'Copied, now paste it into your chat.' : failed;
   } catch (e) {
-    return 'Could not read this page.';
+    console.log('[Kartaan Dispatch] copy: ' + e);
+    return failed;
   }
 }
 
@@ -62,7 +69,7 @@ async function copyAndSay(tab) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { openPanel, makeCopyMenu, copyDetails, copyAndSay, COPY_MENU };
+  module.exports = { copyDetails };
 } else {
   chrome.action.onClicked.addListener(() => { openPanel().catch(e => console.log('[Kartaan Dispatch] open panel: ' + e)); });
   chrome.contextMenus.onClicked.addListener((info, tab) => {

@@ -1,6 +1,6 @@
 // ─── Kartaan Click — the panel page (R496, his D1300): the helpers and the Tools card ───
 // Built from nodes, never markup: text that came from somewhere else goes on the page as text.
-// What each tool shows comes from panel-tools.js (the pop-up's own words and states, moved).
+// What each tool shows comes from panel-tools.js.
 'use strict';
 
 const el = (tag, cls, text, kids) => {
