@@ -49,25 +49,28 @@ function platformBox(p, saved, said) {
   });
   const box = el('div', 'p-platform', null, [el('div', 'p-platform-name', nameOf(p)),
     cutoffRow(p, v, said),
-    el('div', 'p-kv', null, [el('span', '', 'Last print run'), el('span', '', v.last), el('span', '', 'Next print'), el('span', '', v.next)]),
-    el('div', 'p-row', null, [el('span', 'p-label', 'Print times'), ...chips, input, add])].concat(
-      v.needsCutoff ? [state('Without a cutoff nothing prints.', 'no')] : [], [el('div', 'p-actions', null, [now])]));
+    el('div', 'p-row', null, [el('span', 'p-label', 'Print times'), ...chips, input, add]),
+    el('div', 'p-kv', null, [el('span', '', 'Next print'), el('span', '', v.next), el('span', '', 'Last print run'), el('span', '', v.last)])].concat(
+      v.needsCutoff ? [state('Set the cutoff above first: without it nothing prints.', 'no')] : [], [el('div', 'p-actions', null, [now])]));
   box.style.borderLeft = '4px solid var(' + COLOUR[p] + ')';
   return box;
 }
 
 function printingCard(saved, said) {
+  return el('div', 'p-card', null, [el('h2', 'p-title', 'Printing, by platform'),
+    el('p', 'p-note', 'At each print time Dispatch makes the labels for everything due by the next cutoff and prints them. It waits while you are using the computer. If the computer was off at a print time, it asks you instead of printing late.'),
+    el('details', 'p-note', null, [el('summary', '', 'ⓘ Cutoff and reminder'), el('p', '', 'The cutoff is the time orders must be ready by. Every day, that many minutes before it, one small notice appears on this computer. It opens no portal page. If the computer was off or asleep then, the notice is skipped, never shown late. Empty the time and press Save to remove it.')]),
+    el('div', 'p-grid', null, ['meesho', 'flipkart', 'amazon'].map(p => platformBox(p, saved, said))), said]);
+}
+
+function modeCard(saved) {
   const mode = el('select', 'k-control');
   for (const [k, label] of Object.entries(PRINT_MODE_LABELS)) { const o = el('option', '', label); o.value = k; mode.appendChild(o); }
   const current = ['meesho', 'flipkart', 'amazon'].map(p => ((saved.kcPrintTimes || {})[p] || {}).mode).find(Boolean) || 'silent';
   mode.value = current;
   mode.addEventListener('change', async () => { for (const p of ['meesho', 'flipkart', 'amazon']) await savePrintTimes(p, { mode: mode.value }); });
-  return el('div', 'p-card', null, [el('h2', 'p-title', 'Printing, by platform'),
-    el('p', 'p-note', 'At each print time Dispatch makes the labels for everything due by the next cutoff and prints them. It waits while you are using the computer. If the computer was off at a print time, it asks you instead of printing late.'),
-    el('details', 'p-note', null, [el('summary', '', 'ⓘ Cutoff and reminder'), el('p', '', 'The cutoff is the time orders must be ready by. Every day, that many minutes before it, one small notice appears on this computer. It opens no portal page. If the computer was off or asleep then, the notice is skipped, never shown late. Empty the time and press Save to remove it.')]),
-    el('div', 'p-grid', null, ['meesho', 'flipkart', 'amazon'].map(p => platformBox(p, saved, said))),
-    el('div', 'p-row', null, [el('span', 'p-label', 'How labels reach paper'), mode]),
-    el('p', 'p-note', 'Straight away needs Chrome started with the kiosk-printing setting; without it Chrome shows its own print box. Up to 6 times a day per platform.'), said]);
+  return el('div', 'p-card', null, [el('h2', 'p-title', 'How labels reach paper'), mode,
+    el('p', 'p-note', 'Straight away needs Chrome started with the kiosk-printing setting; without it Chrome shows its own print box. Up to 6 times a day per platform.')]);
 }
 
 function statusCard(saved, res) {
@@ -89,7 +92,7 @@ function runsCard(saved) {
 // Answers whether a platform has print times but no cutoff (the dot on the Printing tab).
 async function printingCards(holder, statusHolder, said) {
   const saved = await store(PRINT_KEYS);
-  holder.replaceChildren(printingCard(saved, said), runsCard(saved));
+  holder.replaceChildren(printingCard(saved, said), el('div', 'p-grid', null, [modeCard(saved), runsCard(saved)]));
   statusHolder.replaceChildren(statusCard(saved, saved));
   return ['meesho', 'flipkart', 'amazon'].some(p => platformView(saved, p, when).needsCutoff);
 }
