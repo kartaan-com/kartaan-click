@@ -1,0 +1,14 @@
+{
+ "record": "proving",
+ "commit": "f9e0154",
+ "run_at": "2026-12-08T15:21:15.000Z",
+ "tool": "line fault run on GitHub (Click has no prove tool): branch r909-d3b-prove, .github/prove.js, never merged",
+ "invoked_as": "node .github/prove.js 41fd794 f9e0154: each added line of check.js, drift.js, make-zip.js, self-reload.js, toolbar.js, panel.css, button.css taken out; test-panel-page, test-toolbar, test-reload, check.js, test-zip run; red = caught. https://github.com/kartaan-com/kartaan-click/actions/runs/48091573652",
+ "ran_by": "Dispatch R909-D3b session (Sonnet 5.5)",
+ "found": "96 of 98 caught; 2 survivors, neither changes what the code does",
+ "lines_tried": 98,
+ "survivors": [
+  {"line": "tools/drift.js:4", "why": "'use strict' changes no behaviour of this file"},
+  {"line": "panel.css:333", "why": "a comment line (the note on where the fonts come from)"}
+ ]
+}
