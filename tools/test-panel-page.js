@@ -1,4 +1,4 @@
-// The panel page itself, drawn with a stand-in browser: the five tabs, and the cutoff boxes.
+// The panel page itself, drawn with a stand-in browser: the five tabs, the cutoff boxes and the drift check.
 // Run: KC_JSDOM=<folder holding jsdom> node tools/test-panel-page.js
 'use strict';
 const assert = require('assert');
@@ -75,5 +75,11 @@ async function page(saved, level = 'granted') {
   await muted.save('Amazon', '10:00', '');
   assert.match(muted.said(), /not allowed to show notices/);
 
+  const { drift } = require('./drift.js');
+  const live = body => async () => ({ ok: true, status: 200, text: async () => body });
+  assert.deepStrictEqual(await drift(() => 'a\r\nb', live('a\nb')), []);
+  assert.strictEqual((await drift(() => 'old', live('new'))).filter(x => /is not the live one/.test(x)).length, 2);
+  assert.match((await drift(() => '', async () => ({ ok: false, status: 404 })))[0], /could not read https.*HTTP 404/);
+  assert.match((await drift(() => { throw new Error('ENOENT'); }, live('')))[0], /could not read "from-the-erp\/tokens.css": ENOENT/);
   console.log('panel page checks passed');
 })().catch(e => { console.error(e); process.exit(1); });

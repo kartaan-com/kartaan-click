@@ -3,6 +3,10 @@
 Newest first. Every released version has an entry here — the repository refuses a
 change whose version is not listed.
 
+## 1.8.5 — 8 December 2026
+
+The Dispatch panel now carries its own Kartaan fonts, and its buttons match the latest Kartaan ERP ones.
+
 ## 1.8.4 — 8 December 2026
 
 The Dispatch panel has five tabs: Today, Printing, Accepting, Check-ins and Tools. On Printing, each platform shows its cutoff with how many minutes before it to remind you, set right there; the Cutoff reminders card has left the Settings page.

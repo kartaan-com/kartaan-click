@@ -1,0 +1,14 @@
+{
+ "record": "security",
+ "commit": "f9e0154",
+ "run_at": "2026-12-08T15:15:00.000Z",
+ "tool": "Claude Opus subagent (separate verdict in the same fresh read, cso approach)",
+ "invoked_as": "read-only security read against SEC1 of 41fd794..8898899 (f9e0154 changes a test and removes a style rule)",
+ "ran_by": "Dispatch R909-D3b session (Sonnet 5.5)",
+ "permissions_added": [],
+ "found": [
+  {"severity": "Low", "what": "the server scan reads .js only, so a remote @import or url() arriving in a copied ERP style file would not be flagged", "outcome": "open: tell Kartaan Control"}
+ ],
+ "checked": "SEC1 06/07/10 (no secrets; manifest key unchanged and public); no personal data in the public repo; no new permission or address in shipped code (drift.js is a build tool, not in the zip); no new dependency; CI gains no secret or trigger; the 4 font files and 2 OFL texts match Kartaan-Label-Cropper/fonts byte for byte (SHA-256); nothing loads from the web",
+ "not_checked": "background.js and content scripts (not touched); SEC2 section 8 rows 49, 06, 10 (round D6)"
+}

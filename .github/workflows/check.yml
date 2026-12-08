@@ -31,5 +31,7 @@ jobs:
           node tools/test-panel.js
           npm install --no-save --no-package-lock jsdom@24.1.0
           node tools/test-panel-page.js
+      - name: Zip checks
+        run: node tools/test-zip.js
       - name: Release rules
         run: node tools/check.js

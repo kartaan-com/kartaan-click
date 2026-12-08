@@ -1,0 +1,16 @@
+{
+ "record": "review",
+ "commit": "f9e0154",
+ "run_at": "2026-12-08T15:15:00.000Z",
+ "tool": "Claude Opus subagent (higher than the Sonnet 5.5 that wrote it, D1120)",
+ "invoked_as": "fresh read-only review of git diff 41fd794..8898899, ran drift.js, check.js, test-zip.js and test-reload.js on a copy; f9e0154 then adds one check to test-zip.js, fixes its path filter and removes the unused .p-figure style (not re-read)",
+ "ran_by": "Dispatch R909-D3b session (Sonnet 5.5)",
+ "found": [
+  {"severity": "Medium", "what": "the pre-commit hook and CI now need the network and a live match, so a changed ERP file stops every commit until it is copied again", "outcome": "kept on purpose: the D3 review asked for the refusal to fail the run, and no release is possible with a stale file anyway"},
+  {"severity": "Low", "what": "test-zip.js copy filter did not skip .git on Windows", "outcome": "fixed f9e0154"},
+  {"severity": "Low", "what": "toolbar.js builds the shop addresses from pieces, so the server scan sees no host there", "outcome": "accepted: it saw none before either; the sites are the existing three"},
+  {"severity": "Low", "what": "deploy-local.js runs no drift check", "outcome": "accepted: it is the test copy; the released zip is guarded"},
+  {"severity": "Low", "what": "release_ext.py hides the reason when make-zip refuses", "outcome": "told Kartaan Control (its tool)"},
+  {"severity": "Low", "what": "only Plex Mono 500 is packed while .p-figure asked for 700", "outcome": "fixed f9e0154: .p-figure was used nowhere, removed"}
+ ]
+}
