@@ -1,5 +1,5 @@
 {
-  "version": "1.8.0",
+  "version": "1.8.1",
   "url": "https://github.com/kartaan-com/kartaan-click/releases/latest/download/kartaan-click.zip",
-  "notes": "Groundwork: Click can now hand label files to the Kartaan Label Cropper and take the cropped labels back."
+  "notes": "Meesho labels now print from Click: Print now or at your print times. Where a cutoff is missing, set it right in the panel."
 }
