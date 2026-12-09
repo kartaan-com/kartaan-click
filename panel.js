@@ -62,6 +62,32 @@ function logTable(heads, rows, empty, cls) {
     [el('thead', '', null, [el('tr', '', null, heads.map(h => el('th', '', h)))]), el('tbody', '', null, body)])]);
 }
 
+// The "Use Dispatch from your AI" card (R051). The switch lives in the service worker; this shows its saved state and sends the press.
+function aiCard() {
+  const box = el('div', 'p-platform');
+  const list = items => el('ul', 'p-list', null, items.map(t => el('li', '', t)));
+  const draw = st => {
+    const v = aiCardView(st); box.textContent = '';
+    box.appendChild(el('div', 'p-platform-name', 'Use Dispatch from your AI'));
+    box.appendChild(list(v.intro));
+    if (v.head) box.appendChild(el('div', v.headMode === 'on' ? 'p-state p-state--yes' : 'p-platform-name', v.head));
+    if (v.bullets.length) box.appendChild(list(v.bullets));
+    if (v.link) { const a = el('a', '', 'Download: ' + v.link); a.href = 'https://' + v.link; a.target = '_blank'; a.rel = 'noopener'; box.appendChild(el('p', 'p-note', null, [a])); }
+    if (v.note) box.appendChild(el('p', 'p-note', v.note));
+    const msg = el('p', 'p-note'); box.appendChild(msg);
+    // The browser allows the permission prompt only straight from a click, so it is asked on the press itself.
+    const press = on => async () => {
+      msg.textContent = '';
+      if (on && !(await chrome.permissions.request({ permissions: ['nativeMessaging'] }))) { msg.textContent = 'Not turned on: the browser permission was not given.'; return; }
+      chrome.runtime.sendMessage({ type: 'KC_AI_SET', on }, r => { void chrome.runtime.lastError; if (!r || r.ok !== true) msg.textContent = 'Could not change the switch' + (r && r.reason ? ': ' + r.reason : '.'); });
+    };
+    box.appendChild(button(v.button === 'stop' ? 'Stop' : 'Let my AI run Dispatch', v.button === 'stop' ? 'k-button--quiet' : '', press(v.button !== 'stop')));
+  };
+  chrome.storage.session.get('kcAiDrive').then(r => draw(r.kcAiDrive || null));
+  chrome.storage.onChanged.addListener((c, area) => { if (area === 'session' && c.kcAiDrive) draw(c.kcAiDrive.newValue || null); });
+  return box;
+}
+
 function toolsCard() {
   return el('div', 'p-card', null, [el('h2', 'p-title', 'Tools'), el('div', 'p-grid', null, [
     tile('VMS packing — auto-clear AWB', 'Stop a recording with a key instead of the mouse, and the AWB box empties itself and takes the cursor, so the next parcel scans straight in.',
@@ -69,6 +95,7 @@ function toolsCard() {
     tile('Flipkart orders — one click at a time', "For the days when Flipkart's bulk actions don't go through. A panel works down the list for you: mark RTD, print labels, or accept orders. You press Start; it never runs on its own.",
       [state('Active on Flipkart Active Orders', 'yes')]),
     tile('Copy product details', 'On an Amazon.in, Meesho or Flipkart product page, right-click and choose Kartaan Dispatch: Copy product details, then paste into ChatGPT, Gemini or Claude. It reads only that page, only when you choose it.', []),
+    aiCard(),
     updateTile(),
   ])]);
 }

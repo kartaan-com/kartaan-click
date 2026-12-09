@@ -111,6 +111,14 @@ body {
   color: var(--text-muted);
 }
 
+.p-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
 .p-label {
   font-size: 14px;
   font-weight: 600;

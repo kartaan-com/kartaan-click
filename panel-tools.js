@@ -38,4 +38,38 @@ const keyHint = key => /^[a-z0-9]$/i.test(key)
   ? 'Saved — but your scanner types letters and numbers, so this one could fire by accident. Enter or a function key is safer.'
   : 'Saved. Refresh the VMS tab to use it.';
 
-if (typeof module !== 'undefined') module.exports = { acceptWarning, updateView, keyHint, keyName, STOP_KEY_SETTING };
+// ─── The "Use Dispatch from your AI" card (R051, his D1703 + D1707). The words live here only, so a check can read each one. ───
+const AI_BRIDGE_PAGE = 'kartaan.com/bridge';
+const AI_INTRO = [
+  'Ask your AI app (like Claude) to run Dispatch: print labels, check in, tell you what ran',
+  'Your AI connects through MCP, using the Kartaan Bridge (free, on this computer)',
+  'Work on seller pages waits for 3 minutes of no use',
+  'No AI app? Dispatch works fully without it',
+];
+const AI_ON = [
+  'Now open your AI app and ask it',
+  'A check-in round your AI starts can accept orders, as your Accepting settings say',
+  'Turns off after 60 minutes with no request',
+];
+const AI_RESTART_LINE = 'Then close Chrome fully and open it again';
+
+// What the card shows for the saved switch state { on, version, problem } (null = never pressed).
+// Returns { intro, head, headMode, bullets, link, button: 'start'|'stop', note }.
+function aiCardView(st) {
+  const s = st || {};
+  const base = { intro: AI_INTRO, head: '', headMode: '', bullets: [], link: '', button: 'start', note: '' };
+  if (s.on === true) {
+    if (!s.version) return { ...base, head: 'Looking for the Kartaan Bridge…', headMode: 'idle', button: 'stop' };
+    return { ...base, head: 'On — Kartaan Bridge found', headMode: 'on', bullets: AI_ON, button: 'stop' };
+  }
+  switch (s.problem) {
+    case 'missing': return { ...base, head: 'Install the Kartaan Bridge first', bullets: ['Free, install once', AI_RESTART_LINE], link: AI_BRIDGE_PAGE };
+    case 'old': return { ...base, head: 'Your Kartaan Bridge is too old for Dispatch', bullets: [AI_RESTART_LINE], link: AI_BRIDGE_PAGE };
+    case 'profile': return { ...base, note: 'Another Chrome profile on this computer has the AI switch on. Press Stop there first.' };
+    case 'restart': return { ...base, note: 'Chrome cannot reach the Kartaan Bridge yet. Close Chrome fully and open it again.' };
+    case 'closed': return { ...base, note: 'The Kartaan Bridge closed. Press the button to try again.' };
+    default: return base;
+  }
+}
+
+if (typeof module !== 'undefined') module.exports = { acceptWarning, updateView, keyHint, keyName, STOP_KEY_SETTING, aiCardView, AI_BRIDGE_PAGE };

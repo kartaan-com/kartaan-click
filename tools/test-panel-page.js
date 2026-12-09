@@ -8,14 +8,15 @@ const { JSDOM } = require(process.env.KC_JSDOM ? path.join(process.env.KC_JSDOM,
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const wait = () => new Promise(r => setTimeout(r, 20));
 
-async function page(saved, level = 'granted') {
+async function page(saved, level = 'granted', session = {}, grant = true) {
   const dom = new JSDOM(read('panel.html').replace(/<script[^>]*><\/script>/g, ''), { runScripts: 'outside-only' });
-  const heard = [], sent = [];
+  const heard = [], sent = [], asked = [], msgs = [];
   const changed = o => heard.forEach(f => f(Object.fromEntries(Object.keys(o).map(k => [k, {}])), 'local'));
   dom.window.chrome = {
-    runtime: { getManifest: () => ({ version: '9' }), sendMessage(m, done) { sent.push(m.type); if (done) done(); } },
+    runtime: { getManifest: () => ({ version: '9' }), sendMessage(m, done) { sent.push(m.type); msgs.push(m); if (done) done({ ok: true }); } },
+    permissions: { request: async p => { asked.push(p); return grant; } },
     notifications: { getPermissionLevel: async () => level },
-    storage: { onChanged: { addListener: f => heard.push(f) }, local: {
+    storage: { onChanged: { addListener: f => heard.push(f) }, session: { get: async () => JSON.parse(JSON.stringify(session)) }, local: {
       remove: async k => { delete saved[k]; changed({ [k]: 1 }); },
       get: async () => JSON.parse(JSON.stringify(saved)),
       set: async o => { Object.assign(saved, JSON.parse(JSON.stringify(o))); changed(o); } } },
@@ -33,13 +34,36 @@ async function page(saved, level = 'granted') {
     [...box(n).querySelectorAll('button')].find(b => b.textContent === 'Save').click();
     await wait();
   };
-  return { d, sent, tabs, shown, box, said, save, set: o => dom.window.chrome.storage.local.set(o), elsewhere: k => heard.forEach(f => f({ [k]: {} }, 'sync')) };
+  return { d, sent, asked, msgs, tabs, shown, box, said, save, set: o => dom.window.chrome.storage.local.set(o), elsewhere: k => heard.forEach(f => f({ [k]: {} }, 'sync')) };
 }
 
 const heads = host => [...host.querySelectorAll('th')].map(c => c.textContent);
 const rows = host => [...host.querySelectorAll('tbody tr')].map(r => ({ cls: r.className, cells: [...r.children].map(c => c.textContent) }));
 
 // The Check-ins tab: moved off the old Settings page. What is shown is what is saved, and nothing leads back there.
+// The Tools tab's "Use Dispatch from your AI" card (R051): the press asks the browser permission first, then sends the switch; Stop sends it off with no permission asked.
+async function aiCardTab() {
+  const words = p => { p.tabs[4].click(); return p.shown(); };
+  const off = await page({}, 'granted', {});
+  off.tabs[4].click();
+  assert.match(words(off), /Use Dispatch from your AI.*Ask your AI app \(like Claude\).*No AI app\? Dispatch works fully without it/);
+  const press = (p, label) => { [...p.d.querySelectorAll('button')].find(b => b.textContent === label).click(); return wait(); };
+  await press(off, 'Let my AI run Dispatch');
+  assert.strictEqual(JSON.stringify(off.asked), '[{"permissions":["nativeMessaging"]}]');
+  assert.strictEqual(JSON.stringify(off.msgs.filter(m => m.type === 'KC_AI_SET').map(m => m.on)), JSON.stringify([{ type: 'KC_AI_SET', on: true }].map(m => m.on)));
+  const denied = await page({}, 'granted', {}, false);
+  await press(denied, 'Let my AI run Dispatch');
+  assert.deepStrictEqual(denied.msgs.filter(m => m.type === 'KC_AI_SET'), [], 'no permission, no switch');
+  assert.match(words(denied), /Not turned on: the browser permission was not given/);
+  const on = await page({}, 'granted', { kcAiDrive: { on: true, version: '0.1.1' } });
+  assert.match(words(on), /On — Kartaan Bridge found.*Turns off after 60 minutes with no request/);
+  await press(on, 'Stop');
+  assert.deepStrictEqual(on.asked, []); assert.strictEqual(JSON.stringify(on.msgs.filter(m => m.type === 'KC_AI_SET').map(m => m.on)), JSON.stringify([{ type: 'KC_AI_SET', on: false }].map(m => m.on)));
+  const missing = await page({}, 'granted', { kcAiDrive: { on: false, problem: 'missing' } });
+  assert.match(words(missing), /Install the Kartaan Bridge first.*kartaan\.com\/bridge/);
+  assert.ok([...missing.d.querySelectorAll('a')].some(a => a.href === 'https://kartaan.com/bridge' && a.rel === 'noopener'));
+}
+
 async function checkinsTab() {
   const fresh = {};
   const c = await page(fresh);
@@ -295,6 +319,7 @@ async function acceptingTab() {
   assert.match(muted.said(), /not allowed to show notices/);
 
   await acceptingTab();
+  await aiCardTab();
   await checkinsTab();
   await printRuns();
 
