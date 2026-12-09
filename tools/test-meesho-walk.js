@@ -242,6 +242,15 @@ function io(over = {}) {
     send = load(html); let heard = false;
     assert.strictEqual(handler({ type: 'KC_LABEL_ROWS', waitMs: 0 }, { id: 'someone-else' }, () => { heard = true; }), undefined); assert.strictEqual(heard, false);
     for (const type of ['KC_LABEL_CHECK', 'KC_LABEL_ROWS']) assert.strictEqual(handler({ type, waitMs: 0 }, { id: 'me' }, () => {}), true); ok('page: only Dispatch is answered, and the answer line is held open'); }
+  // His D1734 test print: only === 1 takes exactly the first picked order and presses nothing for the others; ten times over, as RELEASE-CHECKLIST A6b asks.
+  for (let i = 0; i < 10; i++) {
+    const t = io(); const one = await W.meeshoLabelWalk(day(18, 12), t, true, 1);
+    assert.deepStrictEqual(one.orderIds, ['A']); assert.strictEqual(one.files.length, 1);
+    assert.deepStrictEqual(t.calls.filter(c => c.startsWith('KC_LABEL_OPEN')), ['KC_LABEL_OPEN:A']); assert.strictEqual(t.calls.filter(c => c === 'KC_LABEL_SAVE').length, 1);
+  }
+  { const all = io(); assert.deepStrictEqual((await W.meeshoLabelWalk(day(18, 12), all, true, 0)).orderIds, ['A', 'B', 'E']);
+    const bad = io(); assert.deepStrictEqual((await W.meeshoLabelWalk(day(18, 12), bad, true, 2)).orderIds, ['A', 'B', 'E']); }
+  ok('the one-order test takes exactly one order, ten times; any other value is the normal print');
   { let pauses = 0; await W.meeshoLabelWalk(day(18, 12), io({ pause: async () => { pauses++; } })); assert.strictEqual(pauses, 2); ok('a human-sized pause between orders, none after the last'); }
   finished = true;
   console.log(n + ' checks passed');

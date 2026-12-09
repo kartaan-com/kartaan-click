@@ -44,18 +44,20 @@ function platformBox(p, saved, said) {
     if (r.error) { said.textContent = nameOf(p) + ': ' + r.error; return; }
     await savePrintTimes(p, { times: r.times });
   });
-  const now = button('Print now', 'k-button--main', async () => {
-    now.disabled = true; said.textContent = nameOf(p) + ': starting…';
-    chrome.runtime.sendMessage({ type: 'KC_PRINT_NOW', platform: p }, r => {
-      void chrome.runtime.lastError; now.disabled = false;
+  const printButton = (label, cls, only) => { const b = button(label, cls, async () => {
+    b.disabled = true; said.textContent = nameOf(p) + ': starting…';
+    chrome.runtime.sendMessage({ type: 'KC_PRINT_NOW', platform: p, only }, r => {
+      void chrome.runtime.lastError; b.disabled = false;
       said.textContent = r && r.ok ? nameOf(p) + (r.waiting ? ': the Label Cropper is busy — Dispatch tries again in a minute.' : ': print started — see the notice.') : nameOf(p) + ': ' + ((r && r.reason) || 'Dispatch did not answer.');
     });
-  });
+  }); return b; };
+  const now = printButton('Print now', 'k-button--main', 0);
+  const testOne = p === 'meesho' ? [printButton('Test: print one order', 'k-button--quiet', 1)] : [];
   const box = el('div', 'p-platform', null, [el('div', 'p-platform-name', nameOf(p)),
     cutoffRow(p, v, said),
     el('div', 'p-row', null, [el('span', 'p-label', 'Print times'), ...chips, input, add]),
     el('div', 'p-kv', null, [el('span', '', 'Next print'), el('span', '', v.next), el('span', '', 'Last print run'), el('span', '', v.last)])].concat(
-      v.needsCutoff ? [state('Set the cutoff above first: without it nothing prints.', 'no')] : [], [el('div', 'p-actions', null, [now])]));
+      v.needsCutoff ? [state('Set the cutoff above first: without it nothing prints.', 'no')] : [], [el('div', 'p-actions', null, [now, ...testOne])]));
   box.style.borderLeft = '4px solid var(' + COLOUR[p] + ')';
   return box;
 }

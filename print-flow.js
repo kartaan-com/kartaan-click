@@ -179,7 +179,8 @@ const PRINT_MODES = { silent: printTabs('&s=1'), box: printTabs('') };
 // One print for the platform's print time `at`: labels for everything due by the cutoff that print time looks at, put in front of the
 // seller, then the count question. `since` is when it first had to wait. Callers hold the print chain.
 // `byHand`: he pressed Print now himself (the panel, or the notice button): the source need not wait for 3 idle minutes, as with a check-in round he starts by hand.
-async function printStart(p, at, since = Date.now(), byHand = false) {
+// `only` 1: the one-order test print (his D1734): the source takes one order, and labels kept from an earlier try are not used.
+async function printStart(p, at, since = Date.now(), byHand = false, only = 0) {
   await runPut(p, { at, state: 'printing', since });
   chrome.notifications.clear(goId(p, at));   // a "Print now?" for this time is spent
   const name = printName(p);
@@ -196,7 +197,7 @@ async function printStart(p, at, since = Date.now(), byHand = false) {
     // Labels already fetched for THIS print time, kept when the cropper was busy: the walk changes Meesho (the labels stop saying "Not Downloaded"), so it must not run twice.
     const heldKey = 'kcPrintHeld_' + p, held = ((await chrome.storage.session.get(heldKey))[heldKey]) || null;
     const hold = g => !Array.isArray(g) && g && g.orderIds && g.orderIds.length ? chrome.storage.session.set({ [heldKey]: { ts: Date.now(), got: g } }).then(() => { if (p === 'meesho') left = PRINT_MEESHO_KEPT; }).catch(e => console.log('[Kartaan Click] could not keep the labels: ' + e)) : null;   // too big to keep: the real reason is still said
-    const got = held && Date.now() - held.ts < 6 * 3600000 ? held.got : await source(shipBy, { byHand });   // a list of files, or { files, orderIds }: the ids the walk fetched (N9)
+    const got = held && !only && Date.now() - held.ts < 6 * 3600000 ? held.got : await source(shipBy, only ? { byHand, only } : { byHand });   // a list of files, or { files, orderIds }: the ids the walk fetched (N9)
     const files = Array.isArray(got) ? got : got && got.files, fetched = got && !Array.isArray(got) && Array.isArray(got.orderIds) ? got.orderIds : null;
     if (!files || files.length === 0) return await stop('Nothing to print.' + (got && got.note ? ' ' + got.note : ''));
     if (p === 'meesho' && fetched && fetched.length) left = PRINT_MEESHO_LEFT;
@@ -316,18 +317,18 @@ if (typeof chrome !== 'undefined' && chrome.alarms) {
 }
 
 // The panel's "Print now" for one platform: the same print as at a print time, started by hand. Never while that platform's last labels are still open.
-const printNow = p => printSerial(async () => {
+const printNow = (p, only = 0) => printSerial(async () => {
   if (!PRINT_PLATFORMS.includes(p)) return { ok: false, reason: 'Unknown platform.' };
   const old = await runGet(p);
   if (old && ['printing', 'asked', 'waiting'].includes(old.state)) return { ok: false, reason: 'A print for ' + printName(p) + ' is already open. Answer it first.' };
-  await printStart(p, Date.now(), undefined, true);
+  await printStart(p, Date.now(), undefined, true, only);
   const after = await runGet(p);
   return { ok: true, waiting: !!after && after.state === 'waiting' };
 });
 if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage) {
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (sender.url !== chrome.runtime.getURL('panel.html') || !msg || msg.type !== 'KC_PRINT_NOW') return;   // only the panel, not a seller page's script
-    printNow(msg.platform).then(sendResponse, e => sendResponse({ ok: false, reason: String(e && e.message || e) }));
+    printNow(msg.platform, msg.only === 1 ? 1 : 0).then(sendResponse, e => sendResponse({ ok: false, reason: String(e && e.message || e) }));
     return true;
   });
 }

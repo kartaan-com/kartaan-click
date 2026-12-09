@@ -474,6 +474,21 @@ async function check(name, fn) {
     await setup(['18:00'], ['meesho']); P.printSources.meesho = src; await main('meesho', T(16, 18, 0));
     assert.deepStrictEqual(opts, [{ byHand: true }, { byHand: false }]);
   });
+  await check('D1734: the test print asks the source for exactly one order, and only the panel value 1 counts', async () => {
+    const opts = [], src = async (by, o) => { opts.push(o); return [{ name: 'l.pdf', base64: 'JVBERg==' }]; };
+    const nowOnly = only => new Promise(r => { handlers.msg({ type: 'KC_PRINT_NOW', platform: 'meesho', only }, { id: 'self', url: 'chrome-extension://self/panel.html' }, r); });
+    for (const only of [1, 2, '1', true]) { await setup(['18:00'], ['meesho']); P.printSources.meesho = src; setNow(T(15, 10, 0)); await nowOnly(only); }
+    assert.deepStrictEqual(opts, [{ byHand: true, only: 1 }, { byHand: true }, { byHand: true }, { byHand: true }]);
+  });
+  await check('D1734: labels kept from an earlier busy cropper are not printed by the one-order test (it asks the source for one fresh order)', async () => {
+    await setup(['18:00'], ['meesho']); const opts = []; P.printSources.meesho = async (by, o) => { opts.push(o); return { files: [{ name: 'a.pdf', base64: 'JVBERg==' }], orderIds: ['A'] }; };
+    bridgeImpl = async () => ({ ok: false, reason: B.BRIDGE_BUSY }); await main('meesho', T(15, 18, 0));
+    bridgeImpl = async () => ({ ok: false, reason: 'the cropper page broke' }); await main('meesho', T(15, 19, 0));
+    assert.ok(Object.keys(sess).some(k => /^kcPrintHeld/.test(k)), 'labels are kept');
+    bridgeImpl = async () => answer(['A']); setNow(T(15, 20, 0));
+    await new Promise(r => { handlers.msg({ type: 'KC_PRINT_NOW', platform: 'meesho', only: 1 }, { id: 'self', url: 'chrome-extension://self/panel.html' }, r); });
+    assert.deepStrictEqual(opts.map(o => !!o.only), [false, true]);
+  });
   await check('R496 Print now is refused while that platform has an open print, and from a stranger', async () => {
     await setup(['18:00'], ['meesho']); setNow(T(15, 10, 0)); await now('meesho');   // now "asked"
     const again = await now('meesho'); assert.strictEqual(again.ok, false); assert.match(again.reason, /already open/); assert.strictEqual(bridgeCalls.length, 1);

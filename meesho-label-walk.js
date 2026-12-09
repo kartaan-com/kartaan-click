@@ -58,11 +58,12 @@ const mlwIsPdf = base64 => typeof base64 === 'string' && /^JVBER/.test(base64); 
 //   idle() -> true when the computer has been left alone 3 min;  printed(ids) -> those already printed
 //   capture() -> { done: Promise<{ name, base64 }>, stop() }, watching for the label download BEFORE the dialog's Label is pressed
 //   pause() -> a short human-sized wait between orders;  alive() -> keeps Chrome from stopping the worker, returns its own stop
-async function meeshoLabelWalk(shipBy, io, byHand = false) {
+//   only: 1 = the test print (his D1734): exactly the first order of the pick is taken; the rest stay "Not Downloaded".
+async function meeshoLabelWalk(shipBy, io, byHand = false, only = 0) {
   const done = io.alive ? io.alive() : () => {};
-  try { return await meeshoWalkRun(shipBy, io, byHand); } finally { done(); }
+  try { return await meeshoWalkRun(shipBy, io, byHand, only); } finally { done(); }
 }
-async function meeshoWalkRun(shipBy, io, byHand) {
+async function meeshoWalkRun(shipBy, io, byHand, only) {
   const stopIfUsed = async () => { if (!byHand && !(await io.idle())) throw Object.assign(new Error('you came back to the computer, so Dispatch stopped.'), { used: true }); };
   const ask = async (tabId, msg, afterPress = false) => {   // afterPress: the row's Label is already pressed, so the dialog's Label goes on even if he came back (else the box stays open and the order is lost)
     if (!afterPress) await stopIfUsed();
@@ -78,7 +79,8 @@ async function meeshoWalkRun(shipBy, io, byHand) {
   if (io.revive && !(await io.call(tab.id, { type: 'KC_LABEL_CHECK' }))) await io.revive(tab.id);
   await ask(tab.id, { type: 'KC_LABEL_CHECK' });
   const rows = (await ask(tab.id, { type: 'KC_LABEL_ROWS' })).rows || [];
-  const ids = mlwPick(rows, shipBy, await io.printed(rows.map(r => r.orderId)), Date.now());
+  const picked = mlwPick(rows, shipBy, await io.printed(rows.map(r => r.orderId)), Date.now());
+  const ids = only === 1 ? picked.slice(0, 1) : picked;
   if (!ids.length) return { files: [], orderIds: [], note: mlwWhy(rows, shipBy, await io.printed(rows.map(r => r.orderId)), Date.now()) };
   const files = [], orderIds = [];
   for (const id of ids) {
@@ -159,6 +161,6 @@ const mlwIo = {
     return { done, stop: () => { clearTimeout(timer); chrome.downloads.onCreated.removeListener(on); } };
   },
 };
-if (typeof printSources !== 'undefined') printSources.meesho = (shipBy, opts) => meeshoLabelWalk(shipBy, mlwIo, !!(opts && opts.byHand));
+if (typeof printSources !== 'undefined') printSources.meesho = (shipBy, opts) => meeshoLabelWalk(shipBy, mlwIo, !!(opts && opts.byHand), opts && opts.only === 1 ? 1 : 0);
 
 if (typeof module !== 'undefined') module.exports = { mlwMine, mlwKind, meeshoLabelWalk, mlwWhy, mlwPick, mlwDueDay, mlwReadyUrl, mlwDataUrlBase64, mlwIsPdf, mlwFileFrom };
