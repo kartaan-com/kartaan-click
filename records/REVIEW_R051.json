@@ -1,0 +1,18 @@
+{
+ "record": "review",
+ "commit": "780c466 (read at 6332e0c; fixes after the read are b27102f and 780c466)",
+ "run_at": "2026-12-09",
+ "tool": "A fresh Opus 5.5 sub-agent, read-only, no edits; it read the diff v1.8.7..HEAD, all of ai-drive.js, and what it calls (print-flow.js, background.js check-in code, reminders.js, the Bridge's lib/products/setup)",
+ "invoked_as": "general-purpose agent, model opus; briefed with the diff scope, the design and what to look for; no conclusion handed to it",
+ "ran_by": "R051 run 2 (Sonnet 5.5, worker for Kartaan Control). The reviewer wrote none of the code.",
+ "found": [
+  "HIGH: pressing Stop while a tool call was running could be undone (the call wrote the old 'on' state back). FIXED in b27102f: the state is read again before the write; check added.",
+  "MEDIUM: a print the AI started and that still waited for the computer to be left alone would print after the switch went off. FIXED in b27102f: switching off ends the AI's waiting print only (not one open as a question, not one a timed print replaced); checks added.",
+  "MEDIUM: Chrome clears session storage when the extension reloads, so a self-update turns the switch off without a note. NOT CHANGED, on purpose: it fails to off, the safe side. Said in the manual; the seller presses the button again after an update.",
+  "LOW: an unhandled rejection if the check-in round threw. FIXED: caught; check added.",
+  "LOW: accept notes of a check-in round were not shown to the AI. FIXED: accept_note and accept_limit are shown; check added.",
+  "LOW (named, not fixed): the 'print already open' check runs before the serial queue, so a timed print starting in the same instant could leave a second 'Print now?' question after he answers. Narrow; the seller answers it.",
+  "Also found by this run before the read: ai-drive.js declared checkinLog, which background.js declares too, so the worker would have refused to load the AI file. FIXED (renamed checkinRows); a new check fails on any name declared twice across the worker files."
+ ],
+ "named_gaps": ["No real Chrome in the loop: the live check is the HP install (click_status listed and answering in his AI app)."]
+}

@@ -1,0 +1,12 @@
+{
+ "record": "proving",
+ "commit": "780c466",
+ "run_at": "2026-12-09",
+ "tool": "by hand (D1550/D1558: no proving script on this computer): a ten-line helper replaced one chosen program line in a clean copy, ran ONE test file (test-ai-drive, test-panel or test-panel-page), expected it red, restored the line",
+ "invoked_as": "node prove.js <copy> <list> with 70 chosen faults across ai-drive.js, self-reload.js, panel-tools.js, panel.js, manifest.json",
+ "ran_by": "R051 run 2 (Sonnet 5.5)",
+ "found": "70 faults put in, 70 seen red. First run: 48 red of 62 with 13 real survivors; a check was written for each (typed time as an array, waiting prints, alarm clearing, switch-off, the 30 minute limit and its exact edge, self-reload waiting, the words and the permission, the card redrawing); then 70 of 70 red. After the review a further 8 faults for the new lines (Stop stays Stop, round catch, accept notes, ending the AI's waiting print) all red.",
+ "lines_tried": 70,
+ "survivors": [],
+ "not_covered": "Not every changed line was taken out one by one (this is not the whole-line run GitHub does for Click): the chosen faults are every behaviour line of ai-drive.js's new code, the card's states and words, the permission, the self-reload wait. Not tried: panel.css, CHANGELOG/MANUAL/PRIVACY/STORE-LISTING words, version numbers (the release rules check those), and the lines of unchanged code the round only calls."
+}
