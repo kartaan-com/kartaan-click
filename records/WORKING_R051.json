@@ -99,6 +99,16 @@
     "what": "click_checkin_now through the AI (D1729: accepts orders as his Accepting settings say), at 15:49 IST",
     "result": "Queued, then a round \"started by your AI\" ran at 10:20:47 UTC, followed by Flipkart (To Pack, To Accept) and Meesho (On Hold, Pending, Ready to Ship) tab clicks, the same round the panel button makes. click_checkin_log shows it.",
     "pass": true
+   },
+   {
+    "what": "click_print_now meesho again at 16:24 IST, after Control restarted the HP Chrome with --kiosk-printing",
+    "result": "Dispatch said it needed a Meesho Orders tab: the restart had closed it (screenshot: only \"New Tab\" and the Dispatch panel).",
+    "pass": false
+   },
+   {
+    "what": "click_print_now meesho again at 16:26 IST with a signed-in Meesho Orders tab open",
+    "result": "Dispatch said: \"Nothing to print. The Ready to Ship list shows 5 orders; none was picked. 5 label already made (not Not Downloaded).\" Meesho had marked the 2 labels from the first print as Downloaded, and Dispatch fetches only Not Downloaded ones, so his answer No did not make them printable again. No file of those labels was in the HP Downloads folder.",
+    "pass": false
    }
   ],
   "findings": [
@@ -112,15 +122,16 @@
    "The tool cannot print \"one order\": it prints everything due by the next cutoff (2 of 2 here).",
    "Screenshots of the run hold customer names and addresses, so they stay on the HP (C:\\Users\\suruc\\r051-run) and in the session folder, never in the repository.",
    "Paper FAIL on the first real print: the flow reached Chrome's own print dialog and stopped there, because silent printing was off. A silent print needs --kiosk-printing on the Chrome shortcuts (now added on the HP); the Dispatch card and the install page must say so (his D1731: no Bridge in the print flow).",
-   "The \"did you get N?\" question can only be answered by pressing its pop-up; the AI has no tool for it, and while it is open a new print time does not print (D652)."
+   "The \"did you get N?\" question can only be answered by pressing its pop-up; the AI has no tool for it, and while it is open a new print time does not print (D652).",
+   "Dispatch prints only with a Meesho Orders tab open and signed in: after any Chrome restart an unattended print fails until a tab is open.",
+   "After \"No, nothing printed\", the labels cannot be fetched again (Meesho shows them Downloaded) and are not in Downloads either: a row for Control."
   ],
   "still_open": [
-   "The silent print proof: the next real print with --kiosk-printing on (retry via the AI or his Meesho print time once entered), paper confirmed by him.",
-   "The open \"did you get 2?\" question must be answered No by him (the AI cannot).",
+   "OWED: the silent print proof, kiosk-printing on, through the whole flow (Dispatch hands the label to the Cropper, gets it back, prints), with FRESH Not Downloaded Meesho orders: the next real Meesho print (his print time once entered), watched, paper confirmed by him. No test hook and no copy (Control, 9 Dec ~17:0x).",
    "His four Meesho print times entered in the Printing tab (no AI tool for it).",
    "The browser permission prompt for nativeMessaging: not seen by me; the Bridge answered, so it was granted."
   ],
-  "result": "AI route PASS (prompt, status, self-reload x2, cutoff, check-in, print flow); PAPER FAIL on 9 Dec first print (print box, silent printing was off); silent-print retry pending",
+  "result": "AI route PASS (prompt, status, self-reload x2, cutoff, check-in, print flow to the print box); PAPER NOT YET PROVED: first print stopped at the print box (kiosk-printing was off), the retries found nothing to print; the silent print proof is owed",
   "self_reload": {
    "how": "A stamped test build 1.8.9.1 (same permissions, only the version changed) was copied into his loaded folder on the HP at 13:58; the stamp file last.",
    "first": "Dispatch's Bridge link closed at 14:01:21 (about 3 minutes later, the computer idle). After he turned the switch on, click_status said version 1.8.9.1 and his screenshot showed header \"Version 1.8.9.1\", \"On - Kartaan Bridge found\", \"Up to date.\". PASS",
