@@ -1,0 +1,24 @@
+{
+ "record": "review",
+ "commit": "91d8186f12c1f0dc5d43c62df95df87a94982f08",
+ "run_at": "2026-12-09",
+ "tool": "A fresh Opus 5.5 sub-agent, read-only, no edits; it read the diff v1.8.7..HEAD, all of ai-drive.js, and what it calls (print-flow.js, background.js check-in code, reminders.js, the Bridge's lib/products/setup)",
+ "invoked_as": "general-purpose agent, model opus; briefed with the diff scope, the design and what to look for; no conclusion handed to it",
+ "ran_by": "R051 run 2 (Sonnet 5.5, worker for Kartaan Control). The reviewer wrote none of the code.",
+ "found": [
+  "HIGH: pressing Stop while a tool call was running could be undone (the call wrote the old 'on' state back). FIXED in b27102f: the state is read again before the write; check added.",
+  "MEDIUM: a print the AI started and that still waited for the computer to be left alone would print after the switch went off. FIXED in b27102f: switching off ends the AI's waiting print only (not one open as a question, not one a timed print replaced); checks added.",
+  "MEDIUM: Chrome clears session storage when the extension reloads, so a self-update turns the switch off without a note. NOT CHANGED, on purpose: it fails to off, the safe side. Said in the manual; the seller presses the button again after an update.",
+  "LOW: an unhandled rejection if the check-in round threw. FIXED: caught; check added.",
+  "LOW: accept notes of a check-in round were not shown to the AI. FIXED: accept_note and accept_limit are shown; check added.",
+  "LOW (named, not fixed): the 'print already open' check runs before the serial queue, so a timed print starting in the same instant could leave a second 'Print now?' question after he answers. Narrow; the seller answers it.",
+  "Also found by this run before the read: ai-drive.js declared checkinLog, which background.js declares too, so the worker would have refused to load the AI file. FIXED (renamed checkinRows); a new check fails on any name declared twice across the worker files.",
+  "SECOND READ after the D1715 card changes (fresh Opus 5.5, read-only, diff 6332e0c..HEAD + Bridge v0.1.1..r933-apps): no High or Medium. LOW: apps old answer kept after a worker restart (FIXED 9002234, cleared until the hello); LOW: no length cap per apps item (FIXED, 40 chars); LOW: Claude installed after the Bridge not wired (manual line added). Wording queue: Copied never reverts, long head line, Claude link shown in missing state."
+ ],
+ "named_gaps": [
+  "No real Chrome in the loop: the live check is the HP install (click_status listed and answering in his AI app)."
+ ],
+ "after_9002234": "97505fb changed only the starter prompt words (panel-tools.js AI_PROMPT, his D1717) and the three test lines that quote them (tools/test-panel-page.js, tools/test-panel.js). No other product line changed since 9002234 (d13cef3 was records only). test-panel-page, test-ai-drive, test-panel and check.js all pass on 97505fb. The new words have not yet been tried in a signed-in Claude (waits on his sign-in on the HP, R051H).",
+ "after_e62edd2": "e62edd2 (his D1734) adds a one-order test print: panel button 'Test: print one order' on the Meesho card sends KC_PRINT_NOW with only:1; print-flow.js passes only to printStart/the source (and skips labels kept from an earlier try); meesho-label-walk.js slices the pick to its first order. Lines: print-flow.js (printStart, printNow, message listener), meesho-label-walk.js (walk, source), panel-print-ui.js (button). No new permission, no new message type, no new network use; only===1 counts, any other value is the normal print; message still accepted only from panel.html. New checks: test-meesho-walk (10 runs, exactly one order, one Label press), test-print (2 checks), test-panel-page (button only on Meesho, sends only:1). All tools/test-*.js and check.js pass. Fault-injection on the changed lines: 8 of 9 faults turned a check red; survivor is the browser-only wiring line printSources.meesho passing opts.only (covered by running it on the HP). Tried for real on the HP with 1.8.9.2 on 9 Dec ~21:0x: his button press printed one Meesho label each time and his Yes marked it printed (kcPrintLog 'Answered: got them. Marked as printed.'); it ran twice, 2 orders printed and marked. Control relays that he says it printed (21:0x); I did not see the paper.",
+ "code_commit": "e62edd231475a63be8661d0b2af62de0d981c13f"
+}
