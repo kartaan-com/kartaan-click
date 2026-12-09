@@ -26,7 +26,7 @@ function pick(store, keys) {
 }
 
 function boot(options = {}) {
-  const session = {};
+  const session = options.session || {};
   const localData = options.localData || {};
   const logs = [];
   const alarmCreates = [];
@@ -482,8 +482,15 @@ function boot(options = {}) {
       assert.deepStrictEqual(state, { on: false, problem: '' });
     }
 
+    // a worker that wakes up with the switch on has not heard the Bridge yet: the old version and apps are cleared until its hello comes
+    {
+      const env = boot({ session: { kcAiDrive: { on: true, lastCall: 5, version: '0.1.1', apps: ['claude'], problem: '' } } }); await settle();
+      assert.deepStrictEqual(env.session.kcAiDrive, { on: true, lastCall: 5, version: undefined, apps: undefined, problem: '' });
+      env.port.fireMessage({ bridge: 'kartaan', version: '0.1.2', apps: [] }); await settle();
+      assert.deepStrictEqual([env.session.kcAiDrive.version, env.session.kcAiDrive.apps], ['0.1.2', []]);
+    }
     // the Bridge's hello says which AI apps it found: kept as a short list of words; an older Bridge says nothing (apps unknown)
-    for (const [sent, kept] of [[['claude'], ['claude']], [[], []], [undefined, undefined], ['claude', undefined], [[1, 'claude'], ['claude']], [Array.from({ length: 12 }, (_, i) => 'a' + i), Array.from({ length: 10 }, (_, i) => 'a' + i)]]) {
+    for (const [sent, kept] of [[['claude'], ['claude']], [[], []], [undefined, undefined], ['claude', undefined], [[1, 'claude'], ['claude']], [Array.from({ length: 12 }, (_, i) => 'a' + i), Array.from({ length: 10 }, (_, i) => 'a' + i)], [['x'.repeat(100)], ['x'.repeat(40)]]]) {
       const env = boot(); await settle();
       env.message({ type: 'KC_AI_SET', on: true }, { url: env.chrome.runtime.getURL('panel.html') }, () => {}); await settle();
       env.port.fireMessage({ bridge: 'kartaan', version: '0.1.2', apps: sent }); await settle();
@@ -581,7 +588,7 @@ function boot(options = {}) {
       // a waiting ask: given up after 30 minutes (still waiting at 29), dropped when the switch is off, skipped when check-ins were turned off meanwhile
       const ask = async (minsAgo, over = {}) => { env.session.kcAiCheckinAsk = Date.now() - minsAgo * 60000; const n = rounds.length, l = logged.length; Object.assign(globalThis.__x = {}, over); await env.alarm({ name: 'kcAiCheckin' }); await settle(); return { started: rounds.length - n, logged: logged.slice(l), waits: env.session.kcAiCheckinAsk !== undefined }; };
       inUse = true;
-      let r = await ask(29); assert.deepStrictEqual([r.started, r.logged.length, r.waits], [0, 0, true], 'still waiting at 29 minutes');
+      let r = await ask(29.5); assert.deepStrictEqual([r.started, r.logged.length, r.waits], [0, 0, true], 'still waiting at 29.5 minutes');
       r = await ask(30.5); assert.strictEqual(r.started, 0); assert.strictEqual(r.waits, false); assert.match(r.logged[0].idleNote, /computer was in use for 30 minutes/);
       inUse = false; enabled = false; r = await ask(1); assert.strictEqual(r.started, 0); assert.strictEqual(r.waits, false); assert.match(r.logged[0].idleNote, /switched off while your AI/); enabled = true;
       const live = env.session.kcAiDrive; env.session.kcAiDrive = { on: false }; r = await ask(1); assert.deepStrictEqual([r.started, r.waits], [0, false], 'a switch that is off starts no round'); env.session.kcAiDrive = live;

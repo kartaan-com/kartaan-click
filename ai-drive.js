@@ -142,7 +142,7 @@ else {
       if (m.bridge === 'kartaan') {
         if (port !== p) return; if (m.refused) { await aiOff('profile'); return; }
         if (helloTimer) { clearTimeout(helloTimer); helloTimer = null; }
-        const st = await getState(); if (port === p && st && st.on) await setState({ ...st, version: m.version, apps: Array.isArray(m.apps) ? m.apps.filter(a => typeof a === 'string').slice(0, 10) : undefined, problem: '' });
+        const st = await getState(); if (port === p && st && st.on) await setState({ ...st, version: m.version, apps: Array.isArray(m.apps) ? m.apps.filter(a => typeof a === 'string').slice(0, 10).map(a => a.slice(0, 40)) : undefined, problem: '' });
         return;
       }
       if (m.tool) queue = queue.then(async () => {
@@ -168,4 +168,4 @@ else {
     if (!sender || sender.url !== chrome.runtime.getURL('panel.html') || msg.type !== 'KC_AI_SET') return;
     (msg.on === true ? aiOn() : aiOff('')).then(() => sendResponse({ ok: true }), err => sendResponse({ ok: false, reason: err && err.message ? err.message : String(err) })); return true;
   });
-  getState().then(st => { if (st && st.on) aiOpen(); }); }
+  getState().then(async st => { if (st && st.on) { await setState({ ...st, version: undefined, apps: undefined }); aiOpen(); } }); }   // a restarted worker has not heard the Bridge yet: the old answer is not shown as current
