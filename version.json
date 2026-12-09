@@ -1,5 +1,5 @@
 {
-  "version": "1.8.6",
+  "version": "1.8.7",
   "url": "https://github.com/kartaan-com/kartaan-click/releases/latest/download/kartaan-click.zip",
-  "notes": "Accepting orders is now set on the Dispatch panel, Accepting tab: the switch, portals, SKUs, due days, limits and the list of what it accepted."
+  "notes": "Check-ins are now on the Dispatch panel and the old Settings page is gone. The panel's lists are tables."
 }
