@@ -1,5 +1,5 @@
 {
-  "version": "1.8.7",
+  "version": "1.8.9",
   "url": "https://github.com/kartaan-com/kartaan-click/releases/latest/download/kartaan-click.zip",
-  "notes": "Check-ins are now on the Dispatch panel and the old Settings page is gone. The panel's lists are tables."
+  "notes": "You can now ask your AI app to run Dispatch through the Kartaan Bridge: set a cutoff, print labels, do a check-in round. It is off until you turn it on, on the Tools tab."
 }

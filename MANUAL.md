@@ -692,6 +692,22 @@ bullets, specifications and image links (Amazon). On Meesho and Flipkart the blo
 you choose it. If the page is a robot check or shows no product, it says so and
 copies nothing. It uses the `activeTab`, `scripting`, `contextMenus` and `clipboardWrite` permissions.
 
+## Tool 6 — Use Dispatch from your AI
+
+Off until you turn it on. On the panel, Tools tab, the card **Use Dispatch from your AI** has one button, **Let my AI run Dispatch**. Pressing it makes the browser ask for one permission (to talk to the Kartaan Bridge on this computer); say yes and the card changes to **On — Kartaan Bridge found**. **Stop** turns it off again.
+
+**What you need.** The Kartaan Bridge installed on this same computer, and an AI app on this same computer that works with MCP (for example the Claude desktop app). An AI in a browser tab cannot reach it. Once the Bridge is installed, close Chrome fully and open it again. If your AI app was open during the install, restart it.
+
+**What your AI can do.** Read Dispatch's status (version, each platform's cutoff and print times, next print, whether check-ins are on, what is waiting), what the last print runs did, and what the last check-in rounds did. Set one platform's cutoff and its reminder. Print one platform's labels, the same as **Print now**: you still answer whether the labels came out. Do one check-in round now: if **Let it accept orders for me** is on, that round also accepts orders under your own Accepting settings, so ask your AI to tell you before it does that.
+
+**Safeguards.**
+- Anything that works on a seller page waits until the computer has been left alone for 3 minutes. A print or a round your AI asked for while you are working starts after you stop.
+- It turns itself off after 60 minutes with no request, and when you close the browser.
+- Only one Chrome profile on the computer can have it on at a time. A second one says so and stays off.
+- Your AI cannot answer the question "did the labels come out?" for you, and it cannot change any setting except a cutoff.
+
+If the Bridge is missing or too old, the card says so and shows where to get it.
+
 ## Getting updates
 
 Because this is installed from a ZIP rather than from a browser's store, it does

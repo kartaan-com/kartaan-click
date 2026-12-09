@@ -3,6 +3,10 @@
 Newest first. Every released version has an entry here — the repository refuses a
 change whose version is not listed.
 
+## 1.8.9 — 9 December 2026
+
+New card on the Tools tab, "Use Dispatch from your AI". It is off until you press "Let my AI run Dispatch". Then an AI app on the same computer can, through the Kartaan Bridge, read Dispatch's status and what it did, set a cutoff, print a platform's labels, and do one check-in round. Anything that works on a seller page waits until the computer has been left alone for 3 minutes. It turns itself off after 60 minutes with no request. The first time, the browser asks for one new permission and you press reload on this extension once.
+
 ## 1.8.7 — 9 December 2026
 
 Check-ins are now set on the Dispatch panel, Check-ins tab, and the old Settings page is gone. The three lists on the panel (check-in rounds, accepted orders, print runs) are tables. Your saved choices are kept.

@@ -9,7 +9,7 @@ unless you want to reword it.
    your Microsoft account, and choose the **Microsoft Edge** program.
    There is no fee for Edge — unlike Chrome, which charges $5.
 2. Build the upload file: `node tools/make-zip.js`, which produces
-   `kartaan-dispatch-1.8.7.zip` with `manifest.json` at the top level.
+   `kartaan-dispatch-1.8.9.zip` with `manifest.json` at the top level.
 
 ## Listing fields
 
@@ -102,6 +102,8 @@ notice at the time you chose. It reads no page, and the times stay on your compu
 browser alarm is the only timer that survives a Manifest V3 service worker being
 suspended, which happens within about 30 seconds of idle. It stores one scheduled
 time and is used for nothing else.
+
+*nativeMessaging* (optional, asked only when the user turns on "Let my AI run Dispatch") — lets the extension talk to the Kartaan Bridge, a program the user installs on the same computer, so the user's own AI app can read Dispatch's status and ask it to set a cutoff, print labels or do a check-in round. Off by default; the user can press Stop at any time; it turns itself off after 60 minutes with no request. Nothing is sent to Kartaan.
 
 *idle* — before a timed check-in round, the extension asks whether the computer
 has been used in the last 3 minutes, and waits if it has, so a round never opens
