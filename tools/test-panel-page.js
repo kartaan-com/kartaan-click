@@ -10,8 +10,9 @@ const wait = () => new Promise(r => setTimeout(r, 20));
 
 async function page(saved, level = 'granted', session = {}, grant = true) {
   const dom = new JSDOM(read('panel.html').replace(/<script[^>]*><\/script>/g, ''), { runScripts: 'outside-only' });
-  const heard = [], sent = [], asked = [], msgs = [];
+  const heard = [], sent = [], asked = [], msgs = [], copied = [];
   const changed = o => heard.forEach(f => f(Object.fromEntries(Object.keys(o).map(k => [k, {}])), 'local'));
+  Object.defineProperty(dom.window.navigator, 'clipboard', { value: { writeText: async t => { copied.push(t); } } });
   dom.window.chrome = {
     runtime: { getManifest: () => ({ version: '9' }), sendMessage(m, done) { sent.push(m.type); msgs.push(m); if (done) done({ ok: true }); } },
     permissions: { request: async p => { asked.push(p); return grant; } },
@@ -34,7 +35,7 @@ async function page(saved, level = 'granted', session = {}, grant = true) {
     [...box(n).querySelectorAll('button')].find(b => b.textContent === 'Save').click();
     await wait();
   };
-  return { d, sent, asked, msgs, tabs, session: v => heard.forEach(f => f({ kcAiDrive: { newValue: v } }, 'session')), shown, box, said, save, set: o => dom.window.chrome.storage.local.set(o), elsewhere: k => heard.forEach(f => f({ [k]: {} }, 'sync')) };
+  return { d, sent, asked, msgs, copied, tabs, session: v => heard.forEach(f => f({ kcAiDrive: { newValue: v } }, 'session')), shown, box, said, save, set: o => dom.window.chrome.storage.local.set(o), elsewhere: k => heard.forEach(f => f({ [k]: {} }, 'sync')) };
 }
 
 const heads = host => [...host.querySelectorAll('th')].map(c => c.textContent);
@@ -55,14 +56,18 @@ async function aiCardTab() {
   await press(denied, 'Let my AI run Dispatch');
   assert.deepStrictEqual(denied.msgs.filter(m => m.type === 'KC_AI_SET'), [], 'no permission, no switch');
   assert.match(words(denied), /Not turned on: the browser permission was not given/);
-  const on = await page({}, 'granted', { kcAiDrive: { on: true, version: '0.1.1' } });
+  const on = await page({}, 'granted', { kcAiDrive: { on: true, version: '0.1.2', apps: ['claude'] } });
   assert.match(words(on), /On — Kartaan Bridge found.*Turns off after 60 minutes with no request/);
+  assert.match(words(on), /Paste this into your AI app:.*Use the Kartaan tools to show Dispatch status/);
+  await press(on, 'Copy'); assert.strictEqual(JSON.stringify(on.copied), '["Use the Kartaan tools to show Dispatch status"]'); assert.ok([...on.d.querySelectorAll('button')].some(b => b.textContent === 'Copied'));
+  const none = await page({}, 'granted', { kcAiDrive: { on: true, version: '0.1.2', apps: [] } });
+  assert.match(words(none), /but no AI app.*Download Claude: claude\.com\/download/); assert.doesNotMatch(words(none), /Paste this into/);
   await press(on, 'Stop');
   assert.deepStrictEqual(on.asked, []); assert.strictEqual(JSON.stringify(on.msgs.filter(m => m.type === 'KC_AI_SET').map(m => m.on)), JSON.stringify([{ type: 'KC_AI_SET', on: false }].map(m => m.on)));
   on.session({ on: false, problem: 'closed' }); await wait(); assert.match(words(on), /The Kartaan Bridge closed/); assert.ok([...on.d.querySelectorAll('button')].some(b => b.textContent === 'Let my AI run Dispatch'), 'the card redraws when the switch changes');
   const missing = await page({}, 'granted', { kcAiDrive: { on: false, problem: 'missing' } });
   assert.match(words(missing), /Install the Kartaan Bridge first.*kartaan\.com\/bridge/);
-  assert.ok([...missing.d.querySelectorAll('a')].some(a => a.href === 'https://kartaan.com/bridge' && a.rel === 'noopener'));
+  assert.deepStrictEqual([...missing.d.querySelectorAll('a')].filter(a => /bridge|claude/.test(a.href)).map(a => a.href + ' ' + a.rel), ['https://kartaan.com/bridge noopener', 'https://claude.com/download noopener']);
 }
 
 async function checkinsTab() {

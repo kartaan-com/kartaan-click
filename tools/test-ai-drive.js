@@ -482,6 +482,14 @@ function boot(options = {}) {
       assert.deepStrictEqual(state, { on: false, problem: '' });
     }
 
+    // the Bridge's hello says which AI apps it found: kept as a short list of words; an older Bridge says nothing (apps unknown)
+    for (const [sent, kept] of [[['claude'], ['claude']], [[], []], [undefined, undefined], ['claude', undefined], [[1, 'claude'], ['claude']]]) {
+      const env = boot(); await settle();
+      env.message({ type: 'KC_AI_SET', on: true }, { url: env.chrome.runtime.getURL('panel.html') }, () => {}); await settle();
+      env.port.fireMessage({ bridge: 'kartaan', version: '0.1.2', apps: sent }); await settle();
+      assert.deepStrictEqual(env.session.kcAiDrive.apps, kept, 'apps ' + JSON.stringify(sent));
+    }
+
     // ── the acting tools (1.8.9) ──
     const act = (extra = {}, state = { on: true, lastCall: 0 }) => {
       const calls = [], sets = [];

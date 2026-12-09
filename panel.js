@@ -72,7 +72,11 @@ function aiCard() {
     box.appendChild(list(v.intro));
     if (v.head) box.appendChild(el('div', v.headMode === 'on' ? 'p-state p-state--yes' : 'p-platform-name', v.head));
     if (v.bullets.length) box.appendChild(list(v.bullets));
-    if (v.link) { const a = el('a', '', 'Download: ' + v.link); a.href = 'https://' + v.link; a.target = '_blank'; a.rel = 'noopener'; box.appendChild(el('p', 'p-note', null, [a])); }
+    for (const l of v.links) { const a = el('a', '', 'Download ' + l.words + ': ' + l.url); a.href = 'https://' + l.url; a.target = '_blank'; a.rel = 'noopener'; box.appendChild(el('p', 'p-note', null, [a])); }
+    if (v.prompt) {
+      const copy = button('Copy', 'k-button--quiet k-button--small', () => navigator.clipboard.writeText(v.prompt).then(() => { copy.textContent = 'Copied'; }, () => { copy.textContent = 'Could not copy'; }));
+      box.appendChild(el('p', 'p-note', 'Paste this into your AI app:')); box.appendChild(el('div', 'p-row', null, [el('span', 'p-chip', v.prompt), copy]));
+    }
     if (v.note) box.appendChild(el('p', 'p-note', v.note));
     const msg = el('p', 'p-note'); box.appendChild(msg);
     // The browser allows the permission prompt only straight from a click, so it is asked on the press itself.

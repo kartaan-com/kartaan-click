@@ -142,7 +142,7 @@ else {
       if (m.bridge === 'kartaan') {
         if (port !== p) return; if (m.refused) { await aiOff('profile'); return; }
         if (helloTimer) { clearTimeout(helloTimer); helloTimer = null; }
-        const st = await getState(); if (port === p && st && st.on) await setState({ ...st, version: m.version, problem: '' });
+        const st = await getState(); if (port === p && st && st.on) await setState({ ...st, version: m.version, apps: Array.isArray(m.apps) ? m.apps.filter(a => typeof a === 'string').slice(0, 10) : undefined, problem: '' });
         return;
       }
       if (m.tool) queue = queue.then(async () => {
