@@ -84,19 +84,37 @@
     "what": "Bridge file on the HP lists Dispatch",
     "result": "Done by Control running setup over SSH with Chrome and Claude closed (my run could not: the helper was in use)",
     "pass": true
+   },
+   {
+    "what": "click_set_cutoff through the AI: Meesho cutoff 12:00, reminder 15 min (his D1730)",
+    "result": "Dispatch answered platform meesho, time 12:00, remind_min 15",
+    "pass": true
+   },
+   {
+    "what": "click_print_now for Meesho through the AI (D1729), at 15:49 IST",
+    "result": "Started at once (the computer was not in use). Dispatch's own log (click_last_runs) then said: \"Something went wrong and nothing was printed: open Meesho's Orders page in a tab once, signed in, so Dispatch can use it.\" So the AI route works and Dispatch answered honestly; nothing printed because no Meesho Orders tab was open on the HP.",
+    "pass": "partly: the call worked end to end, no paper printed"
+   },
+   {
+    "what": "click_checkin_now through the AI (D1729: accepts orders as his Accepting settings say), at 15:49 IST",
+    "result": "Queued, then a round \"started by your AI\" ran at 10:20:47 UTC, followed by Flipkart (To Pack, To Accept) and Meesho (On Hold, Pending, Ready to Ship) tab clicks, the same round the panel button makes. click_checkin_log shows it.",
+    "pass": true
    }
   ],
   "findings": [
    "Setup did not set up Claude desktop on the HP (that app keeps its settings under Claude-Data); Control added the Kartaan tool by hand. Logged on R936.",
    "The tool names still say click_; he wants Dispatch.",
    "The setup message mentions Claude Code to every seller, and setup refuses while Chrome or the AI app is open.",
-   "Chrome showed no Dispatch on Profile 6 earlier; cause unproven."
+   "Chrome showed no Dispatch on Profile 6 earlier; cause unproven.",
+   "There is no AI tool to set print times (only the cutoff); he enters them in the panel's Printing tab by hand. A Bridge tool for it would be a new row.",
+   "Printing needs the platform's Orders page open in a tab, signed in; the AI cannot open it. The card could say so.",
+   "Catching up a print missed while the computer was off is not supported: Dispatch asks him instead."
   ],
   "still_open": [
-   "click_print_now and click_checkin_now ACTING on a real round, each asked of him first through Control (they print paper / accept orders).",
+   "A real print that actually prints paper: needs Meesho Orders open signed in in the Rumee Chrome, then click_print_now again (and his four print times entered in the Printing tab).",
    "The browser permission prompt for nativeMessaging: not seen by me; the Bridge answered, so it was granted."
   ],
-  "result": "PASS for the starter prompt, click_status, and self-reload twice on the HP; the two real actions are still to be tried",
+  "result": "PASS for the starter prompt, click_status, self-reload twice, set cutoff and check-in through the AI; the print call works end to end but printed nothing (no Meesho Orders tab open)",
   "self_reload": {
    "how": "A stamped test build 1.8.9.1 (same permissions, only the version changed) was copied into his loaded folder on the HP at 13:58; the stamp file last.",
    "first": "Dispatch's Bridge link closed at 14:01:21 (about 3 minutes later, the computer idle). After he turned the switch on, click_status said version 1.8.9.1 and his screenshot showed header \"Version 1.8.9.1\", \"On - Kartaan Bridge found\", \"Up to date.\". PASS",
