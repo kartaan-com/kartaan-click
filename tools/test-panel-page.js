@@ -58,8 +58,8 @@ async function aiCardTab() {
   assert.match(words(denied), /Not turned on: the browser permission was not given/);
   const on = await page({}, 'granted', { kcAiDrive: { on: true, version: '0.1.2', apps: ['claude'] } });
   assert.match(words(on), /On — Kartaan Bridge found.*Turns off after 60 minutes with no request/);
-  assert.match(words(on), /Paste this into your AI app:.*Use the Kartaan tools to show Dispatch status/);
-  await press(on, 'Copy'); assert.strictEqual(JSON.stringify(on.copied), '["Use the Kartaan tools to show Dispatch status"]'); assert.ok([...on.d.querySelectorAll('button')].some(b => b.textContent === 'Copied'));
+  assert.match(words(on), /Paste this into your AI app:.*Look at the Kartaan tools you have, tell me what you can do with Dispatch, and ask me what I want./);
+  await press(on, 'Copy'); assert.strictEqual(JSON.stringify(on.copied), '["Look at the Kartaan tools you have, tell me what you can do with Dispatch, and ask me what I want."]'); assert.ok([...on.d.querySelectorAll('button')].some(b => b.textContent === 'Copied'));
   const none = await page({}, 'granted', { kcAiDrive: { on: true, version: '0.1.2', apps: [] } });
   assert.match(words(none), /but no AI app.*Download Claude: claude\.com\/download/); assert.doesNotMatch(words(none), /Paste this into/);
   const stuck = await page({}, 'granted', { kcAiDrive: { on: true, version: '0.1.2', apps: ['claude'] } }, true, true);

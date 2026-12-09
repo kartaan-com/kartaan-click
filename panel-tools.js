@@ -54,7 +54,7 @@ const AI_ON = [
 ];
 const AI_RESTART_LINE = 'Then close Chrome fully and open it again';
 const AI_CLAUDE = { words: 'Claude', url: 'claude.com/download' };   // each maker's own download page; only apps proven to take a local connection are named
-const AI_PROMPT = 'Use the Kartaan tools to show Dispatch status';
+const AI_PROMPT = 'Look at the Kartaan tools you have, tell me what you can do with Dispatch, and ask me what I want.';
 
 // What the card shows for the saved switch state { on, version, problem } (null = never pressed).
 // Returns { intro, head, headMode, bullets, links: [{ words, url }], prompt, button: 'start'|'stop', note }.
