@@ -17,5 +17,6 @@
  ],
  "named_gaps": [
   "No real Chrome in the loop: the live check is the HP install (click_status listed and answering in his AI app)."
- ]
+ ],
+ "after_9002234": "97505fb changed only the starter prompt words (panel-tools.js AI_PROMPT, his D1717) and the three test lines that quote them (tools/test-panel-page.js, tools/test-panel.js). No other product line changed since 9002234 (d13cef3 was records only). test-panel-page, test-ai-drive, test-panel and check.js all pass on 97505fb. The new words have not yet been tried in a signed-in Claude (waits on his sign-in on the HP, R051H)."
 }
