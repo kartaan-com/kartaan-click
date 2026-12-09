@@ -93,10 +93,16 @@
    "Chrome showed no Dispatch on Profile 6 earlier; cause unproven."
   ],
   "still_open": [
-   "Self-reload on the HP with the new permission (this first load was by hand).",
-   "click_print_now and click_checkin_now ACTING on a signed-in seller portal, and the 3-minute idle wait with real use of the computer.",
+   "click_print_now and click_checkin_now ACTING on a real round, each asked of him first through Control (they print paper / accept orders).",
    "The browser permission prompt for nativeMessaging: not seen by me; the Bridge answered, so it was granted."
   ],
-  "result": "PASS for the starter prompt and the Bridge answer on the HP"
+  "result": "PASS for the starter prompt, click_status, and self-reload twice on the HP; the two real actions are still to be tried",
+  "self_reload": {
+   "how": "A stamped test build 1.8.9.1 (same permissions, only the version changed) was copied into his loaded folder on the HP at 13:58; the stamp file last.",
+   "first": "Dispatch's Bridge link closed at 14:01:21 (about 3 minutes later, the computer idle). After he turned the switch on, click_status said version 1.8.9.1 and his screenshot showed header \"Version 1.8.9.1\", \"On - Kartaan Bridge found\", \"Up to date.\". PASS",
+   "second": "The real 1.8.9 files were copied back at 14:45:19; the link closed at 14:52 (about 7 minutes, inside the 10 minute check). After he turned the switch on again (Bridge connection started 09:54:37 UTC), click_status said version 1.8.9 and his screenshot showed \"Version 1.8.9\". PASS",
+   "finding": "Every reload, self or by hand, turns \"Let my AI run Dispatch\" off (it is kept per Chrome session by design); the seller must switch it on again after an update. Seen both times. The card should say so.",
+   "note": "Between his \"done\" and the switch really reaching the Bridge there was a gap of minutes (my read at 15:23 said off, the connection started 15:24): a timing gap, not a fault, as the second read agreed with his screenshot."
+  }
  }
 }
