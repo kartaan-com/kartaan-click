@@ -64,5 +64,39 @@
   "A Bridge older than 0.1.2 (no apps list) and the state 'On, Bridge found, no AI app': covered by the checks, not seen in the real Chrome (this Dell has Claude).",
   "Self-reload with the new permission: HP."
  ],
- "result": "PASS for what could be tried on the Dell; the items above stay open for the HP"
+ "result": "PASS on the Dell (earlier) and PASS on the HP for the starter prompt and click_status; items in hp_run.still_open stay open",
+ "hp_run": {
+  "run_at": "2026-12-09 ~14:0x IST",
+  "ran_by": "R051 run 3 (Sonnet 5.5) over SSH and the Bridge; the Claude screen was seen by him and relayed by Kartaan Control as his screenshot",
+  "where": "The HP, Chrome Profile 6 (Rumee), Dispatch 1.8.9 loaded unpacked from Downloads\\kartaan-Dispatch (his Load unpacked), Bridge 0.1.2, Claude desktop signed in",
+  "tried": [
+   {
+    "what": "The starter prompt (D1717 words) typed into the signed-in Claude on the HP",
+    "result": "Claude called \"Kartaan: Click status\", read version 1.8.9 and check-ins on, listed the six tools and asked what he wants (his screenshot, not reproduced here)",
+    "pass": true
+   },
+   {
+    "what": "click_status through the Bridge from the Dell over SSH, after the switch was on",
+    "result": "Answered version 1.8.9, check-ins on, next round time, no waiting-for-seller items, three platforms with no cutoffs set",
+    "pass": true
+   },
+   {
+    "what": "Bridge file on the HP lists Dispatch",
+    "result": "Done by Control running setup over SSH with Chrome and Claude closed (my run could not: the helper was in use)",
+    "pass": true
+   }
+  ],
+  "findings": [
+   "Setup did not set up Claude desktop on the HP (that app keeps its settings under Claude-Data); Control added the Kartaan tool by hand. Logged on R936.",
+   "The tool names still say click_; he wants Dispatch.",
+   "The setup message mentions Claude Code to every seller, and setup refuses while Chrome or the AI app is open.",
+   "Chrome showed no Dispatch on Profile 6 earlier; cause unproven."
+  ],
+  "still_open": [
+   "Self-reload on the HP with the new permission (this first load was by hand).",
+   "click_print_now and click_checkin_now ACTING on a signed-in seller portal, and the 3-minute idle wait with real use of the computer.",
+   "The browser permission prompt for nativeMessaging: not seen by me; the Bridge answered, so it was granted."
+  ],
+  "result": "PASS for the starter prompt and the Bridge answer on the HP"
+ }
 }
