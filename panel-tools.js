@@ -44,6 +44,7 @@ const AI_INTRO = [
   'Ask your AI app (like Claude) to run Dispatch: print labels, check in, tell you what ran',
   'Your AI connects through MCP, using the Kartaan Bridge (free, on this computer)',
   'Work on seller pages waits for 3 minutes of no use',
+  'You need an AI app on this computer (like the Claude desktop app) and the Kartaan Bridge',
   'No AI app? Dispatch works fully without it',
 ];
 const AI_ON = [
