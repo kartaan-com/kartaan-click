@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Kartaan Dispatch",
-  "version": "1.8.6",
+  "version": "1.8.7",
   "description": "Accepts orders, prints labels and marks orders ready to dispatch on seller sites. The VMS packing box clears itself.",
   "homepage_url": "https://kartaan.com",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAwnwbtME1Du8hUczPU0f/gLcjKiWTlS0pxh4pHkiuvm/VJo9AmvUVjRtESBufngkyG7nEMCYYtxWrMVz/lppURWv4P5v16KDDPXQ6nFKTUgb4l5M1bhONG8QNK5MI8tOmVJAU+Um+UKqJwOrlL2/Pbm029sL1TJolbtgVT3g+KUfw3WOZOhIyLzXh/Qcl9clDQ74FM677DBs9T1DM097d2tTlXv30DevWoZR8SLO3pjpHcMxWHpsvo2KSncL9gVUHNjIGP9ySDVZH9N36uyr6N3x9KNZEjvmrcRfVzUswpMHrbFJ2Qny6F39m2mTKclVgO7jQT/4/BWM2OBh1c3uXEQIDAQAB",
@@ -23,11 +23,6 @@
 
   "background": {
     "service_worker": "background.js"
-  },
-
-  "options_ui": {
-    "page": "options.html",
-    "open_in_tab": true
   },
 
   "action": {

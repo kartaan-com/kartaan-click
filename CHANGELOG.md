@@ -3,6 +3,10 @@
 Newest first. Every released version has an entry here — the repository refuses a
 change whose version is not listed.
 
+## 1.8.7 — 9 December 2026
+
+Check-ins are now set on the Dispatch panel, Check-ins tab, and the old Settings page is gone. The three lists on the panel (check-in rounds, accepted orders, print runs) are tables. Your saved choices are kept.
+
 ## 1.8.6 — 8 December 2026
 
 Accepting orders is now set on the Dispatch panel, Accepting tab: the switch, portals, SKUs, due days, limits and the list of what it accepted. It has left the Settings page. Your saved choices are kept.

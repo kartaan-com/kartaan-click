@@ -9,7 +9,7 @@ unless you want to reword it.
    your Microsoft account, and choose the **Microsoft Edge** program.
    There is no fee for Edge — unlike Chrome, which charges $5.
 2. Build the upload file: `node tools/make-zip.js`, which produces
-   `kartaan-dispatch-1.8.6.zip` with `manifest.json` at the top level.
+   `kartaan-dispatch-1.8.7.zip` with `manifest.json` at the top level.
 
 ## Listing fields
 
@@ -182,10 +182,8 @@ source, which is small:
   user opened. When the answer is yes it clicks a short, fixed list of the site's
   own tab names, and closes pop-ups that are in the way under the rules set out in
   MANUAL.md. No `fetch`, no `XMLHttpRequest`, and it reads no order data.
-- `panel*.js` — the Dispatch panel. Shows and saves the settings for printing and accepting, and the result of that version check.
+- `panel*.js` — the Dispatch panel. Shows and saves the settings for printing, accepting and check-ins, and the result of that version check.
 - `toolbar.js` — the toolbar icon opens the panel; the right-click Copy product details line.
-- `options.js` — the settings page for check-ins. Reads and writes local settings
-  only.
 
 Searching the package finds two `fetch(` calls, and only one of them leaves the
 machine:
@@ -202,9 +200,8 @@ seller portals the user already works on, opened only for a check-in round — a
 `raw.githubusercontent.com` for the version file, which is read once a day, and
 `*.synlabs.io` for the VMS tool described above. Two further addresses appear in
 the package but are never requested by the extension: `kartaan.com`, the
-publisher's home page, set as `homepage_url` and linked from the panel and the
-settings page; and `github.com`, which is the download address carried in the
-version file, the link to the manual on the settings page, and referenced in the
+publisher's home page, set as `homepage_url` and linked from the panel; and `github.com`, which is the download address carried in the
+version file, the link to the manual on the panel, and referenced in the
 included README. Both are opened only if the user clicks them.
 
 ## Screenshots

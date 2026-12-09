@@ -1566,7 +1566,7 @@ async function startAcceptPasses() {
 
   for (const key of ['flipkart', 'meesho']) {
     if (!s.sites[key]) {
-      await sayOnce(key + '-off', 'not accepting — this portal is not ticked in settings',
+      await sayOnce(key + '-off', 'not accepting — this portal is not ticked on the Accepting tab',
         CHECKIN_SITES[key].name);
       continue;
     }

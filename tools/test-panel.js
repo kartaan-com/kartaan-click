@@ -5,9 +5,6 @@ const assert = require('assert');
 const t = require('../panel-tools.js');
 let n = 0; const ok = (name, fn) => { fn(); n++; console.log('ok - ' + name); };
 const fmt = ms => 'T' + ms;
-ok('check-ins off', () => assert.deepStrictEqual(t.checkinView({}, fmt), { on: false, text: 'Off' }));
-ok('check-ins on, no next', () => assert.strictEqual(t.checkinView({ kcCheckin: { enabled: true } }, fmt).text, 'On'));
-ok('check-ins on with next', () => assert.strictEqual(t.checkinView({ kcCheckin: { enabled: true }, kcCheckinNext: 5 }, fmt).text, 'On — next round T5'));
 const warns = (s, f) => t.acceptWarning({ kcAutoAccept: { enabled: true, sites: { meesho: true }, ...s }, kcOrdersFilter: f });
 ok('no warning when off or no portal', () => { assert.strictEqual(warns({ enabled: false }), ''); assert.strictEqual(warns({ sites: {} }), ''); assert.strictEqual(t.acceptWarning({}), ''); });
 ok('accept on but nothing ticked warns', () => { assert.match(warns(), /nothing will be accepted/); assert.match(warns({ sites: { flipkart: true } }, {}), /nothing will be accepted/); });
@@ -34,11 +31,12 @@ ok('add time: empty, repeat, seventh', () => { assert.match(pr.addTime([], '').e
 ok('remove time', () => assert.deepStrictEqual(pr.removeTime(['09:00', '18:00'], '09:00'), ['18:00']));
 ok('cropper view: unused, working, failed', () => { assert.strictEqual(pr.cropperView([]).ok, null); assert.strictEqual(pr.cropperView(saved.kcPrintLog).ok, true); assert.match(pr.cropperView([{ bridge: 'the page did not answer' }]).text, /[Dd]id not answer at the last print: the page did not answer/); });
 ok('reload view: only for the build it reloaded to', () => { assert.match(pr.reloadView({}, '1.8.0'), /No self-update/); assert.match(pr.reloadView({ kcReloadedTo: { version: '1.8.0', at: 5 } }, '1.8.0'), /Updated by itself to 1.8.0/); assert.match(pr.reloadView({ kcReloadedTo: { version: '1.7.0', at: 5 } }, '1.8.0'), /No self-update/); });
-ok('log lines newest first, named platform', () => assert.deepStrictEqual(pr.logLines(saved.kcPrintLog, f), ['T3  Flipkart  Printed 9', 'T2  Meesho  Nothing to print.', 'T1  Meesho  older']));
+ok('log rows newest first, named platform, marked when the cropper was silent', () => assert.deepStrictEqual(pr.logRows([...saved.kcPrintLog, { ts: 0 }]).map(r => [r.ts, r.platform, r.text, r.bad]), [[3, 'Flipkart', 'Printed 9', false], [2, 'Meesho', 'Nothing to print.', false], [1, 'Meesho', 'older', false]]));
+ok('a silent cropper marks the row', () => assert.deepStrictEqual(['ok', 'no answer'].map(b => pr.logRows([{ ts: 1, p: 'meesho', text: 't', bridge: b }])[0].bad), [false, true]));
 // The cutoff boxes: both empty = no cutoff, no minutes = 0, bad values save nothing.
 ok('cutoff from the panel: saved, 0 minutes, removed', () => { assert.deepStrictEqual(pr.cutoffWith('23:00', ''), { cutoff: { time: '23:00', remindMin: 0 } }); assert.deepStrictEqual(pr.cutoffWith('11:00', '1439'), { cutoff: { time: '11:00', remindMin: 1439 } }); assert.deepStrictEqual(pr.cutoffWith('', ' '), { cutoff: null }); assert.match(pr.cutoffWith('', '30').error, /Pick a time/); });
 ok('cutoff from the panel: bad time or minutes save nothing', () => { for (const bad of ['25:00', '9:00']) assert.match(pr.cutoffWith(bad, '').error, /Pick a time/); for (const bad of ['1440', '-1', '1.5']) assert.match(pr.cutoffWith('09:00', bad).error, /0 to 1439/); });
 ok('what the panel saves is a cutoff the reminder accepts', () => assert.ok(require('../reminders.js').cutoffClean(pr.cutoffWith('23:00', '').cutoff)));
 ok('platform view carries the saved minutes', () => { assert.strictEqual(pr.platformView(saved, 'meesho', f).remindMin, 30); assert.strictEqual(pr.platformView(saved, 'amazon', f).remindMin, ''); });
 console.log(n + ' checks passed in all');
-assert.strictEqual(n, 26);
+assert.strictEqual(n, 24);

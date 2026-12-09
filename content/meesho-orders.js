@@ -822,7 +822,7 @@ async function runLoop() {
       // the feature off.
       settings = await RULES.settings();
       if (!settings.enabled || !settings.sites[PORTAL]) {
-        await stop(s, 'STOPPED — accepting has been switched off in settings.');
+        await stop(s, 'STOPPED — accepting has been switched off on the Accepting tab.');
         break;
       }
 
@@ -1089,7 +1089,7 @@ async function preview() {
     if (d.ok) yes.push(r); else no.set(d.why, (no.get(d.why) || 0) + 1);
   }
   await log('right now a round would accept ' + yes.length + ' of ' + read.rows.length + ' on screen'
-    + (settings.enabled && settings.sites.meesho ? '' : '  — but accepting is switched OFF in settings'));
+    + (settings.enabled && settings.sites.meesho ? '' : '  — but accepting is switched OFF on the Accepting tab'));
   for (const [why, n] of no) await log('   ' + n + ' left alone: ' + why);
 }
 

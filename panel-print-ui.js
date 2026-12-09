@@ -85,8 +85,8 @@ function statusCard(saved, res) {
 }
 
 function runsCard(saved) {
-  const lines = logLines(saved.kcPrintLog, when);
-  const log = el('pre', 'p-log', lines.length ? lines.join('\n') : 'Nothing has printed yet.');
+  const rows = logRows(saved.kcPrintLog).map(r => ({ bad: r.bad, cells: [dayOf(r.ts), timeOf(r.ts), r.platform, r.text] }));
+  const log = logTable(['Date', 'Time', 'Platform', 'What happened'], rows, 'Nothing has printed yet.');
   return el('div', 'p-card', null, [el('h2', 'p-title', 'What the last runs did'), log,
     el('div', 'p-actions', null, [button('Clear this list', 'k-button--quiet k-button--small', () => chrome.storage.local.remove('kcPrintLog'))])]);
 }

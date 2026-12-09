@@ -53,7 +53,7 @@ function reloadView(res, version) {
   return r && r.at && r.version === version ? 'Updated by itself to ' + r.version + ' at ' + new Date(r.at).toLocaleString() : 'No self-update since this build was loaded';
 }
 
-// The runs list, newest first, one line each, as the seller reads it.
-const logLines = (log, fmt) => (log || []).filter(e => e && e.text).map(e => fmt(e.ts) + '  ' + e.p.charAt(0).toUpperCase() + e.p.slice(1) + '  ' + e.text);
+// The runs list, newest first, as table rows: marked when the Label Cropper did not answer.
+const logRows = log => (log || []).filter(e => e && e.text).map(e => ({ ts: e.ts, platform: e.p.charAt(0).toUpperCase() + e.p.slice(1), text: e.text, bad: !!e.bridge && e.bridge !== 'ok' }));
 
-if (typeof module !== 'undefined') module.exports = { cutoffWith, platformView, addTime, removeTime, cropperView, reloadView, logLines, PRINT_MODE_LABELS };
+if (typeof module !== 'undefined') module.exports = { cutoffWith, platformView, addTime, removeTime, cropperView, reloadView, logRows, PRINT_MODE_LABELS };

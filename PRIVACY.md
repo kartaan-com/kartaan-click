@@ -65,7 +65,7 @@ extension does nothing.
 
 ### 3. Portal check-ins — `supplier.meesho.com` and `sellercentral.amazon.in`
 
-**Off unless you switch it on**, from the extension's own settings page.
+**Off unless you switch it on**, from the Check-ins tab of the extension's own panel.
 
 When it is on, the extension opens your seller portal every so often — behind
 whatever you are doing — clicks through your order tabs the way you would, and

@@ -1,0 +1,24 @@
+{
+ "record": "proving",
+ "commit": "27bd1b5",
+ "run_at": "2026-12-09T02:50:38.000Z",
+ "tool": "line fault run on GitHub (Click has no prove tool): branch r909-d5-prove, .github/prove.js, never merged",
+ "invoked_as": "node .github/prove.js 6d06a8d 89b0fde (27bd1b5 adds check lines only, no program change): each added line of the changed program files taken out; test-panel-page, test-panel, test-bridge, check.js run; red = caught. https://github.com/kartaan-com/kartaan-click/actions/runs/48216276225",
+ "ran_by": "Dispatch R909-D5 session (Sonnet 5.5)",
+ "found": "307 of 378 caught; 71 survivors, each named below; 4 of them then checked and seen red by hand",
+ "lines_tried": 378,
+ "survivors": [
+  {"line": "panel-checkins.js:25,26,189,259", "why": "typed portal addresses and the page words: checks added after the run, each line taken out by hand and seen red"},
+  {"line": "panel-checkins.js:5", "why": "'use strict' changes no behaviour of this file"},
+  {"line": "panel-checkins.js:46,59,60,61,62,83,84,86,88,89,93,94,98,99,101,106,107,111,118,119,120,121,130,144,146,148,150,166,332", "why": "words, headings and help folds on screen only; no check reads words (Rule 34)"},
+  {"line": "panel-checkins.js:51,53,54,71,73,74,77,79,80", "why": "box kind, shown limits, placeholder and spoken label; saving itself holds the numbers to 10..720 and drops a wrong address"},
+  {"line": "panel-checkins.js:199", "why": "an empty address also fails to parse and comes back empty"},
+  {"line": "panel-checkins.js:368,371", "why": "the change listener also refills the boxes and the next-round line"},
+  {"line": "panel-checkins.js:370,386", "why": "reading lastError only stops a console warning"},
+  {"line": "panel-checkins.js:374", "why": "clears the 'Saved' line after a few seconds: timing only"},
+  {"line": "panel-checkins.js:401", "why": "the default addresses are empty and the boxes fall to empty without this line"},
+  {"line": "panel-checkins.js:411", "why": "a change in another storage area would only redraw the same records"},
+  {"line": "panel-accept.js:35; content/fk-orders.js:895,1044,1854; content/meesho-orders.js:825", "why": "message words only"},
+  {"line": "panel.css:287-296,328,329,333,338,339", "why": "style only: no check reads looks; seen in screenshots at 1366 x 768"}
+ ]
+}

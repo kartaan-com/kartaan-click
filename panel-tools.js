@@ -10,12 +10,6 @@ const DEFAULT_STOP_KEY = 'Enter';
 // Space has no visible character, so it needs a name of its own on screen.
 const keyName = k => (k === ' ' ? 'Space' : k || DEFAULT_STOP_KEY);
 
-// Portal check-ins: off, on, or on with the next round's time.
-function checkinView(res, fmt) {
-  const on = !!(res.kcCheckin && res.kcCheckin.enabled), next = res.kcCheckinNext;
-  return { on, text: !on ? 'Off' : (next ? 'On — next round ' + fmt(next) : 'On') };
-}
-
 // Accepting on for a portal, only ticked SKUs, and no SKU ticked or marked never: it accepts nothing, so say so.
 function acceptWarning(res) {
   const s = res.kcAutoAccept || {}, f = res.kcOrdersFilter || {};
@@ -44,4 +38,4 @@ const keyHint = key => /^[a-z0-9]$/i.test(key)
   ? 'Saved — but your scanner types letters and numbers, so this one could fire by accident. Enter or a function key is safer.'
   : 'Saved. Refresh the VMS tab to use it.';
 
-if (typeof module !== 'undefined') module.exports = { checkinView, acceptWarning, updateView, keyHint, keyName, STOP_KEY_SETTING };
+if (typeof module !== 'undefined') module.exports = { acceptWarning, updateView, keyHint, keyName, STOP_KEY_SETTING };
