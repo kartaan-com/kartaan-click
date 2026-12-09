@@ -364,7 +364,7 @@ function boot(options = {}) {
       assert.strictEqual(env.session.kcAiDrive.version, '3.4.5');
       assert.strictEqual(env.session.kcAiDrive.problem, '');
       assert.deepStrictEqual(p.posted, [{ tool: '__hello' }]);
-      env.fire(5000);
+      env.fire(10000);
       await settle();
       assert.strictEqual(env.session.kcAiDrive.on, true);
     }
@@ -388,7 +388,7 @@ function boot(options = {}) {
       env.message({ type: 'KC_AI_SET', on: true }, { url: env.chrome.runtime.getURL('panel.html') }, () => {});
       await settle();
       const p = env.port;
-      env.fire(5000);
+      env.fire(10000);
       await settle();
       assert.deepStrictEqual(env.session.kcAiDrive, { on: false, problem: 'old' });
       assert.strictEqual(p.disconnected, true);

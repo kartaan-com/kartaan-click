@@ -81,7 +81,7 @@ else {
       const msg = (chrome.runtime.lastError && chrome.runtime.lastError.message) || '';
       if (msg.indexOf('not found') !== -1) aiOff('missing'); else if (msg.indexOf('forbidden') !== -1) aiOff('old'); else aiOff('closed');
     });
-    p.postMessage({ tool: '__hello' }); helloTimer = setTimeout(() => { if (port === p) aiOff('old'); }, 5000);
+    p.postMessage({ tool: '__hello' }); helloTimer = setTimeout(() => { if (port === p) aiOff('old'); }, 10000);
   }
   chrome.alarms.onAlarm.addListener(async a => {
     if (a.name !== 'kcAiTick') return;
