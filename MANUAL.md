@@ -702,7 +702,7 @@ Off until you turn it on. On the panel, Tools tab, the card **Use Dispatch from 
 
 **Safeguards.**
 - Anything that works on a seller page waits until the computer has been left alone for 3 minutes. A print or a round your AI asked for while you are working starts after you stop.
-- It turns itself off after 60 minutes with no request, and when you close the browser.
+- It turns itself off after 60 minutes with no request, when you close the browser, and when Dispatch updates itself (press the button again after an update).
 - Only one Chrome profile on the computer can have it on at a time. A second one says so and stays off.
 - Your AI cannot answer the question "did the labels come out?" for you, and it cannot change any setting except a cutoff.
 
