@@ -126,6 +126,15 @@ async function checkinsTab() {
   assert.deepStrictEqual(values(kept).slice(0, 4), ['30', '45', '8', '22']);
   assert.ok(!$(kept, 'ciRead').open, 'Read first is folded once check-ins are on');
 
+  // Addresses he typed on the old page are shown and survive a Save, for all three portals.
+  const urls = { flipkart: 'https://seller.flipkart.com/a', meesho: 'https://supplier.meesho.com/b', amazon: 'https://sellercentral.amazon.in/c' };
+  const store3 = { kcCheckin: { enabled: true, urls } };
+  const typed = await page(store3);
+  assert.deepStrictEqual(values(typed).slice(4), Object.values(urls));
+  await press(typed, 'Save');
+  assert.deepStrictEqual(store3.kcCheckin.urls, urls);
+  assert.ok(!/page:/.test(got[13].cells[4]), 'no page words when the round named no page');
+
   // The old Settings page is gone, and nothing on the panel leads to it.
   assert.ok(![...c.d.querySelectorAll('button')].some(b => b.textContent === 'Settings'));
   assert.ok(!('options_ui' in JSON.parse(read('manifest.json'))));
