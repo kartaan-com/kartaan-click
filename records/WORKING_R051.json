@@ -64,7 +64,7 @@
   "A Bridge older than 0.1.2 (no apps list) and the state 'On, Bridge found, no AI app': covered by the checks, not seen in the real Chrome (this Dell has Claude).",
   "Self-reload with the new permission: HP."
  ],
- "result": "PASS on the Dell (earlier) and PASS on the HP for the starter prompt and click_status; items in hp_run.still_open stay open",
+ "result": "PASS on the Dell; HP: AI route PASS, paper FAIL until the silent-print retry passes",
  "hp_run": {
   "run_at": "2026-12-09 ~14:0x IST",
   "ran_by": "R051 run 3 (Sonnet 5.5) over SSH and the Bridge; the Claude screen was seen by him and relayed by Kartaan Control as his screenshot",
@@ -92,8 +92,8 @@
    },
    {
     "what": "click_print_now for Meesho through the AI (D1729), at 15:49 IST",
-    "result": "Started at once (the computer was not in use). Dispatch's own log (click_last_runs) then said: \"Something went wrong and nothing was printed: open Meesho's Orders page in a tab once, signed in, so Dispatch can use it.\" So the AI route works and Dispatch answered honestly; nothing printed because no Meesho Orders tab was open on the HP. SECOND TRY, 16:01 IST, with a signed-in Meesho Orders tab open (Control had opened supplier.meesho.com/panel/v3/new/fulfillment/xuptj/orders/pending in the HP Rumee Chrome) and screenshots every 5 s of the HP desktop: the call started and waited for the computer to be left alone for 3 minutes; at 16:06:11 Dispatch's log said \"Printed 2 - did you get 2? Labels made for 2 of 2 orders.\" Screenshots showed Dispatch on the Meesho Ready to Ship list (5 orders), then a tab \"Kartaan Dispatch - labels\" (chrome-extension print page) with the labels for 2 sheets and the Chrome print dialog, destination H30C-lite, black and white. Whether the paper came out is the question Dispatch asks him; nobody has answered it in this record.",
-    "pass": "yes for the flow through the AI (call, 3-minute wait, labels made, print dialog to the label printer); paper not confirmed"
+    "result": "Started at once (the computer was not in use). Dispatch's own log (click_last_runs) then said: \"Something went wrong and nothing was printed: open Meesho's Orders page in a tab once, signed in, so Dispatch can use it.\" So the AI route works and Dispatch answered honestly; nothing printed because no Meesho Orders tab was open on the HP. SECOND TRY, 16:01 IST, with a signed-in Meesho Orders tab open (Control had opened supplier.meesho.com/panel/v3/new/fulfillment/xuptj/orders/pending in the HP Rumee Chrome) and screenshots every 5 s of the HP desktop: the call started and waited for the computer to be left alone for 3 minutes; at 16:06:11 Dispatch's log said \"Printed 2 - did you get 2? Labels made for 2 of 2 orders.\" Screenshots showed Dispatch on the Meesho Ready to Ship list (5 orders), then a tab \"Kartaan Dispatch - labels\" (chrome-extension print page) with the labels for 2 sheets and the Chrome print dialog, destination H30C-lite, black and white. Whether the paper came out is the question Dispatch asks him; nobody has answered it in this record. ANSWER (his, 9 Dec ~16:2x): \"no nothing printed\": the Chrome print box was never pressed, because silent printing (Chrome's --kiosk-printing, D1266) was off on the HP. Control added it to the HP shortcuts afterwards (his yes, D1731). The orders are not marked printed: Dispatch marks only on his \"got them\" answer (print-flow.js printClick), and he never pressed it.",
+    "pass": "AI route PASS; paper FAIL"
    },
    {
     "what": "click_checkin_now through the AI (D1729: accepts orders as his Accepting settings say), at 15:49 IST",
@@ -110,14 +110,17 @@
    "Printing needs the platform's Orders page open in a tab, signed in; the AI cannot open it. The card could say so.",
    "Catching up a print missed while the computer was off is not supported: Dispatch asks him instead.",
    "The tool cannot print \"one order\": it prints everything due by the next cutoff (2 of 2 here).",
-   "Screenshots of the run hold customer names and addresses, so they stay on the HP (C:\\Users\\suruc\\r051-run) and in the session folder, never in the repository."
+   "Screenshots of the run hold customer names and addresses, so they stay on the HP (C:\\Users\\suruc\\r051-run) and in the session folder, never in the repository.",
+   "Paper FAIL on the first real print: the flow reached Chrome's own print dialog and stopped there, because silent printing was off. A silent print needs --kiosk-printing on the Chrome shortcuts (now added on the HP); the Dispatch card and the install page must say so (his D1731: no Bridge in the print flow).",
+   "The \"did you get N?\" question can only be answered by pressing its pop-up; the AI has no tool for it, and while it is open a new print time does not print (D652)."
   ],
   "still_open": [
-   "His answer to \"did you get 2?\" (paper actually printed).",
+   "The silent print proof: the next real print with --kiosk-printing on (retry via the AI or his Meesho print time once entered), paper confirmed by him.",
+   "The open \"did you get 2?\" question must be answered No by him (the AI cannot).",
    "His four Meesho print times entered in the Printing tab (no AI tool for it).",
    "The browser permission prompt for nativeMessaging: not seen by me; the Bridge answered, so it was granted."
   ],
-  "result": "PASS for the starter prompt, click_status, self-reload twice, set cutoff, check-in and the Meesho print flow through the AI; only the paper itself is unconfirmed",
+  "result": "AI route PASS (prompt, status, self-reload x2, cutoff, check-in, print flow); PAPER FAIL on 9 Dec first print (print box, silent printing was off); silent-print retry pending",
   "self_reload": {
    "how": "A stamped test build 1.8.9.1 (same permissions, only the version changed) was copied into his loaded folder on the HP at 13:58; the stamp file last.",
    "first": "Dispatch's Bridge link closed at 14:01:21 (about 3 minutes later, the computer idle). After he turned the switch on, click_status said version 1.8.9.1 and his screenshot showed header \"Version 1.8.9.1\", \"On - Kartaan Bridge found\", \"Up to date.\". PASS",
