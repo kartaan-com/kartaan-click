@@ -8,11 +8,11 @@ const { JSDOM } = require(process.env.KC_JSDOM ? path.join(process.env.KC_JSDOM,
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const wait = () => new Promise(r => setTimeout(r, 20));
 
-async function page(saved, level = 'granted', session = {}, grant = true) {
+async function page(saved, level = 'granted', session = {}, grant = true, clipFails = false) {
   const dom = new JSDOM(read('panel.html').replace(/<script[^>]*><\/script>/g, ''), { runScripts: 'outside-only' });
   const heard = [], sent = [], asked = [], msgs = [], copied = [];
   const changed = o => heard.forEach(f => f(Object.fromEntries(Object.keys(o).map(k => [k, {}])), 'local'));
-  Object.defineProperty(dom.window.navigator, 'clipboard', { value: { writeText: async t => { copied.push(t); } } });
+  Object.defineProperty(dom.window.navigator, 'clipboard', { value: { writeText: async t => { if (clipFails) throw new Error('no'); copied.push(t); } } });
   dom.window.chrome = {
     runtime: { getManifest: () => ({ version: '9' }), sendMessage(m, done) { sent.push(m.type); msgs.push(m); if (done) done({ ok: true }); } },
     permissions: { request: async p => { asked.push(p); return grant; } },
@@ -62,6 +62,8 @@ async function aiCardTab() {
   await press(on, 'Copy'); assert.strictEqual(JSON.stringify(on.copied), '["Use the Kartaan tools to show Dispatch status"]'); assert.ok([...on.d.querySelectorAll('button')].some(b => b.textContent === 'Copied'));
   const none = await page({}, 'granted', { kcAiDrive: { on: true, version: '0.1.2', apps: [] } });
   assert.match(words(none), /but no AI app.*Download Claude: claude\.com\/download/); assert.doesNotMatch(words(none), /Paste this into/);
+  const stuck = await page({}, 'granted', { kcAiDrive: { on: true, version: '0.1.2', apps: ['claude'] } }, true, true);
+  await press(stuck, 'Copy'); assert.ok([...stuck.d.querySelectorAll('button')].some(b => b.textContent === 'Could not copy'), 'a copy that fails says so'); assert.deepStrictEqual(stuck.copied, []);
   await press(on, 'Stop');
   assert.deepStrictEqual(on.asked, []); assert.strictEqual(JSON.stringify(on.msgs.filter(m => m.type === 'KC_AI_SET').map(m => m.on)), JSON.stringify([{ type: 'KC_AI_SET', on: false }].map(m => m.on)));
   on.session({ on: false, problem: 'closed' }); await wait(); assert.match(words(on), /The Kartaan Bridge closed/); assert.ok([...on.d.querySelectorAll('button')].some(b => b.textContent === 'Let my AI run Dispatch'), 'the card redraws when the switch changes');
