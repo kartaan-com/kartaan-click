@@ -584,6 +584,15 @@ function boot(options = {}) {
       env.message({ type: 'KC_AI_SET', on: false }, { url: env.chrome.runtime.getURL('panel.html') }, () => {}); await settle();
       assert.strictEqual(env.session.kcAiCheckinAsk, undefined); await env.alarm({ name: 'kcAiCheckin' }); await settle(); assert.strictEqual(rounds.length, 2);
       assert.deepStrictEqual(ended, ['meesho'], "Stop ends the AI's waiting print only"); assert.strictEqual(env.session.kcAiPrints, undefined);
+      // ...and not a print that is open as a question, or a waiting one that is no longer the AI's (a timed print took its place)
+      for (const other of [{ state: 'asked', mark: 0 }, { state: 'waiting', mark: 1 }]) {
+        ended.length = 0; runs = {}; inUse = true;
+        env.message({ type: 'KC_AI_SET', on: true }, { url: env.chrome.runtime.getURL('panel.html') }, () => {}); await settle();
+        env.port.fireMessage({ bridge: 'kartaan', version: '0.1.1' }); await settle();
+        await call(40, 'click_print_now', { platform: 'meesho' }); runs = { meesho: { state: other.state, at: lastAt + other.mark } };
+        env.message({ type: 'KC_AI_SET', on: false }, { url: env.chrome.runtime.getURL('panel.html') }, () => {}); await settle();
+        assert.deepStrictEqual(ended, [], 'Stop leaves a ' + other.state + ' print alone');
+      }
     }
 
     // The pieces that must agree across files
