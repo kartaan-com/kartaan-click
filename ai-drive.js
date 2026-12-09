@@ -1,27 +1,43 @@
 'use strict';
-// AI drive: read-only tools for an AI app through the local helper.
+// AI drive: an AI app's tools for Dispatch, through the Kartaan Bridge on the same computer (his D1703, D1709).
 // Loaded by the service worker and by the Node check.
 
 const AI_OFF = 'Dispatch\'s "Let my AI run Dispatch" switch is off. Ask the seller to turn it on in the Dispatch panel, Tools tab.', AI_IDLE_MS = 60 * 60 * 1000;
+const SHOPS = ['meesho', 'flipkart', 'amazon'], TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const iso = v => v == null ? null : new Date(v).toISOString();
 
-function status(saved, version, state, now) {
+function status(saved, version, state, now, waiting) {
   const platforms = {};
-  for (const p of ['meesho', 'flipkart', 'amazon']) {
+  for (const p of SHOPS) {
     const c = saved.kcCutoff && saved.kcCutoff[p], t = saved.kcPrintTimes && saved.kcPrintTimes[p];
     platforms[p] = { cutoff: c || null, print_times: (t && t.times) || [], next_print: iso(saved.kcPrintNext && saved.kcPrintNext[p]) };
   }
   const ci = saved.kcCheckin || {};
-  return { version, minutes_left: Math.max(0, Math.ceil((AI_IDLE_MS - (now - (state.lastCall || 0))) / 60000)), platforms, checkins: { on: ci.enabled === true, next_round: ci.enabled === true ? iso(saved.kcCheckinNext) : null } };
+  return { version, waiting_for_the_seller_to_leave_the_computer: waiting, minutes_left: Math.max(0, Math.ceil((AI_IDLE_MS - (now - (state.lastCall || 0))) / 60000)), platforms, checkins: { on: ci.enabled === true, next_round: ci.enabled === true ? iso(saved.kcCheckinNext) : null } };
 }
 
 const lastRuns = saved => (Array.isArray(saved.kcPrintLog) ? saved.kcPrintLog : []).slice(0, 20).map(e => ({ at: iso(e && e.ts), platform: e && e.p, what: e && e.text }));
-const checkinLog = saved => (Array.isArray(saved.kcCheckinLog) ? saved.kcCheckinLog : []).slice(0, 30).map(e => {
+const checkinRows = saved => (Array.isArray(saved.kcCheckinLog) ? saved.kcCheckinLog : []).slice(0, 30).map(e => {
   const r = { at: iso(e && e.ts), site: e && e.site, clicked: (e && e.done) || [] };
   const names = { stoppedAt: 'stopped_at', signedOut: 'signed_out', timedOut: 'timed_out', failed: 'failed', skipped: 'skipped', onItAlready: 'seller_was_on_it', idleNote: 'note', roundError: 'error' };
   for (const k in names) if (e && e[k]) r[names[k]] = e[k];
   return r;
 });
+
+// An ask the extension cannot take is said in plain words; aiCall turns the throw into the answer.
+async function setCutoff(deps, a) {
+  if (!a || !SHOPS.includes(a.platform)) throw new Error('platform must be meesho, flipkart or amazon.');
+  if (typeof a.time !== 'string' || !TIME.test(a.time)) throw new Error('time must be HH:MM, 24-hour.');
+  if (!Number.isInteger(a.remind_min) || a.remind_min < 0 || a.remind_min > 1439) throw new Error('remind_min must be a whole number from 0 to 1439.');
+  const all = { ...((await deps.saved()).kcCutoff || {}), [a.platform]: { time: a.time, remindMin: a.remind_min } };
+  await deps.putCutoff(all);
+  return { platform: a.platform, time: a.time, remind_min: a.remind_min };
+}
+async function ask(fn, ok) {
+  const r = await fn();
+  if (!r.ok) throw new Error(r.reason);
+  return ok(r);
+}
 
 async function aiCall(deps, tool, args) {
   try {
@@ -33,9 +49,14 @@ async function aiCall(deps, tool, args) {
       return { ok: false, error: AI_OFF + ' (60 minutes with no request)' };
     }
     let result;
-    if (tool === 'click_status') result = status(await deps.saved(), deps.version, state, now);
+    if (tool === 'click_status') result = status(await deps.saved(), deps.version, state, now, await deps.waiting());
     else if (tool === 'click_last_runs') result = { runs: lastRuns(await deps.saved()) };
-    else if (tool === 'click_checkin_log') result = { rounds: checkinLog(await deps.saved()) };
+    else if (tool === 'click_checkin_log') result = { rounds: checkinRows(await deps.saved()) };
+    else if (tool === 'click_set_cutoff') result = await setCutoff(deps, args);
+    else if (tool === 'click_print_now') {
+      if (!args || !SHOPS.includes(args.platform)) throw new Error('platform must be meesho, flipkart or amazon.');
+      result = await ask(() => deps.printNow(args.platform), r => ({ started: true, waiting_for_the_seller_to_leave_the_computer: r.waiting, next: 'Read what happened with click_last_runs. The seller still answers whether the labels came out.' }));
+    } else if (tool === 'click_checkin_now') result = await ask(() => deps.checkinNow(), r => ({ queued: true, waiting_for_the_seller_to_leave_the_computer: r.waiting, next: 'It starts within a minute once the computer has been left alone for 3 minutes. Read what happened with click_checkin_log.' }));
     else return { ok: false, error: 'Dispatch has no tool called that.' };
     await deps.setState({ ...state, lastCall: now });
     return { ok: true, result };
@@ -48,10 +69,52 @@ if (typeof module !== 'undefined') module.exports = { aiCall };
 else {
   let port = null, helloTimer = null, queue = Promise.resolve();
   const saved = () => chrome.storage.local.get(['kcCutoff','kcPrintTimes','kcPrintNext','kcPrintLog','kcCheckin','kcCheckinNext','kcCheckinLog']);
+  const CI_ALARM = 'kcAiCheckin', CI_ASK = 'kcAiCheckinAsk', CI_MAX_MS = 30 * 60 * 1000;
+  // Everything the AI asked for that is still waiting for the seller to leave the computer alone.
+  async function waiting() {
+    const out = [];
+    if ((await chrome.storage.session.get(CI_ASK))[CI_ASK]) out.push('check-in round');
+    for (const p of PRINT_PLATFORMS) { const r = await runGet(p); if (r && r.state === 'waiting') out.push(printName(p) + ' print'); }
+    return out;
+  }
+  // One print, started like the panel's Print now but through printWait: it waits for 3 idle minutes first (printNow does not). Answers at once.
+  async function aiPrintNow(p) {
+    const name = printName(p);
+    if (await runGet(p)) return { ok: false, reason: 'A print for ' + name + ' is already open. The seller has to answer it first.' };
+    if (!printCutoffClean(((await chrome.storage.local.get('kcCutoff')).kcCutoff || {})[p])) return { ok: false, reason: 'There is no cutoff set for ' + name + '. Set one with click_set_cutoff first.' };
+    const now = Date.now(), inUse = await computerInUse();
+    printSerial(() => printWait(p, now, now)).catch(printLog('ai', 'Something went wrong with the print your AI started: '));
+    return { ok: true, waiting: inUse };
+  }
+  // One round, started by a one-minute alarm of its own. The round itself is the panel's "do one round now" (it accepts as the Accepting settings say).
+  async function aiCheckinNow() {
+    const s = await checkinSettings();
+    if (!s.enabled) return { ok: false, reason: 'Check-ins are off. The seller turns them on in the Dispatch panel, Check-ins tab.' };
+    const held = (await chrome.storage.local.get(CHECKIN_LOCK))[CHECKIN_LOCK];
+    if (_roundInFlight || (held && Date.now() - held < LOCK_MAX_MS)) return { ok: false, reason: 'A check-in round is running now.' };
+    if ((await chrome.storage.session.get(CI_ASK))[CI_ASK]) return { ok: false, reason: 'A check-in round from your AI is already waiting.' };
+    await chrome.storage.session.set({ [CI_ASK]: Date.now() });
+    chrome.alarms.create(CI_ALARM, { delayInMinutes: 1 });
+    return { ok: true, waiting: await computerInUse() };
+  }
+  async function ciDrop(note) {
+    chrome.alarms.clear(CI_ALARM); await chrome.storage.session.remove(CI_ASK);
+    if (note) await checkinLog({ site: '\u2014', done: [], idleNote: note });
+  }
+  async function ciTick() {
+    const at = (await chrome.storage.session.get(CI_ASK))[CI_ASK]; if (!at) return;
+    const st = await getState();
+    if (!st || !st.on) return ciDrop('');
+    if (Date.now() - at > CI_MAX_MS) return ciDrop('skipped \u2014 your AI asked for a round, but the computer was in use for 30 minutes');
+    if (await computerInUse()) { chrome.alarms.create(CI_ALARM, { delayInMinutes: 1 }); return; }
+    await ciDrop('');
+    if (!(await checkinSettings()).enabled) { await checkinLog({ site: '\u2014', done: [], idleNote: 'skipped \u2014 check-ins were switched off while your AI\'s round waited' }); return; }
+    runCheckinRound(true, 'started by your AI');
+  }
   const getState = async () => (await chrome.storage.session.get('kcAiDrive')).kcAiDrive || null;
   const setState = s => chrome.storage.session.set({ kcAiDrive: s });
   async function aiOff(problem) {
-    const p = port; port = null;
+    const p = port; port = null; await ciDrop('');
     if (helloTimer) { clearTimeout(helloTimer); helloTimer = null; }
     chrome.alarms.clear('kcAiTick'); if (p) p.disconnect();
     await setState({ on: false, problem });
@@ -63,7 +126,7 @@ else {
   async function aiOpen() {
     if (port) return; if (typeof chrome.runtime.connectNative !== 'function') { await aiOff('restart'); return; }
     let p; try { p = chrome.runtime.connectNative('com.kartaan.bridge'); } catch (err) { console.log(err); await aiOff('closed'); return; }
-    port = p; const deps = { now: () => Date.now(), version: chrome.runtime.getManifest().version, getState, setState, off: aiOff, saved };
+    port = p; const deps = { now: () => Date.now(), version: chrome.runtime.getManifest().version, getState, setState, off: aiOff, saved, waiting, printNow: aiPrintNow, checkinNow: aiCheckinNow, putCutoff: o => chrome.storage.local.set({ kcCutoff: o }) };
     p.onMessage.addListener(async m => {
       if (m.bridge === 'kartaan') {
         if (port !== p) return; if (m.refused) { await aiOff('profile'); return; }
@@ -84,6 +147,7 @@ else {
     p.postMessage({ tool: '__hello' }); helloTimer = setTimeout(() => { if (port === p) aiOff('old'); }, 10000);
   }
   chrome.alarms.onAlarm.addListener(async a => {
+    if (a.name === CI_ALARM) { ciTick().catch(err => console.log(err)); return; }
     if (a.name !== 'kcAiTick') return;
     const st = await getState(); if (!st || !st.on) return;
     if (Date.now() - (st.lastCall || 0) > AI_IDLE_MS) { await aiOff(''); return; }

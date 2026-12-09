@@ -79,6 +79,7 @@ else {
     const lock = (await store.get(CHECKIN_LOCK))[CHECKIN_LOCK];
     if (_roundInFlight || (lock && Date.now() - lock < LOCK_MAX_MS)) return 'check-in round';
     if ((await flipkartRunInProgress()) || (await meeshoRunInProgress())) return 'accept run';
+    if ((await chrome.storage.session.get('kcAiCheckinAsk')).kcAiCheckinAsk) return 'ask from your AI';
     if (bridgeRunning || (await chrome.storage.session.get(BRIDGE_TAB))[BRIDGE_TAB] != null) return 'label cropper run';
     // Any print run record (printing, asked, waiting, offer): the labels or the question are still on his screen.
     for (const p of PRINT_PLATFORMS) if ((await store.get(PRINT_RUN + p))[PRINT_RUN + p]) return 'print run';

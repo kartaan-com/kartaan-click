@@ -42,10 +42,12 @@ function boot(options = {}) {
     storage: {
       session: {
         get: async keys => pick(session, keys),
-        set: async obj => { Object.assign(session, obj); }
+        set: async obj => { Object.assign(session, obj); },
+        remove: async k => { delete session[k]; }
       },
       local: {
-        get: async keys => pick(localData, keys)
+        get: async keys => pick(localData, keys),
+        set: async obj => { Object.assign(localData, obj); }
       }
     },
     alarms: {
@@ -97,7 +99,9 @@ function boot(options = {}) {
   };
   const fakeConsole = { log: (...args) => { logs.push(args); } };
 
-  new Function('chrome', 'setTimeout', 'clearTimeout', 'console', source)(chrome, setTimeoutFake, clearTimeoutFake, fakeConsole);
+  // The service worker's other files share one scope with this one; a check stands in for what the test needs of them.
+  const globals = options.globals || {};
+  new Function('chrome', 'setTimeout', 'clearTimeout', 'console', ...Object.keys(globals), source)(chrome, setTimeoutFake, clearTimeoutFake, fakeConsole, ...Object.values(globals));
 
   return {
     chrome, session, localData, ports, fire, logs, alarmCreates, alarmClears,
@@ -113,6 +117,7 @@ function boot(options = {}) {
       let savedCalls = 0, sets = 0, offs = [];
       const deps = {
         now: () => 1000,
+        waiting: async () => [],
         version: '1.0.0',
         getState: async () => ({ on: false }),
         setState: async () => { sets++; },
@@ -129,6 +134,7 @@ function boot(options = {}) {
       let savedCalls = 0;
       const deps = {
         now: () => 1000,
+        waiting: async () => [],
         version: '1.0.0',
         getState: async () => null,
         setState: async () => {},
@@ -144,6 +150,7 @@ function boot(options = {}) {
       const offs = [];
       const deps = {
         now: () => 1000 + 60 * 60 * 1000 + 1,
+        waiting: async () => [],
         version: '1.0.0',
         getState: async () => ({ on: true, lastCall: 1000 }),
         setState: async () => { sets++; },
@@ -198,6 +205,7 @@ function boot(options = {}) {
       const sets = [];
       const deps = {
         now: () => 601000,
+        waiting: async () => [],
         version: '9.9.9',
         getState: async () => ({ on: true, lastCall: 1000 }),
         setState: async s => sets.push(s),
@@ -207,6 +215,7 @@ function boot(options = {}) {
       const expected = {
         version: '9.9.9',
         minutes_left: 50,
+        waiting_for_the_seller_to_leave_the_computer: [],
         platforms: {
           meesho: { cutoff: { time: '10:00', remindMin: 5 }, print_times: ['10:00', '10:30'], next_print: iso(1000) },
           flipkart: { cutoff: { time: '11:00', remindMin: 10 }, print_times: [], next_print: iso(2000) },
@@ -222,6 +231,7 @@ function boot(options = {}) {
       const sets = [];
       const deps = {
         now: () => 601000,
+        waiting: async () => [],
         version: '9.9.9',
         getState: async () => ({ on: true, lastCall: 1000 }),
         setState: async s => sets.push(s),
@@ -241,6 +251,7 @@ function boot(options = {}) {
       const sets = [];
       const deps = {
         now: () => 601000,
+        waiting: async () => [],
         version: '9.9.9',
         getState: async () => ({ on: true, lastCall: 1000 }),
         setState: async s => sets.push(s),
@@ -261,6 +272,7 @@ function boot(options = {}) {
     {
       const deps = {
         now: () => 1000,
+        waiting: async () => [],
         version: '1.2.3',
         getState: async () => ({ on: true, lastCall: 1000 }),
         setState: async () => {},
@@ -270,6 +282,7 @@ function boot(options = {}) {
       const expected = {
         version: '1.2.3',
         minutes_left: 60,
+        waiting_for_the_seller_to_leave_the_computer: [],
         platforms: {
           meesho: { cutoff: null, print_times: [], next_print: null },
           flipkart: { cutoff: null, print_times: [], next_print: null },
@@ -286,6 +299,7 @@ function boot(options = {}) {
       let sets = 0, savedCalls = 0;
       const deps = {
         now: () => 1000,
+        waiting: async () => [],
         version: '1',
         getState: async () => ({ on: true, lastCall: 0 }),
         setState: async () => { sets++; },
@@ -301,6 +315,7 @@ function boot(options = {}) {
       const sets = [];
       const deps = {
         now: () => 1234,
+        waiting: async () => [],
         version: '1',
         getState: async () => ({ on: true, lastCall: 0, extra: 'x' }),
         setState: async s => sets.push(s),
@@ -314,6 +329,7 @@ function boot(options = {}) {
     {
       const deps = {
         now: () => 1,
+        waiting: async () => [],
         version: '1',
         getState: async () => { throw new Error('boom'); },
         setState: async () => {},
@@ -449,6 +465,106 @@ function boot(options = {}) {
       await settle();
       assert.deepStrictEqual(p.posted, [{ tool: '__hello' }]);
       assert.ok(env.alarmClears.includes('kcAiTick'));
+    }
+
+    // ── the acting tools (1.8.9) ──
+    const act = (extra = {}, state = { on: true, lastCall: 0 }) => {
+      const calls = [], sets = [];
+      const deps = {
+        now: () => 1000, waiting: async () => [], version: '1', getState: async () => state, setState: async s => sets.push(s), off: async () => {},
+        saved: async () => ({ kcCutoff: { meesho: { time: '17:00', remindMin: 30 } } }),
+        putCutoff: async o => calls.push(['cutoff', o]),
+        printNow: async p => { calls.push(['print', p]); return { ok: true, waiting: false }; },
+        checkinNow: async () => { calls.push(['checkin']); return { ok: true, waiting: true }; },
+        ...extra
+      };
+      return { deps, calls, sets };
+    };
+    {
+      const a = act();
+      assert.deepStrictEqual(await aiCall(a.deps, 'click_set_cutoff', { platform: 'flipkart', time: '16:30', remind_min: 20 }), { ok: true, result: { platform: 'flipkart', time: '16:30', remind_min: 20 } });
+      assert.deepStrictEqual(a.calls, [['cutoff', { meesho: { time: '17:00', remindMin: 30 }, flipkart: { time: '16:30', remindMin: 20 } }]], 'the other platform keeps its cutoff');
+      for (const bad of [{ platform: 'x', time: '16:30', remind_min: 1 }, { platform: 'meesho', time: '24:00', remind_min: 1 }, { platform: 'meesho', time: '9:00', remind_min: 1 }, { platform: 'meesho', time: '09:00', remind_min: 1440 }, { platform: 'meesho', time: '09:00', remind_min: -1 }, { platform: 'meesho', time: '09:00', remind_min: 1.5 }, { platform: 'meesho', time: '09:00' }, null]) {
+        const b = act(); const r = await aiCall(b.deps, 'click_set_cutoff', bad);
+        assert.strictEqual(r.ok, false, JSON.stringify(bad)); assert.deepStrictEqual(b.calls, []);
+      }
+    }
+    {
+      const a = act();
+      const r = await aiCall(a.deps, 'click_print_now', { platform: 'meesho' });
+      assert.strictEqual(r.ok, true); assert.strictEqual(r.result.started, true); assert.strictEqual(r.result.waiting_for_the_seller_to_leave_the_computer, false); assert.deepStrictEqual(a.calls, [['print', 'meesho']]);
+      const bad = act(); assert.strictEqual((await aiCall(bad.deps, 'click_print_now', { platform: 'ebay' })).ok, false); assert.deepStrictEqual(bad.calls, []);
+      const no = act({ printNow: async () => ({ ok: false, reason: 'A print for Meesho is already open. The seller has to answer it first.' }) });
+      assert.deepStrictEqual(await aiCall(no.deps, 'click_print_now', { platform: 'meesho' }), { ok: false, error: 'A print for Meesho is already open. The seller has to answer it first.' });
+      assert.deepStrictEqual(no.sets, [], 'a refused ask does not count as a request');
+      const c = act(); const cr = await aiCall(c.deps, 'click_checkin_now', {});
+      assert.strictEqual(cr.result.queued, true); assert.strictEqual(cr.result.waiting_for_the_seller_to_leave_the_computer, true); assert.deepStrictEqual(c.calls, [['checkin']]);
+      const cn = act({ checkinNow: async () => ({ ok: false, reason: 'Check-ins are off.' }) });
+      assert.deepStrictEqual(await aiCall(cn.deps, 'click_checkin_now', {}), { ok: false, error: 'Check-ins are off.' });
+      for (const t of ['click_set_cutoff', 'click_print_now', 'click_checkin_now']) { const off = act({}, { on: false }); assert.deepStrictEqual(await aiCall(off.deps, t, { platform: 'meesho', time: '10:00', remind_min: 1 }), { ok: false, error: AI_OFF }); assert.deepStrictEqual(off.calls, [], t + ' does nothing while the switch is off'); }
+      const w = act({ waiting: async () => ['check-in round'] });
+      assert.deepStrictEqual((await aiCall(w.deps, 'click_status', {})).result.waiting_for_the_seller_to_leave_the_computer, ['check-in round']);
+    }
+
+    // the worker side: the AI's print and check-in, with the other files' parts stood in
+    {
+      const local = { kcCutoff: { meesho: { time: '17:00', remindMin: 30 } } }, started = [], said = [], logged = [], rounds = [];
+      let runs = {}, inUse = false, enabled = true, locked = false;
+      const globals = {
+        PRINT_PLATFORMS: ['meesho', 'flipkart', 'amazon'], printName: p => p[0].toUpperCase() + p.slice(1),
+        runGet: async p => runs[p] || null, printCutoffClean: c => !!(c && c.time),
+        computerInUse: async () => inUse, printSerial: fn => Promise.resolve().then(fn), printWait: async (p, at, since) => { started.push([p, at === since]); },
+        printLog: () => () => {}, checkinSettings: async () => ({ enabled }), CHECKIN_LOCK: 'lock', LOCK_MAX_MS: 300000, _roundInFlight: false,
+        checkinLog: async e => logged.push(e), runCheckinRound: (force, note) => rounds.push([force, note])
+      };
+      const env = boot({ localData: local, globals });
+      await settle();
+      env.message({ type: 'KC_AI_SET', on: true }, { url: env.chrome.runtime.getURL('panel.html') }, () => {});
+      await settle();
+      env.port.fireMessage({ bridge: 'kartaan', version: '0.1.1' });
+      await settle();
+      const call = async (id, tool, args) => { env.port.fireMessage({ id, tool, args }); await settle(); return env.port.posted[env.port.posted.length - 1]; };
+      // print: refused with no cutoff, refused while a print is open, otherwise started through printWait (the 3-minute wait), at once
+      assert.deepStrictEqual(await call(1, 'click_print_now', { platform: 'flipkart' }), { id: 1, ok: false, error: 'There is no cutoff set for Flipkart. Set one with click_set_cutoff first.' });
+      runs.meesho = { state: 'asked' };
+      assert.match((await call(2, 'click_print_now', { platform: 'meesho' })).error, /already open/);
+      runs = {}; inUse = true;
+      const pr = await call(3, 'click_print_now', { platform: 'meesho' });
+      assert.strictEqual(pr.ok, true); assert.strictEqual(pr.result.waiting_for_the_seller_to_leave_the_computer, true); assert.deepStrictEqual(started, [['meesho', true]]);
+      // cutoff: saved under the panel's own key and shape
+      assert.strictEqual((await call(4, 'click_set_cutoff', { platform: 'amazon', time: '12:15', remind_min: 0 })).ok, true);
+      assert.deepStrictEqual(local.kcCutoff.amazon, { time: '12:15', remindMin: 0 });
+      // check-in: refused when off or a round runs; else one ask with its own one-minute alarm; none twice
+      enabled = false; assert.match((await call(5, 'click_checkin_now', {})).error, /Check-ins are off/);
+      enabled = true; local.lock = Date.now(); assert.match((await call(6, 'click_checkin_now', {})).error, /round is running/);
+      delete local.lock;
+      const before = env.alarmCreates.length;
+      const ci = await call(7, 'click_checkin_now', {});
+      assert.strictEqual(ci.ok, true); assert.ok(env.session.kcAiCheckinAsk); assert.deepStrictEqual(env.alarmCreates.slice(before).map(a => [a.name, a.info.delayInMinutes]), [['kcAiCheckin', 1]]);
+      assert.match((await call(8, 'click_checkin_now', {})).error, /already waiting/);
+      assert.deepStrictEqual((await call(9, 'click_status', {})).result.waiting_for_the_seller_to_leave_the_computer, ['check-in round']);
+      // the alarm: computer in use -> waits another minute; free -> the round, forced, once
+      await env.alarm({ name: 'kcAiCheckin' }); await settle();
+      assert.deepStrictEqual(rounds, []); assert.strictEqual(env.alarmCreates[env.alarmCreates.length - 1].name, 'kcAiCheckin');
+      inUse = false; await env.alarm({ name: 'kcAiCheckin' }); await settle();
+      assert.deepStrictEqual(rounds, [[true, 'started by your AI']]); assert.strictEqual(env.session.kcAiCheckinAsk, undefined);
+      await env.alarm({ name: 'kcAiCheckin' }); await settle(); assert.strictEqual(rounds.length, 1, 'no ask, no round');
+      // a waiting ask is dropped when the switch is turned off, and its round never starts
+      await call(10, 'click_checkin_now', {}); assert.ok(env.session.kcAiCheckinAsk);
+      env.message({ type: 'KC_AI_SET', on: false }, { url: env.chrome.runtime.getURL('panel.html') }, () => {}); await settle();
+      assert.strictEqual(env.session.kcAiCheckinAsk, undefined); await env.alarm({ name: 'kcAiCheckin' }); await settle(); assert.strictEqual(rounds.length, 1);
+    }
+
+    // The worker's files share one scope: a top-level name declared in two of them stops the second from loading at all.
+    {
+      const bg = fs.readFileSync(path.join(__dirname, '..', 'background.js'), 'utf8');
+      const files = ['background.js', ...[...bg.matchAll(/importScripts\('([^']+)'\)/g)].map(m => m[1])];
+      const seen = new Map();
+      for (const f of files) for (const m of fs.readFileSync(path.join(__dirname, '..', f), 'utf8').matchAll(/^(?:async\s+)?(?:const|let|var|function|class)\s+([A-Za-z_$][\w$]*)/gm)) {
+        assert.ok(!seen.has(m[1]) || seen.get(m[1]) === f, 'worker scripts declare "' + m[1] + '" twice: ' + seen.get(m[1]) + ' and ' + f);
+        seen.set(m[1], f);
+      }
+      assert.ok(files.includes('ai-drive.js') && seen.size > 100, 'the scope check looked at ' + files.length + ' files and ' + seen.size + ' names');
     }
 
     console.log('ai-drive: all checks passed');
