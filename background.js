@@ -1673,6 +1673,13 @@ try {
   console.log('[Kartaan Dispatch] toolbar did not load: ' + e);   // must never stop the rest of this file
 }
 
+// The AI's read-only tools through the Kartaan Bridge; off until the seller turns the switch on (its own file).
+try {
+  importScripts('ai-drive.js');
+} catch (e) {
+  console.log('[Kartaan Dispatch] AI drive did not load: ' + e);   // must never stop the rest of this file
+}
+
 // Loads a new build of itself at a safe moment (its own file; reads what the files above keep, after they loaded).
 try {
   importScripts('self-reload.js');

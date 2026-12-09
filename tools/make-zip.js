@@ -35,6 +35,7 @@ const include = [
   'print.js',
   'self-reload.js',
   'toolbar.js',
+  'ai-drive.js',
   'content',
   'fonts',
   'icons/icon16.png',
