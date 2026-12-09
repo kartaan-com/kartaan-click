@@ -16,8 +16,6 @@ const out     = path.join(root, `kartaan-dispatch-${version}.zip`);
 // scripts, submission notes and the store artwork are not part of what ships.
 const include = [
   'manifest.json',
-  'options.html',
-  'options.js',
   'panel.html',
   'panel.css',
   'panel.js',
@@ -25,6 +23,7 @@ const include = [
   'panel-print.js',
   'panel-print-ui.js',
   'panel-accept.js',
+  'panel-checkins.js',
   'panel-start.js',
   'from-the-erp',
   'background.js',

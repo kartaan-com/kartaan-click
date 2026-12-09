@@ -13,7 +13,6 @@ const el = (tag, cls, text, kids) => {
 const state = (text, mode) => el('span', 'p-state' + (mode ? ' p-state--' + mode : ''), text);
 const button = (text, cls, fn) => { const b = el('button', 'k-button ' + cls, text); b.type = 'button'; b.addEventListener('click', fn); return b; };
 const tile = (name, note, kids) => el('div', 'p-platform', null, [el('div', 'p-platform-name', name), ...(note ? [el('p', 'p-note', note)] : []), ...kids]);
-const openSettings = () => chrome.runtime.openOptionsPage();
 const store = keys => chrome.storage.local.get(keys);
 const STOP_HINT = 'It only works while a recording is actually running.';
 
@@ -47,19 +46,21 @@ function updateTile() {
   return tile('Updates', '', [box]);
 }
 
-// A state line that fills in once its saved records are read.
-function savedState(keys, toView) {
-  const s = state('…');
-  store(keys).then(res => { const v = toView(res); s.textContent = v.text; s.className = 'p-state p-state--' + (v.on ? 'yes' : 'no'); });
-  return s;
+// Every log on the panel is a table. Built from nodes: a cell can carry words off a seller's own page.
+// A row is { bad, cells }, the date first: it is written once per day, not on every row.
+const dayOf = ms => new Date(ms).toLocaleDateString([], { day: '2-digit', month: 'short' });
+const timeOf = ms => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+function logTable(heads, rows, empty, cls) {
+  if (!rows.length) return el('div', 'p-note', empty);
+  let last = null;
+  const body = rows.map(r => {
+    const cells = r.cells.map((text, i) => el('td', '', i === 0 && text === last ? '' : text));
+    last = r.cells[0];
+    return el('tr', r.bad ? 'bad' : '', null, cells);
+  });
+  return el('div', 'p-tablebox', null, [el('table', 'p-table' + (cls ? ' ' + cls : ''), null,
+    [el('thead', '', null, [el('tr', '', null, heads.map(h => el('th', '', h)))]), el('tbody', '', null, body)])]);
 }
-
-// The check-in settings are still on the Settings page until D5.
-const settings = () => button('Settings', 'k-button--quiet k-button--small', openSettings);
-const clock = ms => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-const checkinCard = () => el('div', 'p-card', null, [
-  tile('Portal check-ins', "Opens Flipkart, Meesho and Amazon behind whatever you're doing, clicks through the order tabs the way you would, and leaves the tab open — so the portals see you checking in. Off until you switch it on.",
-    [savedState(['kcCheckin', 'kcCheckinNext'], res => checkinView(res, clock)), settings()])]);
 
 function toolsCard() {
   return el('div', 'p-card', null, [el('h2', 'p-title', 'Tools'), el('div', 'p-grid', null, [

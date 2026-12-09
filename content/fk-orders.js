@@ -892,7 +892,7 @@ async function autoPreview(mode) {
   if (!RULES) return;
   const s = await RULES.settings();
   if (!s.enabled || !s.sites.flipkart) {
-    await log('accepting on its own is switched OFF for Flipkart in settings.');
+    await log('accepting on its own is switched OFF for Flipkart on the Accepting tab.');
   }
   const secs = sectionsAllTrusted(mode, s);
   if (!secs.ok) { await log('a round would accept NOTHING here — ' + whyNoGroups(secs)); return; }
@@ -1041,7 +1041,7 @@ function whyNoGroups(secs) {
   }
   return '"' + b.pill + '" is on this tab and ' + b.why + '. Flipkart shows the date only on '
        + 'the heading, so there is no safe way to work one group and not another. Either widen '
-       + '"due within" in settings, or clear that group by hand.';
+       + '"due within" on the Accepting tab, or clear that group by hand.';
 }
 
 function sectionsAllTrusted(mode, rules) {
@@ -1851,7 +1851,7 @@ async function runLoop(mode) {
         autoRules = await RULES.settings();
         if (!autoRules.enabled || !autoRules.sites[AUTO_PORTAL]) {
           s.running = false; await setState(s);
-          await log('STOPPED — accepting has been switched off in settings.');
+          await log('STOPPED — accepting has been switched off on the Accepting tab.');
           break;
         }
       }

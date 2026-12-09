@@ -111,7 +111,7 @@ out that can be found, it presses Escape, which closes most of them and on a pag
 with nothing open does nothing at all. It will not press Escape while you are
 typing in a box.
 
-Whatever it closed is listed with the round on the settings page, so it is never
+Whatever it closed is listed with the round on the panel's Check-ins tab, so it is never
 doing this out of sight.
 
 ### What it will not do
@@ -331,9 +331,8 @@ asks for one.
 
 ### Setting it up
 
-Right-click the extension's icon and choose **Options** (or open
-`chrome://extensions`, find Kartaan Dispatch, and click **Extension options**). You
-get one page with everything on it:
+Press the Dispatch icon and open the **Check-ins** tab of the panel. Everything is
+there:
 
 | Setting | What it means | Starts as |
 |---|---|---|
@@ -343,7 +342,7 @@ get one page with everything on it:
 | Which portals | Tick the ones you sell on | All three |
 | Your orders page on each portal | An override, rarely needed. See below | Empty — worked out for you |
 
-Press **Save**. The page then tells you when the next round is due.
+Press **Save**. The tab then tells you when the next round is due.
 
 #### The orders page address — you should not need to touch this
 
@@ -360,7 +359,7 @@ for everybody.
 on your own Meesho panel, so it is read from there the first time you are and
 remembered. Nothing is asked for and nothing is sent anywhere — it stays in this
 browser and is used for nothing but building the address a round opens. The
-settings page tells you whether it has been picked up yet.
+Check-ins tab tells you whether it has been picked up yet.
 
 Until it has, a Meesho round lands on the Meesho home page instead, and opening
 that is usually what teaches it — so the round after that goes to the right place.
@@ -371,15 +370,15 @@ dropped rather than saved, so a mistyped or wrongly pasted link can never send a
 round off to another website.
 
 **Do one round now** runs a round immediately so you can watch it work rather than
-waiting to find out. Underneath, **What the rounds did** lists what each round
+waiting to find out. Beside it, **What the rounds did** lists what each round
 actually clicked.
 
 ### The record — 15 days of runs
 
-Both lists — **What the rounds did** (settings page) and **What it accepted for
-you** (panel, Accepting tab) — keep **15 days**. The rounds table starts
-with Date (written once per day, so a day reads as one block), Time and Portal.
-The accepted list is one line each: date and time, portal, SKU, due, result.
+Both lists — **What the rounds did** (Check-ins tab) and **What it accepted for
+you** (Accepting tab) — keep **15 days**, and both are tables that start with Date
+(written once per day, so a day reads as one block), Time and Portal. The accepted
+table goes on with SKU, Due and Result.
 
 **What the rounds did**
 
@@ -448,7 +447,7 @@ Say it out loud and it is clear enough what it is, which is the point of saying 
 
 A platform looking closely could take the view that an automatic round is not the
 same as a seller checking in. It is your shop and your call; this is written down
-so you make it knowing where it stands. The same warning is on the settings page.
+so you make it knowing where it stands. The same warning is on the Check-ins tab.
 
 ### It uses a tab you already have open
 
@@ -481,7 +480,7 @@ all, and the round sits waiting on a page that never loaded.
 
 ### If a round stops early
 
-The list at the bottom of the settings page will say something like:
+The list on the Check-ins tab will say something like:
 
 ```
 stopped: could not find "Ready to Ship" on the page
@@ -536,8 +535,8 @@ the rest for you to look at.
 3. **Tick your SKUs**, on each portal's own orders page. This one is not on the
    panel, because the list of SKUs is on the orders page.
 
-If any one of those three is missing, nothing is accepted. The list at the bottom
-of the settings page (**What the rounds did**) says which one it was.
+If any one of those three is missing, nothing is accepted. The list on the
+Check-ins tab (**What the rounds did**) says which one it was.
 
 ### Ticking your SKUs, and setting a daily limit
 

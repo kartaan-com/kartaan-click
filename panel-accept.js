@@ -32,7 +32,7 @@ function acceptTabNodes() {
   const warning = withId(el('details', 'p-banner p-banner--setup', null, [
     el('summary', '', null, [el('strong', '', 'Read this one twice.')]),
     el('p', '', 'Accepting orders is the part that acts: it presses Accept. Accepting an order is a promise to dispatch it by a date, and that promise is yours, not this extension’s. A penalty for missing it lands on your account.'),
-    el('p', '', 'So it does nothing unless you have said yes three separate times: switch it on here, tick the portal, and tick at least one SKU on that portal’s own orders page. Miss any one of them and it accepts nothing at all and says so in the list of rounds on the Settings page.'),
+    el('p', '', 'So it does nothing unless you have said yes three separate times: switch it on here, tick the portal, and tick at least one SKU on that portal’s own orders page. Miss any one of them and it accepts nothing at all and says so in the list of rounds on the Check-ins tab.'),
     el('p', '', 'If it cannot read when an order is due, it leaves that order alone. Always. A date it does not understand is never treated as "probably fine".'),
   ]), 'autoRead');
 
@@ -57,7 +57,7 @@ function acceptTabNodes() {
   const logCard = el('div', 'p-card', null, [
     el('h2', 'p-title', 'What it accepted for you (15 days)'),
     el('p', 'p-note', 'Every order accepted on a round, newest first: what you have been committed to while you were away.'),
-    withId(el('div', 'p-log'), 'acceptLog'),
+    withId(el('div'), 'acceptLog'),
     withId(el('div', 'p-note'), 'acceptCount'),
     el('div', 'p-actions', null, [button('Clear this list', 'k-button--quiet k-button--small', clearAccepts)]),
   ]);
@@ -160,11 +160,11 @@ function ordersIn(e) {
 
 async function showAcceptLog() {
   const all = withinRecord((await store(ACCEPT_LOG))[ACCEPT_LOG] || []);
-  const lines = all.map(e => {
+  const rows = all.map(e => {
     const p = describeAccept(e);
-    return el('div', p.bad ? 'p-state--no' : '', [when(e.ts), e.portal || '—', p.sku, 'due ' + p.due, p.result].join('  '));
+    return { bad: p.bad, cells: [dayOf(e.ts), timeOf(e.ts), e.portal ? nameOf(e.portal) : '—', p.sku, p.due, p.result] };
   });
-  $('acceptLog').replaceChildren(...(lines.length ? lines : [el('div', '', 'Nothing yet.')]));
+  $('acceptLog').replaceChildren(logTable(['Date', 'Time', 'Portal', 'SKU', 'Due', 'Result'], rows, 'Nothing yet.', 'p-table--accept'));
   // Orders, not lines: the "finished:" summary is a note about the run rather than
   // another order, and each remaining line stands for however many orders that one
   // press took.

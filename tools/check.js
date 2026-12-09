@@ -240,7 +240,7 @@ for (const f of shipped) {
 // repository went public. Anywhere a contact is needed, point at kartaan.com and
 // let people take it from there.
 const PUBLIC_FILES = ['LICENSE', 'README.md', 'MANUAL.md', 'CHANGELOG.md', 'PRIVACY.md',
-                      'STORE-LISTING.md', 'panel.html', 'options.html', ...shipped,
+                      'STORE-LISTING.md', 'panel.html', ...shipped,
                       '.githooks/pre-commit', '.github/workflows/check.yml'];
 for (const f of PUBLIC_FILES) {
   if (!exists(f)) continue;
@@ -258,7 +258,7 @@ const SECRET = [
   [/"private_key"\s*:/,                'a credentials file'],
   [/"client_secret"\s*:/,              'a client secret'],
 ];
-for (const f of [...shipped, 'manifest.json', 'panel.html', 'options.html']) {
+for (const f of [...shipped, 'manifest.json', 'panel.html']) {
   if (!exists(f)) continue;
   const src = read(f);
   for (const [re, what] of SECRET) {

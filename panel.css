@@ -284,26 +284,16 @@ body {
   border-radius: var(--radius);
 }
 
-/* ----------------------------------------------------------- what happened
- *
- * The night's own words, exactly as `howTheNightWent` writes them -- so what a
- * seller reads here and what a summary would say cannot be two different
- * accounts of one night. The second face is used because it is a record read
- * line by line, not prose (D25).
- */
-.p-log {
-  margin: 0;
-  padding: 12px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  line-height: 1.55;
-  color: var(--text);
-  background: var(--surface-raised);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
+/* ------------------------------------------------------------- the logs */
+.p-tablebox { max-height: 420px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius); }
+.p-table { width: 100%; border-collapse: collapse; font-size: 12px; line-height: 1.45; color: var(--text); }
+.p-table th { position: sticky; top: 0; padding: 7px 8px; text-align: left; white-space: nowrap; color: var(--text-muted); background: var(--surface-raised); border-bottom: 1px solid var(--border-strong); }
+.p-table td { padding: 6px 8px; vertical-align: top; border-bottom: 1px solid var(--border); }
+.p-table td:last-child { overflow-wrap: anywhere; min-width: 9em; }
+.p-table td:nth-child(-n+3), .p-table--accept td:nth-child(5) { white-space: nowrap; }
+.p-table--accept td:nth-child(4) { overflow-wrap: anywhere; min-width: 8em; }
+.p-table tbody tr:last-child td { border-bottom: 0; }
+.p-table tr.bad td { background: var(--accent-bg); }
 
 /* One heading per platform in the report list, with its own tick-all (A53). */
 .p-platform-group {
@@ -335,13 +325,15 @@ body {
 @font-face { font-family: 'Plus Jakarta Sans'; font-weight: 400 700; font-display: swap; src: url('fonts/plus-jakarta-sans-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 @font-face { font-family: 'IBM Plex Mono'; font-weight: 500; font-display: swap; src: url('fonts/ibm-plex-mono-500-latin-ext.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 @font-face { font-family: 'IBM Plex Mono'; font-weight: 500; font-display: swap; src: url('fonts/ibm-plex-mono-500-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-/* The Accepting tab (R909 D4): settings beside the list, and the on/off switch. */
-.p-two { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; align-items: start; }
+/* The Accepting and Check-ins tabs (R909 D4, D5): settings beside the list, and the on/off switch. */
+.p-two { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 @media (max-width: 900px) { .p-two { grid-template-columns: 1fr; } }
 .p-two .p-card .p-row { font-size: 13px; }
 .p-two input[type="number"] { width: 6.5em; min-height: 30px; padding: 3px 6px; font-size: 13px; }
-.p-two .p-log { max-height: 420px; overflow: auto; }
+.p-two input[type="url"] { flex: 1; min-width: 0; }
 .p-two summary { cursor: pointer; }
 .p-switch { appearance: none; width: 34px; height: 18px; margin: 0 6px 0 0; border-radius: 9px; vertical-align: middle; cursor: pointer; background: var(--border-strong) radial-gradient(circle, var(--surface) 0 7px, transparent 7px) no-repeat 2px center / 14px 14px; }
 .p-switch:checked { background-color: var(--ok); background-position: 18px center; }
 .p-switch:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.p-two select.k-control { width: auto; min-height: 30px; padding: 3px 6px; font-size: 13px; }
+.p-body > p a { color: var(--brand); }

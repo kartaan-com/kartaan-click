@@ -1,4 +1,4 @@
-// The panel page itself, drawn with a stand-in browser: the five tabs, the cutoff boxes, the Accepting tab and the drift check.
+// The panel page itself, drawn with a stand-in browser: the five tabs, the cutoff boxes, the Accepting and Check-ins tabs, the three logs and the drift check.
 // Run: KC_JSDOM=<folder holding jsdom> node tools/test-panel-page.js
 'use strict';
 const assert = require('assert');
@@ -10,10 +10,10 @@ const wait = () => new Promise(r => setTimeout(r, 20));
 
 async function page(saved, level = 'granted') {
   const dom = new JSDOM(read('panel.html').replace(/<script[^>]*><\/script>/g, ''), { runScripts: 'outside-only' });
-  const heard = [];
+  const heard = [], sent = [];
   const changed = o => heard.forEach(f => f(Object.fromEntries(Object.keys(o).map(k => [k, {}])), 'local'));
   dom.window.chrome = {
-    runtime: { getManifest: () => ({ version: '9' }), sendMessage() {}, openOptionsPage() {} },
+    runtime: { getManifest: () => ({ version: '9' }), sendMessage(m, done) { sent.push(m.type); if (done) done(); } },
     notifications: { getPermissionLevel: async () => level },
     storage: { onChanged: { addListener: f => heard.push(f) }, local: {
       remove: async k => { delete saved[k]; changed({ [k]: 1 }); },
@@ -33,7 +33,119 @@ async function page(saved, level = 'granted') {
     [...box(n).querySelectorAll('button')].find(b => b.textContent === 'Save').click();
     await wait();
   };
-  return { d, tabs, shown, box, said, save, set: o => dom.window.chrome.storage.local.set(o), elsewhere: k => heard.forEach(f => f({ [k]: {} }, 'sync')) };
+  return { d, sent, tabs, shown, box, said, save, set: o => dom.window.chrome.storage.local.set(o), elsewhere: k => heard.forEach(f => f({ [k]: {} }, 'sync')) };
+}
+
+const heads = host => [...host.querySelectorAll('th')].map(c => c.textContent);
+const rows = host => [...host.querySelectorAll('tbody tr')].map(r => ({ cls: r.className, cells: [...r.children].map(c => c.textContent) }));
+
+// The Check-ins tab: moved off the old Settings page. What is shown is what is saved, and nothing leads back there.
+async function checkinsTab() {
+  const fresh = {};
+  const c = await page(fresh);
+  const $ = (p, id) => p.d.getElementById(id);
+  const type = (p, o) => { for (const [id, v] of Object.entries(o)) $(p, id)[typeof v === 'boolean' ? 'checked' : 'value'] = v; };
+  const press = async (p, words) => { [...$(p, 'ciRead').closest('.p-two').querySelectorAll('button')].find(b => b.textContent === words).click(); await wait(); };
+  const ticks = p => ['ciEnabled', 'ciFlipkart', 'ciMeesho', 'ciAmazon'].map(i => $(p, i).checked);
+  const values = p => ['ciMin', 'ciMax', 'ciFrom', 'ciTo', 'ciUrlFlipkart', 'ciUrlMeesho', 'ciUrlAmazon'].map(i => $(p, i).value);
+  assert.deepStrictEqual(ticks(c), [false, true, true, true], 'out of the box: off, all three portals');
+  assert.deepStrictEqual(values(c), ['20', '60', '9', '21', '', '', '']);
+  assert.deepStrictEqual([...$(c, 'ciFrom').options].filter((o, h) => [0, 9, 12, 21].includes(h)).map(o => o.textContent), ['12 midnight', '9 AM', '12 noon', '9 PM']);
+  assert.ok($(c, 'ciRead').open, 'Read first is open while check-ins are off');
+  assert.strictEqual($(c, 'ciLog').textContent, 'Nothing yet.');
+  assert.strictEqual($(c, 'ciCount').textContent, '');
+  assert.strictEqual($(c, 'ciNext').textContent, 'Check-ins are off.');
+  assert.strictEqual($(c, 'ciCodeShort').textContent, '(Meesho not seen yet)');
+  assert.match($(c, 'ciCode').textContent, /^Meesho: not seen yet/);
+  assert.ok(!('kcCheckin' in fresh), 'looking at the tab saves nothing');
+
+  await press(c, 'Do one round now');
+  assert.strictEqual($(c, 'ciSaved').textContent, 'Switch check-ins on and Save first.');
+  assert.ok(!c.sent.includes('CHECKIN_RUN_NOW') && !('kcCheckin' in fresh));
+
+  type(c, { ciEnabled: true, ciAmazon: false, ciMin: '9999', ciMax: '5', ciFrom: '10', ciTo: '19',
+    ciUrlFlipkart: ' https://seller.flipkart.com/x ', ciUrlMeesho: 'http://supplier.meesho.com/panel', ciUrlAmazon: 'https://evil.example/orders' });
+  await press(c, 'Save');
+  assert.deepStrictEqual(fresh.kcCheckin, { enabled: true, minGapMin: 10, maxGapMin: 720, fromHour: 10, toHour: 19,
+    sites: { flipkart: true, meesho: true, amazon: false }, urls: { flipkart: 'https://seller.flipkart.com/x', meesho: '', amazon: '' } },
+    'gaps kept to 10..720 and the right way round; only a secure address on that portal is kept');
+  assert.deepStrictEqual(values(c), ['10', '720', '10', '19', 'https://seller.flipkart.com/x', '', ''], 'the tidied values are shown back');
+  assert.strictEqual($(c, 'ciSaved').textContent, 'Saved.');
+  assert.ok(c.sent.includes('CHECKIN_RESCHEDULE'));
+  assert.strictEqual($(c, 'ciNext').textContent, 'No round scheduled yet — press Save.');
+  type(c, { ciMin: '', ciMax: 'x' });
+  await press(c, 'Do one round now');
+  assert.deepStrictEqual([fresh.kcCheckin.minGapMin, fresh.kcCheckin.maxGapMin], [20, 60], 'blank falls to the usual gap');
+  assert.ok(c.sent.includes('CHECKIN_RUN_NOW'));
+  assert.match($(c, 'ciSaved').textContent, /^Running/);
+
+  await c.set({ kcCheckinNext: Date.now() + 60000, kcMeeshoCode: 'abc' });
+  await wait();
+  assert.match($(c, 'ciNext').textContent, /^Next round: \S/);
+  assert.strictEqual($(c, 'ciCodeShort').textContent, '(Meesho account picked up)');
+  await c.set({ kcCheckin: { enabled: false } });
+  await wait();
+  assert.strictEqual($(c, 'ciEnabled').checked, false, 'a change saved elsewhere is drawn, so an older form cannot switch it back on');
+  assert.strictEqual($(c, 'ciNext').textContent, 'Check-ins are off.');
+
+  const now = Date.now(), min = 60 * 1000;
+  await c.set({ kcCheckinLog: [
+    { ts: now, site: 'Meesho', done: ['Orders', 'Pending'], reused: true, closed: ['a pop-up'] },
+    { ts: now - 1, site: 'flipkart', acceptStart: 'all' }, { ts: now - 2, acceptStart: 3 }, { ts: now - 3, acceptNote: 'no SKUs ticked' },
+    { ts: now - 4, idleNote: 'you were busy', idleSkipped: true }, { ts: now - 5, roundError: '<img src=x>' }, { ts: now - 6, skipped: true },
+    { ts: now - 7, onItAlready: true }, { ts: now - 8, resumed: true, done: [], stoppedAt: 'On Hold' }, { ts: now - 9, resumed: true, done: ['Orders'] },
+    { ts: now - 10, signedOut: true, page: 'Login', at: 'https://x' }, { ts: now - 11, failed: true }, { ts: now - 12, timedOut: true },
+    { ts: now - 20 * min, stoppedAt: 'Pending' },
+    { ts: now - 16 * 24 * 60 * min, site: 'TOO-OLD' }] });
+  await wait();
+  const table = $(c, 'ciLog');
+  assert.deepStrictEqual(heads(table), ['Date', 'Time', 'Portal', 'What it did', 'How it went']);
+  const got = rows(table);
+  assert.strictEqual(got.length, 14, 'older than 15 days is not shown');
+  assert.deepStrictEqual(got[0].cells.slice(2), ['Meesho', 'Orders → Pending', 'in your own tab · closed on the way: a pop-up']);
+  assert.deepStrictEqual(got.slice(1, 5).map(r => r.cells.slice(2)), [['Flipkart', 'started accepting', 'every order that qualifies'],
+    ['—', 'started accepting', 'up to 3 order(s)'], ['—', 'accepting', 'no SKUs ticked'], ['—', 'waited', 'you were busy']]);
+  assert.deepStrictEqual(got.slice(5, 13).map(r => r.cells[3]), ['—', 'skipped', 'skipped', 'nothing', 'Orders', '—', '—', '—']);
+  assert.match(got[5].cells[4], /^the round hit a problem: <img/);
+  assert.match(got[8].cells[4], /carried on \(stopped at "On Hold"\)/);
+  assert.match(got[10].cells[4], /^NEEDS SIGNING IN.*page: Login — https:\/\/x$/);
+  assert.match(got[13].cells[4], /^stopped: could not find "Pending"/);
+  assert.deepStrictEqual(got.map(r => r.cls).filter(Boolean).length, 6, 'problem rows are marked');
+  assert.strictEqual(table.querySelector('img'), null, 'words off a seller page are text, never markup');
+  assert.strictEqual($(c, 'ciCount').textContent, '2 rounds in the last 15 days');
+  await c.set({ kcCheckinLog: [{ ts: now, site: 'Amazon', done: [] }] });
+  await wait();
+  assert.strictEqual($(c, 'ciCount').textContent, '1 round in the last 15 days');
+  c.elsewhere('kcCheckinLog');
+  await press(c, 'Clear this list');
+  assert.ok(!('kcCheckinLog' in fresh));
+  assert.strictEqual($(c, 'ciLog').textContent, 'Nothing yet.');
+
+  const kept = await page({ kcCheckin: { enabled: true, minGapMin: 30, maxGapMin: 45, fromHour: 8, toHour: 22, sites: { amazon: false } } });
+  assert.deepStrictEqual(ticks(kept), [true, true, true, false], 'what was saved before is shown as it was');
+  assert.deepStrictEqual(values(kept).slice(0, 4), ['30', '45', '8', '22']);
+  assert.ok(!$(kept, 'ciRead').open, 'Read first is folded once check-ins are on');
+
+  // The old Settings page is gone, and nothing on the panel leads to it.
+  assert.ok(![...c.d.querySelectorAll('button')].some(b => b.textContent === 'Settings'));
+  assert.ok(!('options_ui' in JSON.parse(read('manifest.json'))));
+  for (const f of ['options.html', 'options.js']) assert.ok(!fs.existsSync(path.join(__dirname, '..', f)), f);
+  assert.deepStrictEqual([...c.d.querySelectorAll('.p-body > p a')].map(a => a.textContent), ['Manual', 'kartaan.com']);
+
+  // The tab and the part that does the rounds must agree on the saved name and on what "nothing saved" means.
+  const defaults = f => new Function('return ' + read(f).match(/const CHECKIN_DEFAULTS = (\{[\s\S]*?\n\});/)[1])();
+  assert.deepStrictEqual(defaults('panel-checkins.js'), defaults('background.js'));
+  for (const f of ['panel-checkins.js', 'background.js']) assert.match(read(f), /^const CHECKIN_KEY\s*= 'kcCheckin';/m);
+}
+
+// The last print runs, as a table too.
+async function printRuns() {
+  const now = Date.now();
+  const p = await page({ kcPrintLog: [{ ts: now, p: 'meesho', text: 'Did not answer', bridge: 'no answer' }, { ts: now - 1, p: 'flipkart', text: '7 labels', bridge: 'ok' }, { ts: now - 2, p: 'amazon', text: '<b>x</b>' }] });
+  const table = p.d.querySelector('.p-body > .p-stack:not([hidden]) .p-tablebox');
+  assert.deepStrictEqual(heads(table), ['Date', 'Time', 'Platform', 'What happened']);
+  assert.deepStrictEqual(rows(table).map(r => [r.cls, ...r.cells.slice(2)]), [['bad', 'Meesho', 'Did not answer'], ['', 'Flipkart', '7 labels'], ['', 'Amazon', '<b>x</b>']]);
+  assert.match((await page({})).shown(), /Nothing has printed yet\./);
 }
 
 // The Accepting tab: what is shown is what is saved, a bad number falls to the safe value, and nothing is hidden.
@@ -51,7 +163,7 @@ async function acceptingTab() {
   assert.strictEqual($(a, 'autoWarn').textContent, '');
   assert.ok(!('kcAutoAccept' in fresh), 'looking at the tab saves nothing');
 
-  const press = async (p, words) => { [...p.d.querySelectorAll('.p-two button')].find(b => b.textContent === words).click(); await wait(); };
+  const press = async (p, words) => { [...p.d.getElementById('autoRead').closest('.p-two').querySelectorAll('button')].find(b => b.textContent === words).click(); await wait(); };
   const type = (p, o) => { for (const [id, v] of Object.entries(o)) $(p, id)[typeof v === 'boolean' ? 'checked' : 'value'] = v; };
   await press(a, 'Save');
   assert.deepStrictEqual(fresh.kcAutoAccept, { enabled: false, sites: { flipkart: false, meesho: false }, onlyTickedSkus: true, includeBreached: true, dueWithinDays: 1, maxPerRound: null, maxPerDay: null });
@@ -87,13 +199,18 @@ async function acceptingTab() {
     { ts: now - 3000, portal: 'meesho', finished: true, done: 1 },
     { ts: now - 16 * 24 * 60 * 60 * 1000, portal: 'meesho', sku: 'TOO-OLD' }] });
   await wait();
-  const lines = [...$(a, 'acceptLog').children];
-  assert.strictEqual(lines.length, 4, 'older than 15 days is not shown');
-  assert.match(lines[0].textContent, /meesho {2}RJ-1 {2}due 9 Dec {2}accepted$/);
-  assert.match(lines[1].textContent, /flipkart {2}an order {2}due — {2}accepted 12 orders$/);
-  assert.match(lines[2].textContent, /finished: 12 order\(s\) accepted, 1 attempt\(s\) did not go through$/);
-  assert.match(lines[2].textContent, /flipkart {2}— {2}due — {2}finished/, 'a run summary names no SKU and no date');
-  assert.deepStrictEqual(lines.map(l => l.className), ['', '', 'p-state--no', ''], 'a run with a failed press is marked');
+  const table = $(a, 'acceptLog');
+  assert.deepStrictEqual(heads(table), ['Date', 'Time', 'Portal', 'SKU', 'Due', 'Result']);
+  const got = rows(table);
+  assert.strictEqual(got.length, 4, 'older than 15 days is not shown');
+  assert.deepStrictEqual(got.map(r => r.cells.slice(2)), [
+    ['Meesho', 'RJ-1', '9 Dec', 'accepted'], ['Flipkart', 'an order', '—', 'accepted 12 orders'],
+    ['Flipkart', '—', '—', 'finished: 12 order(s) accepted, 1 attempt(s) did not go through'],
+    ['Meesho', '—', '—', 'finished: 1 order(s) accepted, 0 attempt(s) did not go through']], 'a run summary names no SKU and no date');
+  assert.ok(got[0].cells[0] && got.slice(1).every(r => r.cells[0] === ''), 'the date is written once per day');
+  assert.ok(got.every(r => /\d/.test(r.cells[1])), 'every row has its time');
+  assert.deepStrictEqual(got.map(r => r.cls), ['', '', 'bad', ''], 'a run with a failed press is marked');
+  assert.ok(table.querySelector('.p-table--accept'));
   assert.strictEqual($(a, 'acceptCount').textContent, '13 orders in the last 15 days');
   await a.set({ kcAcceptLog: [{ ts: now, portal: 'meesho', sku: '<img src=x>' }] });
   await wait();
@@ -135,7 +252,7 @@ async function acceptingTab() {
   assert.strictEqual(on(), 'Printing');
   assert.match(p.shown(), /Printing, by platform.*What the last runs did/);
   assert.match(p.shown(), /ⓘ Cutoff and reminder/);
-  for (const [i, words] of [[0, /Status.*Label Cropper/], [2, /Let it accept orders for me.*What it accepted for you/], [3, /Portal check-ins.*Settings/], [4, /Copy product details/]]) {
+  for (const [i, words] of [[0, /Status.*Label Cropper/], [2, /Let it accept orders for me.*What it accepted for you/], [3, /Portal check-ins.*What the rounds did/], [4, /Copy product details/]]) {
     p.tabs[i].click(); assert.match(p.shown(), words); assert.doesNotMatch(p.shown(), /Printing, by platform/); assert.strictEqual(on(), p.tabs[i].textContent);
   }
   const dot = () => p.tabs[1].classList.contains('p-tab--dot');
@@ -169,6 +286,8 @@ async function acceptingTab() {
   assert.match(muted.said(), /not allowed to show notices/);
 
   await acceptingTab();
+  await checkinsTab();
+  await printRuns();
 
   const { drift } = require('./drift.js');
   const live = body => async () => ({ ok: true, status: 200, text: async () => body });
