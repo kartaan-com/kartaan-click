@@ -17,7 +17,8 @@ ok('update error without history', () => assert.strictEqual(t.updateView({ error
 ok('update up to date, and empty = checking', () => { assert.strictEqual(t.updateView({}).lines[0], 'Up to date.'); assert.strictEqual(t.updateView(null).lines[0], 'Checking for updates…'); });
 ok('stop key hint and names', () => { assert.match(t.keyHint('a'), /scanner/); assert.match(t.keyHint('F2'), /Refresh the VMS tab/); assert.strictEqual(t.keyName(' '), 'Space'); assert.strictEqual(t.keyName(undefined), 'Enter'); });
 // ── the "Use Dispatch from your AI" card (R051, D1707) ──
-ok('AI card: first look is the four lines and the press', () => { const v = t.aiCardView(null); assert.strictEqual(v.intro.length, 5); assert.strictEqual(v.button, 'start'); assert.strictEqual(v.head, ''); assert.strictEqual(v.note, ''); });
+ok('AI card: the words the seller reads', () => { const v = t.aiCardView(null); assert.deepStrictEqual(v.intro, ['Ask your AI app (like Claude) to run Dispatch: print labels, check in, tell you what ran', 'Your AI connects through MCP, using the Kartaan Bridge (free, on this computer)', 'Work on seller pages waits for 3 minutes of no use', 'You need an AI app on this computer (like the Claude desktop app) and the Kartaan Bridge', 'No AI app? Dispatch works fully without it']); assert.strictEqual(t.AI_BRIDGE_PAGE, 'kartaan.com/bridge'); assert.strictEqual(t.aiCardView({ on: true, version: '1' }).bullets[2], 'Turns off after 60 minutes with no request'); });
+ok('AI card: first look is the five lines and the press', () => { const v = t.aiCardView(null); assert.strictEqual(v.intro.length, 5); assert.strictEqual(v.button, 'start'); assert.strictEqual(v.head, ''); assert.strictEqual(v.note, ''); });
 ok('AI card: on with a Bridge version', () => { const v = t.aiCardView({ on: true, version: '0.1.1' }); assert.strictEqual(v.head, 'On — Kartaan Bridge found'); assert.strictEqual(v.button, 'stop'); assert.strictEqual(v.bullets.length, 3); });
 ok('AI card: on but no answer yet says it is looking, never "found"', () => { const v = t.aiCardView({ on: true }); assert.match(v.head, /Looking/); assert.strictEqual(v.button, 'stop'); });
 ok('AI card: Bridge missing or old points to the download, restart line last', () => { for (const p of ['missing', 'old']) { const v = t.aiCardView({ on: false, problem: p }); assert.strictEqual(v.link, t.AI_BRIDGE_PAGE); assert.strictEqual(v.bullets[v.bullets.length - 1], 'Then close Chrome fully and open it again'); assert.strictEqual(v.button, 'start'); } });
@@ -46,4 +47,4 @@ ok('cutoff from the panel: bad time or minutes save nothing', () => { for (const
 ok('what the panel saves is a cutoff the reminder accepts', () => assert.ok(require('../reminders.js').cutoffClean(pr.cutoffWith('23:00', '').cutoff)));
 ok('platform view carries the saved minutes', () => { assert.strictEqual(pr.platformView(saved, 'meesho', f).remindMin, 30); assert.strictEqual(pr.platformView(saved, 'amazon', f).remindMin, ''); });
 console.log(n + ' checks passed in all');
-assert.strictEqual(n, 30);
+assert.strictEqual(n, 31);

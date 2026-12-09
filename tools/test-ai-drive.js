@@ -174,6 +174,8 @@ function boot(options = {}) {
       if (i % 6 === 0) e.failed = 'fail' + i;
       if (i % 7 === 0) e.skipped = true;
       if (i % 8 === 0) e.onItAlready = true;
+      if (i % 9 === 0) e.acceptNote = 'note' + i;
+      if (i % 10 === 0) e.acceptStart = i;
       if (i % 9 === 0) e.idleNote = 'idle' + i;
       if (i % 10 === 0) e.roundError = 'err' + i;
       checkinEntries.push(e);
@@ -198,6 +200,8 @@ function boot(options = {}) {
       if (e.onItAlready) r.seller_was_on_it = e.onItAlready;
       if (e.idleNote) r.note = e.idleNote;
       if (e.roundError) r.error = e.roundError;
+      if (e.acceptNote) r.accept_note = e.acceptNote;
+      if (e.acceptStart) r.accept_limit = e.acceptStart;
       return r;
     });
 
@@ -467,6 +471,17 @@ function boot(options = {}) {
       assert.ok(env.alarmClears.includes('kcAiTick'));
     }
 
+    // Stop pressed while a call is running stays Stop: the call's last write must not turn the switch back on
+    {
+      let state = { on: true, lastCall: 0 }, release;
+      const gate = new Promise(r => { release = r; });
+      const deps = { now: () => 1000, waiting: async () => { await gate; return []; }, version: '1', getState: async () => state, setState: async s => { state = s; }, off: async () => {}, saved: async () => ({}) };
+      const running = aiCall(deps, 'click_status', {});
+      state = { on: false, problem: '' }; release();
+      assert.strictEqual((await running).ok, true);
+      assert.deepStrictEqual(state, { on: false, problem: '' });
+    }
+
     // ── the acting tools (1.8.9) ──
     const act = (extra = {}, state = { on: true, lastCall: 0 }) => {
       const calls = [], sets = [];
@@ -484,7 +499,7 @@ function boot(options = {}) {
       const a = act();
       assert.deepStrictEqual(await aiCall(a.deps, 'click_set_cutoff', { platform: 'flipkart', time: '16:30', remind_min: 20 }), { ok: true, result: { platform: 'flipkart', time: '16:30', remind_min: 20 } });
       assert.deepStrictEqual(a.calls, [['cutoff', { meesho: { time: '17:00', remindMin: 30 }, flipkart: { time: '16:30', remindMin: 20 } }]], 'the other platform keeps its cutoff');
-      for (const bad of [{ platform: 'x', time: '16:30', remind_min: 1 }, { platform: 'meesho', time: '24:00', remind_min: 1 }, { platform: 'meesho', time: '9:00', remind_min: 1 }, { platform: 'meesho', time: '09:00', remind_min: 1440 }, { platform: 'meesho', time: '09:00', remind_min: -1 }, { platform: 'meesho', time: '09:00', remind_min: 1.5 }, { platform: 'meesho', time: '09:00' }, null]) {
+      for (const bad of [{ platform: 'x', time: '16:30', remind_min: 1 }, { platform: 'meesho', time: '24:00', remind_min: 1 }, { platform: 'meesho', time: '9:00', remind_min: 1 }, { platform: 'meesho', time: '09:00', remind_min: 1440 }, { platform: 'meesho', time: '09:00', remind_min: -1 }, { platform: 'meesho', time: '09:00', remind_min: 1.5 }, { platform: 'meesho', time: '09:00' }, { platform: 'meesho', time: ['09:00'], remind_min: 1 }, null]) {
         const b = act(); const r = await aiCall(b.deps, 'click_set_cutoff', bad);
         assert.strictEqual(r.ok, false, JSON.stringify(bad)); assert.deepStrictEqual(b.calls, []);
       }
@@ -509,13 +524,13 @@ function boot(options = {}) {
     // the worker side: the AI's print and check-in, with the other files' parts stood in
     {
       const local = { kcCutoff: { meesho: { time: '17:00', remindMin: 30 } } }, started = [], said = [], logged = [], rounds = [];
-      let runs = {}, inUse = false, enabled = true, locked = false;
+      let runs = {}, inUse = false, enabled = true, locked = false, lastAt = 0, boom = false; const ended = [];
       const globals = {
         PRINT_PLATFORMS: ['meesho', 'flipkart', 'amazon'], printName: p => p[0].toUpperCase() + p.slice(1),
         runGet: async p => runs[p] || null, printCutoffClean: c => !!(c && c.time),
-        computerInUse: async () => inUse, printSerial: fn => Promise.resolve().then(fn), printWait: async (p, at, since) => { started.push([p, at === since]); },
+        computerInUse: async () => inUse, printSerial: fn => Promise.resolve().then(fn), printWait: async (p, at, since) => { started.push([p, at === since]); lastAt = at; }, runEnd: async p => { ended.push(p); delete runs[p]; },
         printLog: () => () => {}, checkinSettings: async () => ({ enabled }), CHECKIN_LOCK: 'lock', LOCK_MAX_MS: 300000, _roundInFlight: false,
-        checkinLog: async e => logged.push(e), runCheckinRound: (force, note) => rounds.push([force, note])
+        checkinLog: async e => logged.push(e), runCheckinRound: (force, note) => { rounds.push([force, note]); return boom ? Promise.reject(new Error('boom')) : undefined; }
       };
       const env = boot({ localData: local, globals });
       await settle();
@@ -546,13 +561,37 @@ function boot(options = {}) {
       // the alarm: computer in use -> waits another minute; free -> the round, forced, once
       await env.alarm({ name: 'kcAiCheckin' }); await settle();
       assert.deepStrictEqual(rounds, []); assert.strictEqual(env.alarmCreates[env.alarmCreates.length - 1].name, 'kcAiCheckin');
-      inUse = false; await env.alarm({ name: 'kcAiCheckin' }); await settle();
+      inUse = false; boom = true; await env.alarm({ name: 'kcAiCheckin' }); await settle(); boom = false;   // a round that throws is caught, not left unhandled
       assert.deepStrictEqual(rounds, [[true, 'started by your AI']]); assert.strictEqual(env.session.kcAiCheckinAsk, undefined);
       await env.alarm({ name: 'kcAiCheckin' }); await settle(); assert.strictEqual(rounds.length, 1, 'no ask, no round');
+      // a print that is only open (asked) is not "waiting"; one that is waiting is listed by name
+      runs = { meesho: { state: 'asked' } }; assert.deepStrictEqual((await call(20, 'click_status', {})).result.waiting_for_the_seller_to_leave_the_computer, []);
+      runs = { meesho: { state: 'waiting' } }; assert.deepStrictEqual((await call(21, 'click_status', {})).result.waiting_for_the_seller_to_leave_the_computer, ['Meesho print']); runs = {};
+      // the ask's own alarm is cleared when the round starts
+      await call(22, 'click_checkin_now', {}); const cleared = env.alarmClears.length; await env.alarm({ name: 'kcAiCheckin' }); await settle();
+      assert.ok(env.alarmClears.slice(cleared).includes('kcAiCheckin'), 'a started ask clears its alarm'); assert.strictEqual(rounds.length, 2);
+      // a waiting ask: given up after 30 minutes (still waiting at 29), dropped when the switch is off, skipped when check-ins were turned off meanwhile
+      const ask = async (minsAgo, over = {}) => { env.session.kcAiCheckinAsk = Date.now() - minsAgo * 60000; const n = rounds.length, l = logged.length; Object.assign(globalThis.__x = {}, over); await env.alarm({ name: 'kcAiCheckin' }); await settle(); return { started: rounds.length - n, logged: logged.slice(l), waits: env.session.kcAiCheckinAsk !== undefined }; };
+      inUse = true;
+      let r = await ask(29); assert.deepStrictEqual([r.started, r.logged.length, r.waits], [0, 0, true], 'still waiting at 29 minutes');
+      r = await ask(31); assert.strictEqual(r.started, 0); assert.strictEqual(r.waits, false); assert.match(r.logged[0].idleNote, /computer was in use for 30 minutes/);
+      inUse = false; enabled = false; r = await ask(1); assert.strictEqual(r.started, 0); assert.strictEqual(r.waits, false); assert.match(r.logged[0].idleNote, /switched off while your AI/); enabled = true;
+      const live = env.session.kcAiDrive; env.session.kcAiDrive = { on: false }; r = await ask(1); assert.deepStrictEqual([r.started, r.waits], [0, false], 'a switch that is off starts no round'); env.session.kcAiDrive = live;
+      // a print the AI started and that still waits is ended when the switch goes off; one already open, or not the AI's, is left
+      inUse = true; await call(30, 'click_print_now', { platform: 'meesho' }); runs = { meesho: { state: 'waiting', at: lastAt }, flipkart: { state: 'waiting', at: 5 } };
       // a waiting ask is dropped when the switch is turned off, and its round never starts
       await call(10, 'click_checkin_now', {}); assert.ok(env.session.kcAiCheckinAsk);
       env.message({ type: 'KC_AI_SET', on: false }, { url: env.chrome.runtime.getURL('panel.html') }, () => {}); await settle();
-      assert.strictEqual(env.session.kcAiCheckinAsk, undefined); await env.alarm({ name: 'kcAiCheckin' }); await settle(); assert.strictEqual(rounds.length, 1);
+      assert.strictEqual(env.session.kcAiCheckinAsk, undefined); await env.alarm({ name: 'kcAiCheckin' }); await settle(); assert.strictEqual(rounds.length, 2);
+      assert.deepStrictEqual(ended, ['meesho'], "Stop ends the AI's waiting print only"); assert.strictEqual(env.session.kcAiPrints, undefined);
+    }
+
+    // The pieces that must agree across files
+    {
+      const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'manifest.json'), 'utf8'));
+      assert.ok(manifest.optional_permissions.includes('nativeMessaging') && !manifest.permissions.includes('nativeMessaging'), 'nativeMessaging is optional, asked on the press');
+      const reload = fs.readFileSync(path.join(__dirname, '..', 'self-reload.js'), 'utf8'), ask = /CI_ASK = '([^']+)'/.exec(source)[1];
+      assert.ok(reload.includes("get('" + ask + "')).") && reload.includes("'ask from your AI'"), 'self-reload waits while an ask from the AI is pending');
     }
 
     // The worker's files share one scope: a top-level name declared in two of them stops the second from loading at all.

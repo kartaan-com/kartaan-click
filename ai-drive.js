@@ -19,7 +19,7 @@ function status(saved, version, state, now, waiting) {
 const lastRuns = saved => (Array.isArray(saved.kcPrintLog) ? saved.kcPrintLog : []).slice(0, 20).map(e => ({ at: iso(e && e.ts), platform: e && e.p, what: e && e.text }));
 const checkinRows = saved => (Array.isArray(saved.kcCheckinLog) ? saved.kcCheckinLog : []).slice(0, 30).map(e => {
   const r = { at: iso(e && e.ts), site: e && e.site, clicked: (e && e.done) || [] };
-  const names = { stoppedAt: 'stopped_at', signedOut: 'signed_out', timedOut: 'timed_out', failed: 'failed', skipped: 'skipped', onItAlready: 'seller_was_on_it', idleNote: 'note', roundError: 'error' };
+  const names = { stoppedAt: 'stopped_at', signedOut: 'signed_out', timedOut: 'timed_out', failed: 'failed', skipped: 'skipped', onItAlready: 'seller_was_on_it', idleNote: 'note', roundError: 'error', acceptNote: 'accept_note', acceptStart: 'accept_limit' };
   for (const k in names) if (e && e[k]) r[names[k]] = e[k];
   return r;
 });
@@ -58,7 +58,8 @@ async function aiCall(deps, tool, args) {
       result = await ask(() => deps.printNow(args.platform), r => ({ started: true, waiting_for_the_seller_to_leave_the_computer: r.waiting, next: 'Read what happened with click_last_runs. The seller still answers whether the labels came out.' }));
     } else if (tool === 'click_checkin_now') result = await ask(() => deps.checkinNow(), r => ({ queued: true, waiting_for_the_seller_to_leave_the_computer: r.waiting, next: 'It starts within a minute once the computer has been left alone for 3 minutes. Read what happened with click_checkin_log.' }));
     else return { ok: false, error: 'Dispatch has no tool called that.' };
-    await deps.setState({ ...state, lastCall: now });
+    const cur = await deps.getState();   // read again: a Stop pressed while this call ran must stay Stop
+    if (cur && cur.on === true) await deps.setState({ ...cur, lastCall: now });
     return { ok: true, result };
   } catch (err) {
     return { ok: false, error: err && err.message ? err.message : String(err) };
@@ -69,7 +70,7 @@ if (typeof module !== 'undefined') module.exports = { aiCall };
 else {
   let port = null, helloTimer = null, queue = Promise.resolve();
   const saved = () => chrome.storage.local.get(['kcCutoff','kcPrintTimes','kcPrintNext','kcPrintLog','kcCheckin','kcCheckinNext','kcCheckinLog']);
-  const CI_ALARM = 'kcAiCheckin', CI_ASK = 'kcAiCheckinAsk', CI_MAX_MS = 30 * 60 * 1000;
+  const AI_PRINTS = 'kcAiPrints', CI_ALARM = 'kcAiCheckin', CI_ASK = 'kcAiCheckinAsk', CI_MAX_MS = 30 * 60 * 1000;
   // Everything the AI asked for that is still waiting for the seller to leave the computer alone.
   async function waiting() {
     const out = [];
@@ -83,6 +84,7 @@ else {
     if (await runGet(p)) return { ok: false, reason: 'A print for ' + name + ' is already open. The seller has to answer it first.' };
     if (!printCutoffClean(((await chrome.storage.local.get('kcCutoff')).kcCutoff || {})[p])) return { ok: false, reason: 'There is no cutoff set for ' + name + '. Set one with click_set_cutoff first.' };
     const now = Date.now(), inUse = await computerInUse();
+    await chrome.storage.session.set({ [AI_PRINTS]: { ...((await chrome.storage.session.get(AI_PRINTS))[AI_PRINTS] || {}), [p]: now } });
     printSerial(() => printWait(p, now, now)).catch(printLog('ai', 'Something went wrong with the print your AI started: '));
     return { ok: true, waiting: inUse };
   }
@@ -97,6 +99,15 @@ else {
     chrome.alarms.create(CI_ALARM, { delayInMinutes: 1 });
     return { ok: true, waiting: await computerInUse() };
   }
+  // A print the AI started that is still waiting for the computer to be left alone does not print after the switch is off. One already open (labels made, question asked) is the seller's.
+  async function endAiPrints() {
+    const mine = (await chrome.storage.session.get(AI_PRINTS))[AI_PRINTS] || {};
+    await chrome.storage.session.remove(AI_PRINTS);
+    for (const p of Object.keys(mine)) {
+      const r = await runGet(p);
+      if (r && r.state === 'waiting' && r.at === mine[p]) { await runEnd(p); }
+    }
+  }
   async function ciDrop(note) {
     chrome.alarms.clear(CI_ALARM); await chrome.storage.session.remove(CI_ASK);
     if (note) await checkinLog({ site: '\u2014', done: [], idleNote: note });
@@ -109,12 +120,12 @@ else {
     if (await computerInUse()) { chrome.alarms.create(CI_ALARM, { delayInMinutes: 1 }); return; }
     await ciDrop('');
     if (!(await checkinSettings()).enabled) { await checkinLog({ site: '\u2014', done: [], idleNote: 'skipped \u2014 check-ins were switched off while your AI\'s round waited' }); return; }
-    runCheckinRound(true, 'started by your AI');
+    Promise.resolve(runCheckinRound(true, 'started by your AI')).catch(err => console.log(err));
   }
   const getState = async () => (await chrome.storage.session.get('kcAiDrive')).kcAiDrive || null;
   const setState = s => chrome.storage.session.set({ kcAiDrive: s });
   async function aiOff(problem) {
-    const p = port; port = null; await ciDrop('');
+    const p = port; port = null; await ciDrop(''); await endAiPrints();
     if (helloTimer) { clearTimeout(helloTimer); helloTimer = null; }
     chrome.alarms.clear('kcAiTick'); if (p) p.disconnect();
     await setState({ on: false, problem });
