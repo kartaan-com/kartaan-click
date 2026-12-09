@@ -1,19 +1,26 @@
 {
  "record": "security",
- "commit": "780c466",
+ "commit": "9002234 (after the WORKING check 578c052 passed; earlier read at 780c466/54a81b1)",
  "run_at": "2026-12-09",
  "tool": "The same fresh Opus 5.5 sub-agent, reading against the SEC1 themes that apply to a local helper link",
  "invoked_as": "same run as REVIEW_R051.json",
  "ran_by": "R051 run 2; the reader wrote none of the code",
- "permissions_added": ["nativeMessaging (optional, asked only on the button press)"],
+ "permissions_added": [
+  "nativeMessaging (optional, asked only on the button press)"
+ ],
  "found": [
   "Who can switch it on: only the panel page (sender.url equals panel.html; it is not web-accessible; a seller-page script cannot send it). Content scripts cannot write the switch (session storage is not opened to them). OK.",
   "Who can call the tools: only the native port com.kartaan.bridge; the Bridge lists only Kartaan's extension ids and checks a secret held in the seller's own user folder. A program running as the same Windows user could read it: the accepted local trust model, written in PRIVACY.md.",
   "Input checks: platform from a fixed list, time HH:MM, remind_min an integer 0 to 1439, same as reminders.js; extra keys ignored; the Bridge checks the same schema. OK.",
   "Data returned to the AI: status, cutoffs, print times, run and check-in logs. No customer details. LOW: an error text or print note from a seller page can reach the AI as text.",
   "MEDIUM, existing before this round: seller-page scripts can write the check-in and accept settings in local storage, and with the switch on the AI's 'round now' acts on them. Not made worse in kind; one more trigger. Named for a later round: move those settings behind the panel only.",
-  "Manifest: one optional permission added; no new host permission; no new externally_connectable entry. OK."
+  "Manifest: one optional permission added; no new host permission; no new externally_connectable entry. OK.",
+  "SECOND READ: no findings. Only the native Bridge port writes apps; the switch message is accepted only from panel.html; no setAccessLevel so pages cannot reach session storage; apps items are never shown; links are fixed https constants with noopener; text goes on the page as textContent only."
  ],
- "not_checked": ["SEC1 items about servers, accounts and payments: this change has none."],
- "named_gaps": ["The Bridge download is not code-signed yet (Bridge SECURITY.md)."]
+ "not_checked": [
+  "SEC1 items about servers, accounts and payments: this change has none."
+ ],
+ "named_gaps": [
+  "The Bridge download is not code-signed yet (Bridge SECURITY.md)."
+ ]
 }

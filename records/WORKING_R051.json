@@ -1,21 +1,61 @@
 {
  "record": "working",
- "commit": "54a81b1",
+ "commit": "578c052 (code unchanged since except 9002234: stale-answer clearing, item length cap, tests, manual line)",
  "run_at": "2026-12-09",
  "tool": "A real Chrome 158 (own empty profile, started by a script and driven over its debug port), the built Dispatch 1.8.9 loaded unpacked as extension ikhepghbkckopgbgfnpibcblmjagdkla, and the real Kartaan Bridge 0.1.2 exe (built from branch r933-apps 2d1ffb4) registered as the native host com.kartaan.bridge. The AI side was a script speaking MCP to 'kartaan-bridge.exe --mcp' exactly as an AI app does.",
  "invoked_as": "On the Dell, not the HP (HP asleep). Test-only difference: the test copy of the manifest had nativeMessaging as a normal permission, because Chrome's permission prompt cannot be pressed by a script. The test registry key and the Bridge's test folder were removed after.",
  "ran_by": "R051 run 2 (Sonnet 5.5)",
  "tried": [
-  {"what": "Open the panel's Tools tab: the card in its first look", "result": "Shows the five shared lines (MCP line now plain words, AI-app-of-your-choice line) and the button 'Let my AI run Dispatch'", "pass": true},
-  {"what": "Press the button with the real Bridge installed", "result": "Card became 'On — Kartaan Bridge found' with the three lines, the starter prompt box 'Use the Kartaan tools to show Dispatch status', a Copy button and Stop. Saved state: version 0.1.2, apps ['claude'] (the Bridge found Claude's folders on this Dell)", "pass": true},
-  {"what": "Press Copy", "result": "The button said 'Copied' and the clipboard, read back by the page, held exactly the starter prompt (test granted the page clipboard-read; the product only writes)", "pass": true},
-  {"what": "AI side: tools/list through the Bridge", "result": "All six click_* tools listed with the other products' tools", "pass": true},
-  {"what": "click_status", "result": "Answered: version 1.8.9, minutes_left 60, the three platforms, check-ins off", "pass": true},
-  {"what": "click_set_cutoff meesho 17:30 / 30, then click_status again", "result": "Saved; the second status showed the meesho cutoff 17:30, remindMin 30", "pass": true},
-  {"what": "click_set_cutoff with platform ebay", "result": "Refused with 'platform must be one of: meesho, flipkart, amazon' (isError)", "pass": true},
-  {"what": "click_print_now flipkart with no cutoff", "result": "Refused: 'There is no cutoff set for Flipkart. Set one with click_set_cutoff first.' Nothing printed", "pass": true},
-  {"what": "click_checkin_now with check-ins off", "result": "Refused: 'Check-ins are off...' Nothing opened", "pass": true},
-  {"what": "click_last_runs and click_checkin_log", "result": "Answered with empty lists (fresh profile)", "pass": true}
+  {
+   "what": "Open the panel's Tools tab: the card in its first look",
+   "result": "Shows the five shared lines (MCP line now plain words, AI-app-of-your-choice line) and the button 'Let my AI run Dispatch'",
+   "pass": true
+  },
+  {
+   "what": "Press the button with the real Bridge installed",
+   "result": "Card became 'On — Kartaan Bridge found' with the three lines, the starter prompt box 'Use the Kartaan tools to show Dispatch status', a Copy button and Stop. Saved state: version 0.1.2, apps ['claude'] (the Bridge found Claude's folders on this Dell)",
+   "pass": true
+  },
+  {
+   "what": "Press Copy",
+   "result": "The button said 'Copied' and the clipboard, read back by the page, held exactly the starter prompt (test granted the page clipboard-read; the product only writes)",
+   "pass": true
+  },
+  {
+   "what": "AI side: tools/list through the Bridge",
+   "result": "All six click_* tools listed with the other products' tools",
+   "pass": true
+  },
+  {
+   "what": "click_status",
+   "result": "Answered: version 1.8.9, minutes_left 60, the three platforms, check-ins off",
+   "pass": true
+  },
+  {
+   "what": "click_set_cutoff meesho 17:30 / 30, then click_status again",
+   "result": "Saved; the second status showed the meesho cutoff 17:30, remindMin 30",
+   "pass": true
+  },
+  {
+   "what": "click_set_cutoff with platform ebay",
+   "result": "Refused with 'platform must be one of: meesho, flipkart, amazon' (isError)",
+   "pass": true
+  },
+  {
+   "what": "click_print_now flipkart with no cutoff",
+   "result": "Refused: 'There is no cutoff set for Flipkart. Set one with click_set_cutoff first.' Nothing printed",
+   "pass": true
+  },
+  {
+   "what": "click_checkin_now with check-ins off",
+   "result": "Refused: 'Check-ins are off...' Nothing opened",
+   "pass": true
+  },
+  {
+   "what": "click_last_runs and click_checkin_log",
+   "result": "Answered with empty lists (fresh profile)",
+   "pass": true
+  }
  ],
  "not_tried_here": [
   "The browser's own permission prompt for nativeMessaging (a script cannot press it): to be pressed by him on the HP.",

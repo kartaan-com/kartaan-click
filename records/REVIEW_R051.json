@@ -1,6 +1,6 @@
 {
  "record": "review",
- "commit": "780c466 (read at 6332e0c; fixes after the read are b27102f and 780c466)",
+ "commit": "9002234 (after the WORKING check 578c052 passed; earlier read at 780c466/54a81b1)",
  "run_at": "2026-12-09",
  "tool": "A fresh Opus 5.5 sub-agent, read-only, no edits; it read the diff v1.8.7..HEAD, all of ai-drive.js, and what it calls (print-flow.js, background.js check-in code, reminders.js, the Bridge's lib/products/setup)",
  "invoked_as": "general-purpose agent, model opus; briefed with the diff scope, the design and what to look for; no conclusion handed to it",
@@ -12,7 +12,10 @@
   "LOW: an unhandled rejection if the check-in round threw. FIXED: caught; check added.",
   "LOW: accept notes of a check-in round were not shown to the AI. FIXED: accept_note and accept_limit are shown; check added.",
   "LOW (named, not fixed): the 'print already open' check runs before the serial queue, so a timed print starting in the same instant could leave a second 'Print now?' question after he answers. Narrow; the seller answers it.",
-  "Also found by this run before the read: ai-drive.js declared checkinLog, which background.js declares too, so the worker would have refused to load the AI file. FIXED (renamed checkinRows); a new check fails on any name declared twice across the worker files."
+  "Also found by this run before the read: ai-drive.js declared checkinLog, which background.js declares too, so the worker would have refused to load the AI file. FIXED (renamed checkinRows); a new check fails on any name declared twice across the worker files.",
+  "SECOND READ after the D1715 card changes (fresh Opus 5.5, read-only, diff 6332e0c..HEAD + Bridge v0.1.1..r933-apps): no High or Medium. LOW: apps old answer kept after a worker restart (FIXED 9002234, cleared until the hello); LOW: no length cap per apps item (FIXED, 40 chars); LOW: Claude installed after the Bridge not wired (manual line added). Wording queue: Copied never reverts, long head line, Claude link shown in missing state."
  ],
- "named_gaps": ["No real Chrome in the loop: the live check is the HP install (click_status listed and answering in his AI app)."]
+ "named_gaps": [
+  "No real Chrome in the loop: the live check is the HP install (click_status listed and answering in his AI app)."
+ ]
 }
