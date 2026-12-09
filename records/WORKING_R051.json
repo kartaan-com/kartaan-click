@@ -1,148 +1,143 @@
 {
-  "record": "working",
-  "commit": "578c052 (code unchanged since except 9002234: stale-answer clearing, item length cap, tests, manual line)",
-  "run_at": "2026-12-09",
-  "tool": "A real Chrome 158 (own empty profile, started by a script and driven over its debug port), the built Dispatch 1.8.9 loaded unpacked as extension ikhepghbkckopgbgfnpibcblmjagdkla, and the real Kartaan Bridge 0.1.2 exe (built from branch r933-apps 2d1ffb4) registered as the native host com.kartaan.bridge. The AI side was a script speaking MCP to 'kartaan-bridge.exe --mcp' exactly as an AI app does.",
-  "invoked_as": "On the Dell, not the HP (HP asleep). Test-only difference: the test copy of the manifest had nativeMessaging as a normal permission, because Chrome's permission prompt cannot be pressed by a script. The test registry key and the Bridge's test folder were removed after.",
-  "ran_by": "R051 run 2 (Sonnet 5.5)",
-  "tried": [
-    {
-      "what": "Open the panel's Tools tab: the card in its first look",
-      "result": "Shows the five shared lines (MCP line now plain words, AI-app-of-your-choice line) and the button 'Let my AI run Dispatch'",
-      "pass": true
-    },
-    {
-      "what": "Press the button with the real Bridge installed",
-      "result": "Card became 'On — Kartaan Bridge found' with the three lines, the starter prompt box 'Use the Kartaan tools to show Dispatch status', a Copy button and Stop. Saved state: version 0.1.2, apps ['claude'] (the Bridge found Claude's folders on this Dell)",
-      "pass": true
-    },
-    {
-      "what": "Press Copy",
-      "result": "The button said 'Copied' and the clipboard, read back by the page, held exactly the starter prompt (test granted the page clipboard-read; the product only writes)",
-      "pass": true
-    },
-    {
-      "what": "AI side: tools/list through the Bridge",
-      "result": "All six click_* tools listed with the other products' tools",
-      "pass": true
-    },
-    {
-      "what": "click_status",
-      "result": "Answered: version 1.8.9, minutes_left 60, the three platforms, check-ins off",
-      "pass": true
-    },
-    {
-      "what": "click_set_cutoff meesho 17:30 / 30, then click_status again",
-      "result": "Saved; the second status showed the meesho cutoff 17:30, remindMin 30",
-      "pass": true
-    },
-    {
-      "what": "click_set_cutoff with platform ebay",
-      "result": "Refused with 'platform must be one of: meesho, flipkart, amazon' (isError)",
-      "pass": true
-    },
-    {
-      "what": "click_print_now flipkart with no cutoff",
-      "result": "Refused: 'There is no cutoff set for Flipkart. Set one with click_set_cutoff first.' Nothing printed",
-      "pass": true
-    },
-    {
-      "what": "click_checkin_now with check-ins off",
-      "result": "Refused: 'Check-ins are off...' Nothing opened",
-      "pass": true
-    },
-    {
-      "what": "click_last_runs and click_checkin_log",
-      "result": "Answered with empty lists (fresh profile)",
-      "pass": true
-    }
-  ],
-  "not_tried_here": [
-    "The browser's own permission prompt for nativeMessaging (a script cannot press it): to be pressed by him on the HP.",
-    "The starter prompt typed into Claude: the Claude Code program on this Dell is signed out ('OAuth session expired'), so no AI model was run here. The Bridge side of the same words (click_status) is proved above. To try on the HP in Claude Desktop.",
-    "click_print_now and click_checkin_now ACTING (they need a signed-in seller portal), and the 3-minute wait with real use of the computer: HP, with his yes in the window for the real run.",
-    "A Bridge older than 0.1.2 (no apps list) and the state 'On, Bridge found, no AI app': covered by the checks, not seen in the real Chrome (this Dell has Claude).",
-    "Self-reload with the new permission: HP."
-  ],
-  "result": "PASS on the Dell; HP: AI route PASS, paper FAIL until the silent-print retry passes",
-  "hp_run": {
-    "run_at": "2026-12-09 ~14:0x IST",
-    "ran_by": "R051 run 3 (Sonnet 5.5) over SSH and the Bridge; the Claude screen was seen by him and relayed by Kartaan Control as his screenshot",
-    "where": "The HP, Chrome Profile 6 (Rumee), Dispatch 1.8.9 loaded unpacked from Downloads\\kartaan-Dispatch (his Load unpacked), Bridge 0.1.2, Claude desktop signed in",
-    "tried": [
-      {
-        "what": "The starter prompt (D1717 words) typed into the signed-in Claude on the HP",
-        "result": "Claude called \"Kartaan: Click status\", read version 1.8.9 and check-ins on, listed the six tools and asked what he wants (his screenshot, not reproduced here)",
-        "pass": true
-      },
-      {
-        "what": "click_status through the Bridge from the Dell over SSH, after the switch was on",
-        "result": "Answered version 1.8.9, check-ins on, next round time, no waiting-for-seller items, three platforms with no cutoffs set",
-        "pass": true
-      },
-      {
-        "what": "Bridge file on the HP lists Dispatch",
-        "result": "Done by Control running setup over SSH with Chrome and Claude closed (my run could not: the helper was in use)",
-        "pass": true
-      },
-      {
-        "what": "click_set_cutoff through the AI: Meesho cutoff 12:00, reminder 15 min (his D1730)",
-        "result": "Dispatch answered platform meesho, time 12:00, remind_min 15",
-        "pass": true
-      },
-      {
-        "what": "click_print_now for Meesho through the AI (D1729), at 15:49 IST",
-        "result": "Started at once (the computer was not in use). Dispatch's own log (click_last_runs) then said: \"Something went wrong and nothing was printed: open Meesho's Orders page in a tab once, signed in, so Dispatch can use it.\" So the AI route works and Dispatch answered honestly; nothing printed because no Meesho Orders tab was open on the HP. SECOND TRY, 16:01 IST, with a signed-in Meesho Orders tab open (Control had opened supplier.meesho.com/panel/v3/new/fulfillment/xuptj/orders/pending in the HP Rumee Chrome) and screenshots every 5 s of the HP desktop: the call started and waited for the computer to be left alone for 3 minutes; at 16:06:11 Dispatch's log said \"Printed 2 - did you get 2? Labels made for 2 of 2 orders.\" Screenshots showed Dispatch on the Meesho Ready to Ship list (5 orders), then a tab \"Kartaan Dispatch - labels\" (chrome-extension print page) with the labels for 2 sheets and the Chrome print dialog, destination H30C-lite, black and white. Whether the paper came out is the question Dispatch asks him; nobody has answered it in this record. ANSWER (his, 9 Dec ~16:2x): \"no nothing printed\": the Chrome print box was never pressed, because silent printing (Chrome's --kiosk-printing, D1266) was off on the HP. Control added it to the HP shortcuts afterwards (his yes, D1731). The orders are not marked printed: Dispatch marks only on his \"got them\" answer (print-flow.js printClick), and he never pressed it.",
-        "pass": "AI route PASS; paper FAIL"
-      },
-      {
-        "what": "click_checkin_now through the AI (D1729: accepts orders as his Accepting settings say), at 15:49 IST",
-        "result": "Queued, then a round \"started by your AI\" ran at 10:20:47 UTC, followed by Flipkart (To Pack, To Accept) and Meesho (On Hold, Pending, Ready to Ship) tab clicks, the same round the panel button makes. click_checkin_log shows it.",
-        "pass": true
-      },
-      {
-        "what": "click_print_now meesho again at 16:24 IST, after Control restarted the HP Chrome with --kiosk-printing",
-        "result": "Dispatch said it needed a Meesho Orders tab: the restart had closed it (screenshot: only \"New Tab\" and the Dispatch panel).",
-        "pass": false
-      },
-      {
-        "what": "click_print_now meesho again at 16:26 IST with a signed-in Meesho Orders tab open",
-        "result": "Dispatch said: \"Nothing to print. The Ready to Ship list shows 5 orders; none was picked. 5 label already made (not Not Downloaded).\" Meesho had marked the 2 labels from the first print as Downloaded, and Dispatch fetches only Not Downloaded ones, so his answer No did not make them printable again. No file of those labels was in the HP Downloads folder.",
-        "pass": false
-      }
-    ],
-    "findings": [
-      "Setup did not set up Claude desktop on the HP (that app keeps its settings under Claude-Data); Control added the Kartaan tool by hand. Logged on R936.",
-      "The tool names still say click_; he wants Dispatch.",
-      "The setup message mentions Claude Code to every seller, and setup refuses while Chrome or the AI app is open.",
-      "Chrome showed no Dispatch on Profile 6 earlier; cause unproven.",
-      "There is no AI tool to set print times (only the cutoff); he enters them in the panel's Printing tab by hand. A Bridge tool for it would be a new row.",
-      "Printing needs the platform's Orders page open in a tab, signed in; the AI cannot open it. The card could say so.",
-      "Catching up a print missed while the computer was off is not supported: Dispatch asks him instead.",
-      "The tool cannot print \"one order\": it prints everything due by the next cutoff (2 of 2 here).",
-      "Screenshots of the run hold customer names and addresses, so they stay on the HP (C:\\Users\\suruc\\r051-run) and in the session folder, never in the repository.",
-      "Paper FAIL on the first real print: the flow reached Chrome's own print dialog and stopped there, because silent printing was off. A silent print needs --kiosk-printing on the Chrome shortcuts (now added on the HP); the Dispatch card and the install page must say so (his D1731: no Bridge in the print flow).",
-      "The \"did you get N?\" question can only be answered by pressing its pop-up; the AI has no tool for it, and while it is open a new print time does not print (D652).",
-      "Dispatch prints only with a Meesho Orders tab open and signed in: after any Chrome restart an unattended print fails until a tab is open.",
-      "After \"No, nothing printed\", the labels cannot be fetched again (Meesho shows them Downloaded) and are not in Downloads either: a row for Control."
-    ],
-    "still_open": [
-      "OWED: the silent print proof, kiosk-printing on, through the whole flow (Dispatch hands the label to the Cropper, gets it back, prints), with FRESH Not Downloaded Meesho orders: the next real Meesho print (his print time once entered), watched, paper confirmed by him. No test hook and no copy (Control, 9 Dec ~17:0x).",
-      "His four Meesho print times entered in the Printing tab (no AI tool for it).",
-      "The browser permission prompt for nativeMessaging: not seen by me; the Bridge answered, so it was granted."
-    ],
-    "result": "AI route PASS (prompt, status, self-reload x2, cutoff, check-in, print flow to the print box); PAPER NOT YET PROVED: first print stopped at the print box (kiosk-printing was off), the retries found nothing to print; the silent print proof is owed",
-    "self_reload": {
-      "how": "A stamped test build 1.8.9.1 (same permissions, only the version changed) was copied into his loaded folder on the HP at 13:58; the stamp file last.",
-      "first": "Dispatch's Bridge link closed at 14:01:21 (about 3 minutes later, the computer idle). After he turned the switch on, click_status said version 1.8.9.1 and his screenshot showed header \"Version 1.8.9.1\", \"On - Kartaan Bridge found\", \"Up to date.\". PASS",
-      "second": "The real 1.8.9 files were copied back at 14:45:19; the link closed at 14:52 (about 7 minutes, inside the 10 minute check). After he turned the switch on again (Bridge connection started 09:54:37 UTC), click_status said version 1.8.9 and his screenshot showed \"Version 1.8.9\". PASS",
-      "finding": "Every reload, self or by hand, turns \"Let my AI run Dispatch\" off (it is kept per Chrome session by design); the seller must switch it on again after an update. Seen both times. The card should say so.",
-      "note": "Between his \"done\" and the switch really reaching the Bridge there was a gap of minutes (my read at 15:23 said off, the connection started 15:24): a timing gap, not a fault, as the second read agreed with his screenshot."
-    }
+ "record": "working",
+ "commit": "578c052 (code unchanged since except 9002234: stale-answer clearing, item length cap, tests, manual line)",
+ "run_at": "2026-12-09",
+ "tool": "A real Chrome 158 (own empty profile, started by a script and driven over its debug port), the built Dispatch 1.8.9 loaded unpacked as extension ikhepghbkckopgbgfnpibcblmjagdkla, and the real Kartaan Bridge 0.1.2 exe (built from branch r933-apps 2d1ffb4) registered as the native host com.kartaan.bridge. The AI side was a script speaking MCP to 'kartaan-bridge.exe --mcp' exactly as an AI app does.",
+ "invoked_as": "On the Dell, not the HP (HP asleep). Test-only difference: the test copy of the manifest had nativeMessaging as a normal permission, because Chrome's permission prompt cannot be pressed by a script. The test registry key and the Bridge's test folder were removed after.",
+ "ran_by": "R051 run 2 (Sonnet 5.5)",
+ "tried": [
+  {
+   "what": "Open the panel's Tools tab: the card in its first look",
+   "result": "Shows the five shared lines (MCP line now plain words, AI-app-of-your-choice line) and the button 'Let my AI run Dispatch'",
+   "pass": true
   },
-  "one_order_test": {
-    "commit": "e62edd2",
-    "hp_build": "1.8.9.2",
-    "result": "his button press printed one order per press; his Yes marked it printed; ran twice (2 orders marked); other orders untouched"
+  {
+   "what": "Press the button with the real Bridge installed",
+   "result": "Card became 'On — Kartaan Bridge found' with the three lines, the starter prompt box 'Use the Kartaan tools to show Dispatch status', a Copy button and Stop. Saved state: version 0.1.2, apps ['claude'] (the Bridge found Claude's folders on this Dell)",
+   "pass": true
+  },
+  {
+   "what": "Press Copy",
+   "result": "The button said 'Copied' and the clipboard, read back by the page, held exactly the starter prompt (test granted the page clipboard-read; the product only writes)",
+   "pass": true
+  },
+  {
+   "what": "AI side: tools/list through the Bridge",
+   "result": "All six click_* tools listed with the other products' tools",
+   "pass": true
+  },
+  {
+   "what": "click_status",
+   "result": "Answered: version 1.8.9, minutes_left 60, the three platforms, check-ins off",
+   "pass": true
+  },
+  {
+   "what": "click_set_cutoff meesho 17:30 / 30, then click_status again",
+   "result": "Saved; the second status showed the meesho cutoff 17:30, remindMin 30",
+   "pass": true
+  },
+  {
+   "what": "click_set_cutoff with platform ebay",
+   "result": "Refused with 'platform must be one of: meesho, flipkart, amazon' (isError)",
+   "pass": true
+  },
+  {
+   "what": "click_print_now flipkart with no cutoff",
+   "result": "Refused: 'There is no cutoff set for Flipkart. Set one with click_set_cutoff first.' Nothing printed",
+   "pass": true
+  },
+  {
+   "what": "click_checkin_now with check-ins off",
+   "result": "Refused: 'Check-ins are off...' Nothing opened",
+   "pass": true
+  },
+  {
+   "what": "click_last_runs and click_checkin_log",
+   "result": "Answered with empty lists (fresh profile)",
+   "pass": true
   }
+ ],
+ "not_tried_here": [
+  "The browser's own permission prompt for nativeMessaging (a script cannot press it): to be pressed by him on the HP.",
+  "The starter prompt typed into Claude: the Claude Code program on this Dell is signed out ('OAuth session expired'), so no AI model was run here. The Bridge side of the same words (click_status) is proved above. To try on the HP in Claude Desktop.",
+  "click_print_now and click_checkin_now ACTING (they need a signed-in seller portal), and the 3-minute wait with real use of the computer: HP, with his yes in the window for the real run.",
+  "A Bridge older than 0.1.2 (no apps list) and the state 'On, Bridge found, no AI app': covered by the checks, not seen in the real Chrome (this Dell has Claude).",
+  "Self-reload with the new permission: HP."
+ ],
+ "result": "PASS on the Dell; HP: AI route PASS, paper FAIL until the silent-print retry passes",
+ "hp_run": {
+  "run_at": "2026-12-09 ~14:0x IST",
+  "ran_by": "R051 run 3 (Sonnet 5.5) over SSH and the Bridge; the Claude screen was seen by him and relayed by Kartaan Control as his screenshot",
+  "where": "The HP, Chrome Profile 6 (Rumee), Dispatch 1.8.9 loaded unpacked from Downloads\\kartaan-Dispatch (his Load unpacked), Bridge 0.1.2, Claude desktop signed in",
+  "tried": [
+   {
+    "what": "The starter prompt (D1717 words) typed into the signed-in Claude on the HP",
+    "result": "Claude called \"Kartaan: Click status\", read version 1.8.9 and check-ins on, listed the six tools and asked what he wants (his screenshot, not reproduced here)",
+    "pass": true
+   },
+   {
+    "what": "click_status through the Bridge from the Dell over SSH, after the switch was on",
+    "result": "Answered version 1.8.9, check-ins on, next round time, no waiting-for-seller items, three platforms with no cutoffs set",
+    "pass": true
+   },
+   {
+    "what": "Bridge file on the HP lists Dispatch",
+    "result": "Done by Control running setup over SSH with Chrome and Claude closed (my run could not: the helper was in use)",
+    "pass": true
+   },
+   {
+    "what": "click_set_cutoff through the AI: Meesho cutoff 12:00, reminder 15 min (his D1730)",
+    "result": "Dispatch answered platform meesho, time 12:00, remind_min 15",
+    "pass": true
+   },
+   {
+    "what": "click_print_now for Meesho through the AI (D1729), at 15:49 IST",
+    "result": "Started at once (the computer was not in use). Dispatch's own log (click_last_runs) then said: \"Something went wrong and nothing was printed: open Meesho's Orders page in a tab once, signed in, so Dispatch can use it.\" So the AI route works and Dispatch answered honestly; nothing printed because no Meesho Orders tab was open on the HP. SECOND TRY, 16:01 IST, with a signed-in Meesho Orders tab open (Control had opened supplier.meesho.com/panel/v3/new/fulfillment/xuptj/orders/pending in the HP Rumee Chrome) and screenshots every 5 s of the HP desktop: the call started and waited for the computer to be left alone for 3 minutes; at 16:06:11 Dispatch's log said \"Printed 2 - did you get 2? Labels made for 2 of 2 orders.\" Screenshots showed Dispatch on the Meesho Ready to Ship list (5 orders), then a tab \"Kartaan Dispatch - labels\" (chrome-extension print page) with the labels for 2 sheets and the Chrome print dialog, destination H30C-lite, black and white. Whether the paper came out is the question Dispatch asks him; nobody has answered it in this record. ANSWER (his, 9 Dec ~16:2x): \"no nothing printed\": the Chrome print box was never pressed, because silent printing (Chrome's --kiosk-printing, D1266) was off on the HP. Control added it to the HP shortcuts afterwards (his yes, D1731). The orders are not marked printed: Dispatch marks only on his \"got them\" answer (print-flow.js printClick), and he never pressed it.",
+    "pass": "AI route PASS; paper FAIL"
+   },
+   {
+    "what": "click_checkin_now through the AI (D1729: accepts orders as his Accepting settings say), at 15:49 IST",
+    "result": "Queued, then a round \"started by your AI\" ran at 10:20:47 UTC, followed by Flipkart (To Pack, To Accept) and Meesho (On Hold, Pending, Ready to Ship) tab clicks, the same round the panel button makes. click_checkin_log shows it.",
+    "pass": true
+   },
+   {
+    "what": "click_print_now meesho again at 16:24 IST, after Control restarted the HP Chrome with --kiosk-printing",
+    "result": "Dispatch said it needed a Meesho Orders tab: the restart had closed it (screenshot: only \"New Tab\" and the Dispatch panel).",
+    "pass": false
+   },
+   {
+    "what": "click_print_now meesho again at 16:26 IST with a signed-in Meesho Orders tab open",
+    "result": "Dispatch said: \"Nothing to print. The Ready to Ship list shows 5 orders; none was picked. 5 label already made (not Not Downloaded).\" Meesho had marked the 2 labels from the first print as Downloaded, and Dispatch fetches only Not Downloaded ones, so his answer No did not make them printable again. No file of those labels was in the HP Downloads folder.",
+    "pass": false
+   }
+  ],
+  "findings": [
+   "Setup did not set up Claude desktop on the HP (that app keeps its settings under Claude-Data); Control added the Kartaan tool by hand. Logged on R936.",
+   "The tool names still say click_; he wants Dispatch.",
+   "The setup message mentions Claude Code to every seller, and setup refuses while Chrome or the AI app is open.",
+   "Chrome showed no Dispatch on Profile 6 earlier; cause unproven.",
+   "There is no AI tool to set print times (only the cutoff); he enters them in the panel's Printing tab by hand. A Bridge tool for it would be a new row.",
+   "Printing needs the platform's Orders page open in a tab, signed in; the AI cannot open it. The card could say so.",
+   "Catching up a print missed while the computer was off is not supported: Dispatch asks him instead.",
+   "The tool cannot print \"one order\": it prints everything due by the next cutoff (2 of 2 here).",
+   "Screenshots of the run hold customer names and addresses, so they stay on the HP (C:\\Users\\suruc\\r051-run) and in the session folder, never in the repository.",
+   "Paper FAIL on the first real print: the flow reached Chrome's own print dialog and stopped there, because silent printing was off. A silent print needs --kiosk-printing on the Chrome shortcuts (now added on the HP); the Dispatch card and the install page must say so (his D1731: no Bridge in the print flow).",
+   "The \"did you get N?\" question can only be answered by pressing its pop-up; the AI has no tool for it, and while it is open a new print time does not print (D652).",
+   "Dispatch prints only with a Meesho Orders tab open and signed in: after any Chrome restart an unattended print fails until a tab is open.",
+   "After \"No, nothing printed\", the labels cannot be fetched again (Meesho shows them Downloaded) and are not in Downloads either: a row for Control."
+  ],
+  "still_open": [
+   "OWED: the silent print proof, kiosk-printing on, through the whole flow (Dispatch hands the label to the Cropper, gets it back, prints), with FRESH Not Downloaded Meesho orders: the next real Meesho print (his print time once entered), watched, paper confirmed by him. No test hook and no copy (Control, 9 Dec ~17:0x).",
+   "His four Meesho print times entered in the Printing tab (no AI tool for it).",
+   "The browser permission prompt for nativeMessaging: not seen by me; the Bridge answered, so it was granted."
+  ],
+  "result": "AI route PASS (prompt, status, self-reload x2, cutoff, check-in, print flow to the print box); PAPER NOT YET PROVED: first print stopped at the print box (kiosk-printing was off), the retries found nothing to print; the silent print proof is owed",
+  "self_reload": {
+   "how": "A stamped test build 1.8.9.1 (same permissions, only the version changed) was copied into his loaded folder on the HP at 13:58; the stamp file last.",
+   "first": "Dispatch's Bridge link closed at 14:01:21 (about 3 minutes later, the computer idle). After he turned the switch on, click_status said version 1.8.9.1 and his screenshot showed header \"Version 1.8.9.1\", \"On - Kartaan Bridge found\", \"Up to date.\". PASS",
+   "second": "The real 1.8.9 files were copied back at 14:45:19; the link closed at 14:52 (about 7 minutes, inside the 10 minute check). After he turned the switch on again (Bridge connection started 09:54:37 UTC), click_status said version 1.8.9 and his screenshot showed \"Version 1.8.9\". PASS",
+   "finding": "Every reload, self or by hand, turns \"Let my AI run Dispatch\" off (it is kept per Chrome session by design); the seller must switch it on again after an update. Seen both times. The card should say so.",
+   "note": "Between his \"done\" and the switch really reaching the Bridge there was a gap of minutes (my read at 15:23 said off, the connection started 15:24): a timing gap, not a fault, as the second read agreed with his screenshot."
+  }
+ }
 }

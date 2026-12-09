@@ -1,0 +1,18 @@
+{
+ "record": "proving",
+ "commit": "e62edd231475a63be8661d0b2af62de0d981c13f",
+ "run_at": "2026-12-09",
+ "tool": "by hand (D1550/D1558: no proving script on this computer): a ten-line helper replaced one chosen program line in a clean copy, ran ONE test file (test-ai-drive, test-panel or test-panel-page), expected it red, restored the line",
+ "invoked_as": "node prove.js <copy> <list> with 70 chosen faults across ai-drive.js, self-reload.js, panel-tools.js, panel.js, manifest.json",
+ "ran_by": "R051 run 2 (Sonnet 5.5)",
+ "found": [
+  "70 faults put in, 70 seen red. First run: 48 red of 62 with 13 real survivors; a check was written for each (typed time as an array, waiting prints, alarm clearing, switch-off, the 30 minute limit and its exact edge, self-reload waiting, the words and the permission, the card redrawing); then 70 of 70 red. After the review a further 8 faults for the new lines (Stop stays Stop, round catch, accept notes, ending the AI's waiting print) all red.",
+  "ROUND 2 on 9002234: 87 changes of the program lines incl. the new card, Copy, links, apps handling and worker-restart clearing: 87 red after adding checks for the 30-minute edge, the apps cap, item length, a failing Copy, the stale-answer clear and the lastCall refresh."
+ ],
+ "lines_tried": 70,
+ "survivors": [],
+ "not_covered": "Not every changed line was taken out one by one (this is not the whole-line run GitHub does for Click): the chosen faults are every behaviour line of ai-drive.js's new code, the card's states and words, the permission, the self-reload wait. Not tried: panel.css, CHANGELOG/MANUAL/PRIVACY/STORE-LISTING words, version numbers (the release rules check those), and the lines of unchanged code the round only calls.",
+ "after_9002234": "97505fb changed only the starter prompt words (panel-tools.js AI_PROMPT, his D1717) and the three test lines that quote them (tools/test-panel-page.js, tools/test-panel.js). No other product line changed since 9002234 (d13cef3 was records only). test-panel-page, test-ai-drive, test-panel and check.js all pass on 97505fb. The new words have not yet been tried in a signed-in Claude (waits on his sign-in on the HP, R051H).",
+ "after_e62edd2": "e62edd2 (his D1734) adds a one-order test print: panel button 'Test: print one order' on the Meesho card sends KC_PRINT_NOW with only:1; print-flow.js passes only to printStart/the source (and skips labels kept from an earlier try); meesho-label-walk.js slices the pick to its first order. Lines: print-flow.js (printStart, printNow, message listener), meesho-label-walk.js (walk, source), panel-print-ui.js (button). No new permission, no new message type, no new network use; only===1 counts, any other value is the normal print; message still accepted only from panel.html. New checks: test-meesho-walk (10 runs, exactly one order, one Label press), test-print (2 checks), test-panel-page (button only on Meesho, sends only:1). All tools/test-*.js and check.js pass. Fault-injection on the changed lines: 8 of 9 faults turned a check red; survivor is the browser-only wiring line printSources.meesho passing opts.only (covered by running it on the HP). Tried for real on the HP with 1.8.9.2 on 9 Dec ~21:0x: his button press printed one Meesho label each time and his Yes marked it printed (kcPrintLog 'Answered: got them. Marked as printed.'); it ran twice, 2 orders printed and marked. Control relays that he says it printed (21:0x); I did not see the paper.",
+ "code_commit": "e62edd231475a63be8661d0b2af62de0d981c13f"
+}
