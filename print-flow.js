@@ -203,22 +203,24 @@ async function printStart(p, at, since = Date.now(), byHand = false, only = 0) {
     if (p === 'meesho' && fetched && fetched.length) left = PRINT_MEESHO_LEFT;
     const r = await bridgeRun({ platform: p, files }).catch(async e => { await hold(got); throw e; });
     if (!r.ok) await hold(got);   // the labels are made on Meesho: keep them for the next try, whatever the reason (busy, page broke)
+    if (!r.ok && r.reason === printBusy && p === 'flipkart' && files.length) return await stop('The Label Cropper is busy. ' + files.length + ' Flipkart order(s) already moved to Pending RTD (Flipkart does that when Print Labels is pressed) and their labels were not printed: print them from Downloads, then press Mark RTD yourself. Nothing was marked.');
     if (!r.ok && r.reason === printBusy) {   // something else is using the cropper: try again in a minute, same record
       await runPut(p, { at, state: 'waiting', since, msg: PRINT_WAIT_MSG });
       return chrome.alarms.create(PRINT_WAIT + p, { delayInMinutes: 1 });
     }
     if (r.ok) await chrome.storage.session.remove(heldKey);
+    if (!r.ok && p === 'flipkart') left = ' The Flipkart order(s) already moved to Pending RTD (Flipkart does that when Print Labels is pressed); their label file(s) are in your Downloads folder. Nothing was marked.';
     if (!r.ok) return await stop('Labels were not made: ' + r.reason + ' Nothing was printed.' + left, r.reason);
     const mode = ((saved[PRINT_KEY] || {})[p] || {}).mode;
     await (Object.prototype.hasOwnProperty.call(PRINT_MODES, mode) ? PRINT_MODES[mode] : PRINT_MODES.silent)(PRINT_PDFS + p + '_' + at, r.outputs);
-    // The platform's own step once the print is sent with no fault (Flipkart: save the ready file, then Mark RTD). Never before the print.
-    const after = got && !Array.isArray(got) && typeof got.afterPrint === 'function' ? await got.afterPrint(r.outputs).catch(e => 'The labels were printed, but the step after it did not finish: ' + (e && e.message || e)) : '';
+    // The platform's own step once the print is sent (Flipkart: save a ready copy). What marks an order done on the platform waits for his Yes below.
+    const after = got && !Array.isArray(got) && typeof got.afterPrint === 'function' ? await got.afterPrint(r.outputs, { ordersOut: r.count.ordersOut, leftOut: r.leftOut || [] }).catch(e => 'The labels were printed, but the step after it did not finish: ' + (e && e.message || e)) : '';
     // The orders a Yes marks printed are the ones the walk fetched, never the ones the cropper page says it read (N9).
     // A file the cropper left out (leftOut names it) is not printed, so its order is not marked: the walk's files and ids go in the same order.
     const out = new Set((r.leftOut || []).map(x => x && x.file)), kept = fetched && fetched.length === files.length ? fetched.filter((id, i) => !out.has(files[i].name)) : fetched;
     const orderIds = fetched ? kept.filter(id => typeof id === 'string' && !r.alreadyPrinted.includes(id))
       : r.rows.filter(o => o && typeof o.orderId === 'string' && !r.alreadyPrinted.includes(o.orderId)).map(o => o.orderId);
-    const rec = { at, state: 'asked', orderIds, n: r.count.ordersOut, msg: 'Printed ' + r.count.ordersOut + ' — did you get ' + r.count.ordersOut + '? ' + r.count.text + (got && !Array.isArray(got) && got.note ? ' ' + got.note : '') + (after ? ' ' + after : '') };
+    const rec = { at, state: 'asked', orderIds, n: r.count.ordersOut, ...(got && !Array.isArray(got) && got.markJob ? { mark: { ...got.markJob, ordersOut: r.count.ordersOut, leftOut: (r.leftOut || []).length } } : {}), msg: 'Printed ' + r.count.ordersOut + ' — did you get ' + r.count.ordersOut + '? ' + r.count.text + (got && !Array.isArray(got) && got.note ? ' ' + got.note : '') + (after ? ' ' + after : '') };
     await runPut(p, rec);
     await printNote(p, rec.msg, 'ok');
     return printShow(p, rec);
@@ -277,8 +279,10 @@ const printClick = (id, button) => printSerial(async () => {
     }
   }
   await runEnd(p);
-  await printNote(p, button === 0 ? 'Answered: got them. Marked as printed.' : 'Answered: no. Not marked as printed.');
-  if (button !== 0) await printSay(printName(p), 'Not marked as printed.' + (p === 'meesho' ? PRINT_MEESHO_LEFT : ' They will be offered again at the next print time.'));
+  const marked = button === 0 && rec.mark && typeof fkwMarkAfterYes === 'function' ? await fkwMarkAfterYes(rec.mark) : '';   // Flipkart: Mark RTD only now, on his Yes
+  await printNote(p, button === 0 ? 'Answered: got them. Marked as printed.' + (marked ? ' ' + marked : '') : 'Answered: no. Not marked as printed.' + (rec.mark ? ' Mark RTD was not pressed.' : ''));
+  if (marked) await printSay(printName(p), marked);
+  if (button !== 0) await printSay(printName(p), 'Not marked as printed.' + (p === 'meesho' ? PRINT_MEESHO_LEFT : rec.mark ? ' Mark RTD was not pressed: the order(s) wait on Flipkart > Pending RTD.' : ' They will be offered again at the next print time.'));
   if (rec.pendingAt && printPlan(await chrome.storage.local.get([PRINT_KEY, 'kcCutoff']), p).due !== null) await printOffer(p, rec.pendingAt, 'Time to print. Print now?');   // the print time that came while this question was open
 });
 

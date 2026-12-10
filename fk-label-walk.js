@@ -2,12 +2,12 @@
 //
 // The source behind printSources.flipkart: gives print-flow.js the label files of the Flipkart orders due by the cutoff, and a step to run
 // once they are printed. Flipkart's flow (his D668/D671, 9 Dec 2026): accepted orders sit on To Pack -> Pending Label; Print Labels makes the
-// label AND moves the order to Pending RTD by itself; Mark RTD is pressed there, only after the label was printed.
+// label AND moves the order to Pending RTD by itself; Mark RTD is pressed there, only after he says the label printed.
 //   1 the seller's Flipkart tab goes to To Pack (a tab he already has open, else one is opened); anything unlike what Dispatch knows = stop
 //   2 Pending RTD is read first (what is there already), then Pending Label: the "Dispatch by" groups due on or before the cutoff day
 //   3 Print Labels is pressed on one row at a time (as by hand); the label's bytes are caught, two ways (see content/fk-label-walk.js)
-//   4 afterPrint (print-flow.js calls it once the print is sent with no fault): the cropped file is saved, then Mark RTD on exactly the
-//     orders that arrived on Pending RTD during this run (before/after, by SKU). Nothing before the print: a fault earlier leaves them unmarked.
+//   4 afterPrint (print-flow.js calls it once the print is sent): only a ready copy of the cropped file is saved. Mark RTD waits for his Yes on the
+//     notice (fkwMarkAfterYes): then, on exactly the orders that arrived on Pending RTD during this run (before/after, by SKU, capped, see fkwMarkPlan).
 // Flipkart rows carry no order id on screen, so a run is identified by its rows (SKU + count), and Flipkart's own move off Pending Label is
 // what stops a second print. `only` 1 = the test print (his D1734): exactly the first row of the first due group.
 // Before every page action of a timed print the computer must have been left alone for 3 minutes (N063); a print he starts himself does not wait.
@@ -39,6 +39,18 @@ function fkwArrived(before, after) {
   const b = tot(before), a = tot(after), out = {};
   for (const s of Object.keys(a)) if (a[s] - (b[s] || 0) > 0) out[s] = a[s] - (b[s] || 0);
   return out;
+}
+
+// What Mark RTD may press after a print of `printed` orders: only what arrived, never more than was printed, never a SKU that was already waiting on
+// Pending RTD before the run (an older order, its label never printed, could be the one pressed), and nothing when the cropper left a label out.
+// -> { mark: { sku: n }, said: why anything was held back (or '') }
+function fkwMarkPlan(before, after, printed, leftOut) {
+  const arrived = fkwArrived(before, after), had = new Set(before.filter(r => r.count > 0).map(r => r.sku)), mark = {}, held = [];
+  if (leftOut) return { mark, said: 'the Label Cropper left ' + leftOut + ' label(s) out, so Mark RTD was NOT pressed; press it yourself on the orders that were printed' };
+  for (const s of Object.keys(arrived)) { if (had.has(s)) held.push(s); else mark[s] = arrived[s]; }
+  const n = Object.values(mark).reduce((a, b) => a + b, 0);
+  if (n > printed) return { mark: {}, said: 'Pending RTD gained ' + n + ' order(s) but only ' + printed + ' label(s) printed, so Mark RTD was NOT pressed; press it yourself' };
+  return { mark, said: held.length ? 'Mark RTD NOT pressed on ' + held.join(', ') + ' (it was already on Pending RTD before this run); press it yourself if its label was printed' : '' };
 }
 
 // The page-world catch (injected into the page itself, so it must hold everything it uses). Wraps URL.createObjectURL: a Blob that starts "%PDF-",
@@ -94,17 +106,21 @@ async function flipkartWalkRun(shipBy, io, byHand, only) {
     if (!label) break;
     const cap = await io.capture(tab.id);
     try {
-      const r = await ask(tab.id, { type: 'KC_FK_PRESS', pill: st.groups.length > 1 ? label : null });
+      const r = await ask(tab.id, { type: 'KC_FK_PRESS', pill: st.groups.length > 1 ? label : null, single: only === 1 });
       if (r.none) break;
       try { files.push({ ...(await cap.done), name: 'Flipkart_' + (n + 1) + '.pdf' }); }
       catch (e) { throw new Error('Print Labels was pressed on Flipkart (the order moved to Pending RTD) but Dispatch could not take the label file (' + (e && e.message || e) + ').'); }
+      // the pressed row must have left Pending Label before the next press, or the same row would be pressed twice
+      let left = false;
+      for (let k = 0; k < 20 && !left; k++) { const now = await ask(tab.id, { type: 'KC_FK_STATE' }); left = now.labelRows < st.labelRows; if (!left) await new Promise(r2 => setTimeout(r2, 1000)); }
+      if (!left) throw new Error('the pressed order did not leave Pending Label, so Dispatch stopped before pressing again.');
     } catch (e) {
       if (!files.length) throw e;
-      return { files, afterPrint: io.after(tab, before, files.length), note: 'Stopped after ' + files.length + ' label(s): ' + (e && e.message || e) };
+      return { files, afterPrint: io.after(tab, files.length), markJob: { before, labels: files.length }, note: 'Stopped after ' + files.length + ' label(s): ' + (e && e.message || e) };
     } finally { await cap.stop(); }
     if (only !== 1) await io.pause();
   }
-  return { files, afterPrint: io.after(tab, before, files.length) };
+  return { files, afterPrint: io.after(tab, files.length), markJob: { before, labels: files.length } };
 }
 
 // The real Chrome behind `io`.
@@ -113,7 +129,7 @@ const fkwOrders = url => /active-orders/i.test(decodeURIComponent(url || ''));
 const fkwIo = {
   tab: async () => {
     const tabs = await chrome.tabs.query({ url: 'https://seller.flipkart.com/*' });
-    return tabs.find(t => fkwOrders(t.url)) || tabs[0] || await chrome.tabs.create({ url: fkwTabUrl, active: false });
+    return tabs.find(t => fkwOrders(t.url)) || await chrome.tabs.create({ url: fkwTabUrl, active: false });   // never another Flipkart page he has open (a form he is filling)
   },
   toPack: async tab => {
     if (!fkwOrders(tab.url)) await chrome.tabs.update(tab.id, { url: fkwTabUrl });
@@ -127,6 +143,7 @@ const fkwIo = {
     }
     throw new Error('the To Pack page did not open in time (the tab showed ' + String(now.url || '?').replace(/[?#].*$/, '') + (/active-orders/i.test(decodeURIComponent(String(now.url || ''))) ? ' with active-orders' : ' without active-orders') + ', ' + now.status + ').');
   },
+  front: async tab => { await chrome.tabs.update(tab.id, { active: true }); if (tab.windowId !== undefined) await chrome.windows.update(tab.windowId, { focused: true }).catch(() => {}); await new Promise(r => setTimeout(r, 800)); },
   revive: tabId => chrome.scripting.executeScript({ target: { tabId }, files: ['content/fk-orders.js', 'content/fk-label-walk.js'] }).catch(e => console.log('[Kartaan Dispatch] could not put the Flipkart script back: ' + e)),
   alive: () => { const t = setInterval(() => chrome.runtime.getPlatformInfo(() => void chrome.runtime.lastError), 20000); return () => clearInterval(t); },
   call: (tabId, msg) => new Promise(res => chrome.tabs.sendMessage(tabId, msg, r => res(chrome.runtime.lastError ? null : r))),
@@ -159,27 +176,35 @@ const fkwIo = {
       await fkwIo.call(tabId, { type: 'KC_FK_ARM', token: null });
     } };
   },
-  // Run by print-flow.js once the print is sent with no fault: the cropped file saved, then Mark RTD on what arrived on Pending RTD in this run.
-  after: (tab, before, labels) => async outputs => {
-    const said = [];
+  // Run by print-flow.js once the print is sent: the cropped file saved. Mark RTD is NOT pressed here: only after his "Yes, got them" (fkwMarkAfterYes).
+  after: (tab, labels) => async outputs => {
     const stamp = new Date().toLocaleString('sv').replace(/[: ]/g, '-').slice(0, 16);
     try {
-      for (let i = 0; i < outputs.length; i++) await chrome.downloads.download({ url: 'data:application/pdf;base64,' + outputs[i].base64, filename: FKW_FOLDER + '/Flipkart-' + stamp + (outputs.length > 1 ? '-' + (i + 1) : '') + '.pdf', conflictAction: 'uniquify', saveAs: false });
-      said.push('ready file saved in Downloads > ' + FKW_FOLDER);
-    } catch (e) { said.push('could not save the ready file (' + (e && e.message || e) + ')'); }
-    const ask = async msg => { const r = await fkwIo.call(tab.id, msg); if (!r || r.ok === false) throw new Error((r && r.reason) || 'no answer from the Flipkart page'); return r; };
-    await ask({ type: 'KC_FK_SUB', sub: 'rtd' });
-    const arrived = fkwArrived(before, (await ask({ type: 'KC_FK_ROWS' })).rows);
-    let marked = 0;
-    for (const sku of Object.keys(arrived)) marked += (await ask({ type: 'KC_FK_MARK', sku, n: arrived[sku] })).marked;
-    const want = Object.values(arrived).reduce((a, b) => a + b, 0);
-    said.push(want ? 'Mark RTD pressed on ' + marked + ' of ' + want + ' order(s) (' + labels + ' label(s) printed)' : 'Mark RTD NOT pressed: no new order showed on Pending RTD (' + labels + ' label(s) printed); press Mark RTD yourself');
-    return said.join('; ') + '.';
+      for (let i = 0; i < outputs.length; i++) await chrome.downloads.download({ url: 'data:application/pdf;base64,' + outputs[i].base64, filename: FKW_FOLDER + '/Flipkart-' + stamp + (outputs.length > 1 ? '-' + (i + 1) : '') + '.pdf', conflictAction: 'uniquify' });
+      return 'A ready copy is in Downloads > ' + FKW_FOLDER + '. Mark RTD is pressed only when you answer Yes.';
+    } catch (e) { return 'Could not save a ready copy (' + (e && e.message || e) + '). Mark RTD is pressed only when you answer Yes.'; }
   },
 };
+// His "Yes, got them" on the Dispatch notice: the labels really printed, so now Mark RTD (the Flipkart tab is brought to the front first: a page behind another tab
+// did not switch sub-tabs, seen 10 Dec 07:51). job = { before, labels, ordersOut, leftOut }. Returns the words for him; never throws.
+async function fkwMarkAfterYes(job, io = fkwIo) {
+  try {
+    const tab = await io.toPack(await io.tab());
+    if (io.front) await io.front(tab);
+    if (io.revive && !(await io.call(tab.id, { type: 'KC_FK_ROWS' }))) await io.revive(tab.id);
+    const ask = async msg => { const r = await io.call(tab.id, msg); if (!r || r.ok === false) throw new Error((r && r.reason) || 'no answer from the Flipkart page'); return r; };
+    await ask({ type: 'KC_FK_SUB', sub: 'rtd' });
+    const plan = fkwMarkPlan(job.before, (await ask({ type: 'KC_FK_ROWS' })).rows, job.ordersOut, job.leftOut);
+    let marked = 0;
+    for (const sku of Object.keys(plan.mark)) marked += (await ask({ type: 'KC_FK_MARK', sku, n: plan.mark[sku] })).marked;
+    const want = Object.values(plan.mark).reduce((a, b) => a + b, 0);
+    return (want ? 'Mark RTD pressed on ' + marked + ' of ' + want + ' order(s).' : 'Mark RTD NOT pressed: ' + (plan.said || 'no new order showed on Pending RTD') + '.') + (want && plan.said ? ' ' + plan.said + '.' : '');
+  } catch (e) { return 'Mark RTD NOT pressed (' + (e && e.message || e) + '): press it yourself on Flipkart > Pending RTD.'; }
+}
 // The panel's "Test: mark RTD now": ONLY the Pending RTD step, on the one order that is there (its label is already printed); nothing is printed.
 async function fkwMarkNow(io) {
   const tab = await io.toPack(await io.tab());
+  if (io.front) await io.front(tab);
   if (io.revive && !(await io.call(tab.id, { type: 'KC_FK_ROWS' }))) await io.revive(tab.id);
   const ask = async msg => { const r = await io.call(tab.id, msg); if (!r || r.ok === false) throw new Error((r && r.reason) || 'no answer from the Flipkart page: reload the Flipkart tab and press again'); return r; };
   await ask({ type: 'KC_FK_SUB', sub: 'rtd' });
@@ -192,7 +217,7 @@ async function fkwMarkNow(io) {
 if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage) {
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (sender.url !== chrome.runtime.getURL('panel.html') || !msg || msg.type !== 'KC_FK_MARK_NOW') return;   // only the panel, not a seller page's script
-    fkwMarkNow(fkwIo).catch(e => ({ ok: false, reason: String(e && e.message || e) })).then(async r => {
+    (typeof printSerial === 'function' ? printSerial(() => fkwMarkNow(fkwIo)) : fkwMarkNow(fkwIo)).catch(e => ({ ok: false, reason: String(e && e.message || e) })).then(async r => {
       if (typeof printNote === 'function') await printNote('flipkart', 'Test mark RTD now: ' + (r.ok ? 'Mark RTD pressed on ' + r.marked + ' order (' + r.sku + ').' : r.reason)).catch(() => {});
       sendResponse(r);
     });
@@ -201,4 +226,4 @@ if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage)
 }
 if (typeof printSources !== 'undefined') printSources.flipkart = (shipBy, opts) => flipkartWalk(shipBy, fkwIo, !!(opts && opts.byHand), opts && opts.only === 1 ? 1 : 0);
 
-if (typeof module !== 'undefined') module.exports = { fkwDueDay, fkwPick, fkwArrived, flipkartWalk, fkwMarkNow, fkCatchMain };
+if (typeof module !== 'undefined') module.exports = { fkwDueDay, fkwPick, fkwArrived, fkwMarkPlan, flipkartWalk, fkwMarkNow, fkwMarkAfterYes, fkCatchMain };

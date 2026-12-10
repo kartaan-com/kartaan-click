@@ -1,0 +1,44 @@
+{
+ "record": "working",
+ "code": "R943-F1",
+ "commit": "7b040ae",
+ "run_at": "2026-12-10",
+ "tool": "The HP laptop, the real Chrome Profile 6 with the real Flipkart seller panel (signed in), the built Dispatch 1.8.10.x loaded unpacked from C:\\Users\\suruc\\Downloads\\kartaan-Dispatch (test builds 1.8.10.2 to 1.8.10.6 = the files of 7b040ae plus the test-only probe file). Dispatch's own panel buttons were pressed by him; the HP's Downloads folder, Dispatch's own log and screenshots of the HP screen were read by Control and by me.",
+ "invoked_as": "Files copied to the HP by scp (build-stamp.json last), then self-reload or his reload arrow on Dispatch, F5 on Flipkart, then the panel button. Test-only difference: probe-bg.js / probe-content.js (a watcher, never packaged) sat beside the build in 1.8.10.1 to 1.8.10.3.",
+ "ran_by": "R943-F1 (Sonnet 5.5) built and watched; Control read the screens; he pressed the buttons.",
+ "tried": [
+  {
+   "what": "Press 'Test: print one order' on the Flipkart card (build 1.8.10.1), Dispatch presses Print Labels on one order itself",
+   "result": "Flipkart label file arrived in Downloads (download.pdf 112,396 B, 00:10:34) and the Label Cropper made the cropped file (invoice_labels_*.pdf 43,858 B); the print box opened and the label came out on paper (his word, 10 Dec ~00:1x). Card: 'Printed 1 - did you get 1? Labels made for 1 of 1 orders.'",
+   "pass": true
+  },
+  {
+   "what": "The step after the print (Mark RTD) in the same run (builds 1.8.10.2 to 1.8.10.3)",
+   "result": "FAILED: 'The labels were printed, but the step after it did not finish: could not open the Pending RTD sub-tab'. Mark RTD was not pressed, the order stayed on Pending RTD unmarked (the binding condition held). Found on saved live pages: one order is read as two (its group holds two Mark RTD buttons). Fixed in 7b040ae.",
+   "pass": false
+  },
+  {
+   "what": "'Test: mark RTD now' (build 1.8.10.5), tab left on Seller Dashboard",
+   "result": "FAILED: 'the To Pack page did not open in time' (address change after the # ignored by the page). Fixed (proper load after 12 s, 40 s wait, card names what the tab showed).",
+   "pass": false
+  },
+  {
+   "what": "'Test: mark RTD now' (build 1.8.10.6), tab on Seller Dashboard, one order (Bahubali DJ7) on Pending RTD",
+   "result": "Card 'Dec 10, 07:43 AM - Test mark RTD now: Mark RTD pressed on 1 order (Bahubali DJ7).' and the line 'Flipkart: Mark RTD pressed on 1 order (Bahubali DJ7).' (Control's screen read). Exactly one press.",
+   "pass": true
+  },
+  {
+   "what": "Self-load of a build with no new permission (stamp copied last)",
+   "result": "Worked in earlier rounds after 8-15 min of idle; in this round he also pressed the reload arrow by hand.",
+   "pass": true
+  }
+ ],
+ "not_tried": [
+  "ONE press doing the whole flow (Print Labels, label printed, Mark RTD on the order that moved) with the final build: the print half passed on 1.8.10.1 and the Mark RTD half passed alone on 1.8.10.6, but the two have not run together since the fixes.",
+  "'Print now' with several orders (the 'all orders' loop) on the real panel.",
+  "An AI driving it through the Bridge: nothing new for it in this round (Print now / Test buttons are the same panel buttons); not tried for the Flipkart flow.",
+  "Silent print (no print box): a separate round, R951."
+ ],
+ "result": "PARTIAL: print half PASS, Mark RTD half PASS, the two together not yet run on the final build",
+ "tried_this_code": "Build 1.8.10.6 (the files of 7b040ae) on the HP: 'Test: mark RTD now' pressed Mark RTD exactly once on DJ7 starting from Seller Dashboard."
+}

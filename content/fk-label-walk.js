@@ -39,10 +39,10 @@
     if (!(await toPackTab())) return false;
     return !!(await A().waitFor(() => pills().length || rowsOf(A().MODES.label).length || rowsOf(A().MODES.pack).length || emptyHere(), 25000));
   }
-  // What the page showed when a sub-tab would not open, so the card says why (words only, nothing private).
+  // What the page showed when a sub-tab would not open, so the card says why: only counts and yes/no, never any text of the page.
   const seenNow = () => ' [page: ' + (document.visibilityState || '?') + '; chips ' + (chip('Pending Label') ? 'L' : '-') + (chip('Pending RTD') ? 'R' : '-') +
     '; Mark RTD rows ' + rowsOf(A().MODES.pack).length + '; Print Labels rows ' + rowsOf(A().MODES.label).length + '; dialog ' + (document.querySelector('[role="dialog"], [class*="modal" i]') ? 'yes' : 'no') +
-    '; text: ' + document.body.textContent.replace(/\s+/g, ' ').trim().slice(0, 160) + ']';
+    '; empty words label ' + (emptyOf('label') ? 'yes' : 'no') + ', rtd ' + (emptyOf('rtd') ? 'yes' : 'no') + ']';
   async function toSub(sub) {   // 'label' | 'rtd'
     const mode = sub === 'label' ? A().MODES.label : A().MODES.pack;
     if (!(await toPackTab())) return false;
@@ -63,11 +63,12 @@
     chrome.runtime.sendMessage({ type: 'KC_FK_BYTES', size: d.size, base64: d.b64 });
   });
 
-  // A blob: address of this page, or a file of this site — only those; the bytes go back to Dispatch, nowhere else.
+  // A blob: address made by this page, only; the bytes go back to Dispatch, nowhere else. At most 25 MB.
   async function readBlob(url) {
-    if (typeof url !== 'string' || !(url.startsWith('blob:' + location.origin + '/') || url.startsWith(location.origin + '/'))) return { ok: false, reason: 'not an address of this page' };
+    if (typeof url !== 'string' || !url.startsWith('blob:' + location.origin + '/')) return { ok: false, reason: 'not a blob address of this page' };
     // NET-OK: nowhere. `url` is a blob: address of a file this page itself made, checked above; the read stays in the browser.
     const buf = new Uint8Array(await (await fetch(url)).arrayBuffer());
+    if (buf.length > 25 * 1024 * 1024) return { ok: false, reason: 'the file is too big' };
     let s = ''; for (let i = 0; i < buf.length; i += 8192) s += String.fromCharCode(...buf.subarray(i, i + 8192));
     return { ok: true, base64: btoa(s) };
   }
@@ -95,6 +96,7 @@
       }
       const row = rowsOf(A().MODES.label)[0];
       if (!row) return { ok: true, none: true };
+      if (msg.single && row.count !== 1) return { ok: false, reason: 'the first row is a group of ' + row.count + ' orders, not one, so nothing was pressed' };
       const out = { ok: true, sku: row.sku, count: row.count };
       await A().humanClick(row.el, { native: true });   // one click event only: a second press could make a second label
       return out;
@@ -107,7 +109,7 @@
         const before = rowsOf(A().MODES.pack).length;
         await A().humanClick(row.el, { native: true });
         await A().confirmModalIfAny();
-        if (!(await A().waitFor(() => rowsOf(A().MODES.pack).length < before || emptyHere(), 20000))) return { ok: false, reason: 'Mark RTD did not take effect on the page', marked };
+        if (!(await A().waitFor(() => rowsOf(A().MODES.pack).length < before || emptyOf('rtd'), 20000))) return { ok: false, reason: 'Mark RTD did not take effect on the page', marked };
         marked += row.count; left -= row.count;
         await A().sleep(800);
       }

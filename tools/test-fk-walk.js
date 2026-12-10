@@ -25,18 +25,33 @@ assert.deepStrictEqual(W.fkwArrived([{ sku: 'A', count: 1 }, { sku: 'B', count: 
 
 // ── the walk, with stand-ins ──
 const io = (o = {}) => {
-  const calls = [], tab = { id: 7 };
+  const calls = [], tab = { id: 7 }; let presses = 0;
   const io0 = {
     calls, tab: async () => tab, toPack: async t => t, idle: async () => true, pause: async () => {}, alive: () => () => {},
-    call: async (id, m) => { calls.push(m.type + (m.sub ? ':' + m.sub : '')); return (o.answer && o.answer(m)) || ({
+    call: async (id, m) => { calls.push(m.type + (m.sub ? ':' + m.sub : '')); if (m.type === 'KC_FK_PRESS') presses++; const x = (o.answer && o.answer(m)) || ({
       KC_FK_SUB: { ok: true }, KC_FK_ROWS: { ok: true, rows: [] }, KC_FK_STATE: { ok: true, groups: [{ label: 'Dispatch by 12 PM, Tomorrow', count: 2 }] }, KC_FK_PRESS: { ok: true, sku: 'S', count: 1 },
-    })[m.type]; },
+    })[m.type]; return m.type === 'KC_FK_STATE' && x && x.labelRows === undefined ? { ...x, labelRows: 10 - presses } : x; },   // each press takes one row off Pending Label
     capture: async () => o.capture ? o.capture() : { done: Promise.resolve({ base64: PDF, via: 'page catch' }), stop: async () => { calls.push('stop'); } },
-    after: (t, before, k) => async outputs => { calls.push('afterPrint'); return 'rtd'; },
+    after: (t, k) => async outputs => { calls.push('afterPrint'); return 'rtd'; },
   };
   return io0;
 };
 (async () => {
+  // What may be pressed after his Yes: only what arrived, never more than printed, never an order already waiting, nothing when a label was left out.
+  { const sk = (n, c = 1) => ({ sku: n, count: c });
+    assert.deepStrictEqual(W.fkwMarkPlan([], [sk('A')], 1, 0), { mark: { A: 1 }, said: '' });
+    assert.deepStrictEqual(W.fkwMarkPlan([sk('B')], [sk('B'), sk('A')], 1, 0).mark, { A: 1 });
+    const same = W.fkwMarkPlan([sk('X')], [sk('X', 2)], 1, 0); assert.deepStrictEqual(same.mark, {}); assert.ok(/already on Pending RTD/.test(same.said));
+    const more = W.fkwMarkPlan([], [sk('A'), sk('C')], 1, 0); assert.deepStrictEqual(more.mark, {}); assert.ok(/only 1 label/.test(more.said));
+    const out = W.fkwMarkPlan([], [sk('A')], 1, 1); assert.deepStrictEqual(out.mark, {}); assert.ok(/left 1 label/.test(out.said));
+    ok('Mark RTD plan: arrived only, capped at printed, an older order never pressed, a left-out label stops it'); }
+  { const job = { before: [], labels: 1, ordersOut: 1, leftOut: 0 };
+    const one = io({ answer: m => m.type === 'KC_FK_ROWS' ? { ok: true, rows: [{ sku: 'A', count: 1 }] } : m.type === 'KC_FK_MARK' ? { ok: true, marked: 1 } : null }); one.front = async () => { one.calls.push('front'); };
+    assert.strictEqual(await W.fkwMarkAfterYes(job, one), 'Mark RTD pressed on 1 of 1 order(s).'); assert.deepStrictEqual(one.calls, ['front', 'KC_FK_SUB:rtd', 'KC_FK_ROWS', 'KC_FK_MARK']);
+    const bad = io({ answer: m => m.type === 'KC_FK_SUB' ? { ok: false, reason: 'could not open the Pending RTD sub-tab' } : null }); const t = await W.fkwMarkAfterYes(job, bad);
+    assert.ok(/NOT pressed/.test(t) && /press it yourself/.test(t) && !bad.calls.includes('KC_FK_MARK'));
+    const lo = io({ answer: m => m.type === 'KC_FK_ROWS' ? { ok: true, rows: [{ sku: 'A', count: 1 }] } : null }); assert.ok(/NOT pressed/.test(await W.fkwMarkAfterYes({ ...job, leftOut: 1 }, lo)) && !lo.calls.includes('KC_FK_MARK'));
+    ok('after his Yes: the Flipkart tab is brought to the front, Mark RTD is pressed once; any fault says so and presses nothing'); }
   // "Test: mark RTD now": only the Pending RTD step, exactly one order, exactly one Mark RTD; anything else presses nothing.
   { const one = io({ answer: m => m.type === 'KC_FK_ROWS' ? { ok: true, rows: [{ sku: 'Bahubali DJ7', count: 1 }] } : m.type === 'KC_FK_MARK' ? { ok: true, marked: 1 } : null });
     const r1 = await W.fkwMarkNow(one); assert.strictEqual(JSON.stringify(r1), '{"ok":true,"marked":1,"sku":"Bahubali DJ7"}');
@@ -46,7 +61,7 @@ const io = (o = {}) => {
     const grp = io({ answer: m => m.type === 'KC_FK_ROWS' ? { ok: true, rows: [{ sku: 'A', count: 3 }] } : null }); assert.strictEqual((await W.fkwMarkNow(grp)).ok, false); assert.ok(!grp.calls.includes('KC_FK_MARK'));
     ok('mark RTD now: one order gets one Mark RTD; none, two orders or a group of 3 press nothing and say why'); }
   let w = io(); let r = await W.flipkartWalk(cutTomorrow, w, true, 1);
-  assert.deepStrictEqual(w.calls, ['KC_FK_SUB:rtd', 'KC_FK_ROWS', 'KC_FK_SUB:label', 'KC_FK_STATE', 'KC_FK_STATE', 'KC_FK_PRESS', 'stop']);
+  assert.deepStrictEqual(w.calls, ['KC_FK_SUB:rtd', 'KC_FK_ROWS', 'KC_FK_SUB:label', 'KC_FK_STATE', 'KC_FK_STATE', 'KC_FK_PRESS', 'KC_FK_STATE', 'stop']);
   assert.strictEqual(r.files.length, 1); assert.strictEqual(r.files[0].base64, PDF); assert.strictEqual(r.files[0].name, 'Flipkart_1.pdf'); assert.strictEqual(typeof r.afterPrint, 'function');
   assert.ok(!w.calls.includes('afterPrint') && !w.calls.includes('KC_FK_MARK')); ok('the test print: Pending RTD read first, ONE press, ONE file, and nothing marked RTD by the walk itself');
 

@@ -550,6 +550,17 @@ async function check(name, fn) {
     await setup(['18:00'], ['flipkart']); P.printSources.flipkart = src; bridgeImpl = async () => answer(['A']); const was = chrome.tabs.create; chrome.tabs.create = async () => { throw new Error('no tab'); }; await main('flipkart', T(15, 18, 0)); chrome.tabs.create = was;
     assert.strictEqual(after, 0);
   });
+  await check('R943 F1: Mark RTD waits for his Yes: Yes presses it (words in the log), No presses nothing and says so', async () => {
+    let marks = [];
+    global.fkwMarkAfterYes = async job => { marks.push(job); return 'Mark RTD pressed on 1 of 1 order(s).'; };
+    const src = async () => ({ files: [{ name: 'l.pdf', base64: 'JVBERg==' }], markJob: { before: [], labels: 1 } });
+    await setup(['18:00'], ['flipkart']); P.printSources.flipkart = src; bridgeImpl = async () => answer(['A']);
+    await main('flipkart', T(15, 18, 0)); assert.strictEqual(marks.length, 0, 'not before his answer'); const rec = store.kcPrintRun_flipkart; assert.strictEqual(rec.state, 'asked'); assert.strictEqual(rec.mark.ordersOut, 1); assert.strictEqual(rec.mark.leftOut, 0);
+    await click(idOf('flipkart'), 0); assert.strictEqual(marks.length, 1); assert.ok(/Mark RTD pressed on 1 of 1/.test(JSON.stringify(store.kcPrintLog)), JSON.stringify(store.kcPrintLog));
+    marks = []; await setup(['18:00'], ['flipkart']); P.printSources.flipkart = src; bridgeImpl = async () => answer(['A']);
+    await main('flipkart', T(15, 18, 0)); await click(idOf('flipkart'), 1); assert.strictEqual(marks.length, 0); assert.ok(/Mark RTD was not pressed/.test(JSON.stringify(store.kcPrintLog)), JSON.stringify(store.kcPrintLog));
+    delete global.fkwMarkAfterYes;
+  });
   if (failed) { console.log(failed + ' check(s) failed'); process.exit(1); }
   console.log('print checks: all passed');
 })().catch(e => { console.error(e); process.exit(1); });

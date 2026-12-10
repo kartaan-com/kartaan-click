@@ -5,7 +5,7 @@ change whose version is not listed.
 
 ## 1.8.10 — 9 December 2026
 
-Flipkart labels now print by themselves, the way Meesho's do. Keep a Flipkart seller tab open and signed in: at a print time (or on **Print now**) Dispatch opens To Pack → Pending Label, presses **Print Labels** on the orders due by your cutoff, sends the label files through the Label Cropper and prints them. Only after the print is sent does it press **Mark RTD** on those orders, and it saves the ready file in Downloads → Kartaan Dispatch Labels, with the date and time in its name, so a jam can be reprinted. **Test: print one order** is on the Flipkart card too. The old Flipkart label test button is gone.
+Flipkart labels now print by themselves, the way Meesho's do. Keep a Flipkart seller tab open and signed in: at a print time (or on **Print now**) Dispatch opens To Pack → Pending Label, presses **Print Labels** on the orders due by your cutoff, sends the label files through the Label Cropper and prints them. It presses **Mark RTD** only after you answer **Yes** to "did you get them?" (never on No, never for an order already waiting on Pending RTD before the run), and it saves the ready file in Downloads → Kartaan Dispatch Labels, with the date and time in its name, so a jam can be reprinted. **Test: print one order** is on the Flipkart card too. The old Flipkart label test button is gone.
 
 ## 1.8.9 — 9 December 2026
 
