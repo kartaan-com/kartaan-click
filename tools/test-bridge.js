@@ -207,5 +207,16 @@ const result = (id, over = {}) => ({ v: 1, id, type: 'result', outputs: [{ name:
   assert.ok(!f.ok && /did not connect/.test(f.reason));
   assert.strictEqual(sess.kcBridgeTab, undefined);
 
+  // ── the cropper tab never goes into one of Dispatch's own windows ──
+  const made = [];
+  global.ownWindowIds = async () => [11, 12];
+  global.chrome.tabs.create = async o => { made.push(['tab', o.windowId]); return { id: nextTab++ }; };
+  global.chrome.windows = { getAll: async () => [{ id: 11 }, { id: 3 }, { id: 12 }], create: async () => { made.push(['window']); return { tabs: [{ id: nextTab++ }] }; } };
+  await B.bridgeRun({ platform: 'flipkart', files });
+  global.chrome.windows.getAll = async () => [{ id: 11 }];
+  await B.bridgeRun({ platform: 'flipkart', files });
+  assert.deepStrictEqual(made, [['tab', 3], ['window']]);
+  delete global.ownWindowIds;
+
   console.log('bridge checks: all passed');
 })().catch(e => { console.error(e); process.exit(1); });

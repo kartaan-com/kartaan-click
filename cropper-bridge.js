@@ -83,6 +83,16 @@ function bridgeCount(answer) {
   };
 }
 
+// Never inside one of Dispatch's own windows (accept, check-in, print): each is closed by its owner, taking the cropper tab with it
+// (HP, 10 Dec: two Flipkart runs lost "the cropper tab was closed"). No other window: one of its own.
+async function bridgeOpenTab() {
+  const mine = typeof ownWindowIds === 'function' ? await ownWindowIds() : [];
+  if (!mine.length) return chrome.tabs.create({ url: BRIDGE_URL, active: false });
+  const other = (await chrome.windows.getAll({ windowTypes: ['normal'] })).find(w => !mine.includes(w.id));
+  if (other) return chrome.tabs.create({ url: BRIDGE_URL, active: false, windowId: other.id });
+  return (await chrome.windows.create({ url: BRIDGE_URL, focused: false })).tabs[0];
+}
+
 // ── one run ──
 // Resolves to { ok:true, outputs, rows, report, leftOut, ignored, count, alreadyPrinted } or { ok:false, reason }.
 // It never marks an order printed: printing, and the seller's word on the count, come after.
@@ -113,7 +123,7 @@ async function bridgeRun(req) {
     // Chrome stops an idle worker; the page sends nothing while it crops, so an
     // extension call every 20 s keeps this one alive for the whole run.
     keepAlive = setInterval(() => { chrome.runtime.getPlatformInfo(() => void chrome.runtime.lastError); }, 20 * 1000);
-    const tab = await chrome.tabs.create({ url: BRIDGE_URL, active: false });
+    const tab = await bridgeOpenTab();
     run.tabId = tab.id;
     await chrome.storage.session.set({ [BRIDGE_TAB]: tab.id });
     onRemoved = (tabId) => { if (tabId === run.tabId) run.finish({ ok: false, reason: 'the cropper tab was closed before the labels were ready' }); };
