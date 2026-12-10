@@ -3,6 +3,10 @@
 Newest first. Every released version has an entry here — the repository refuses a
 change whose version is not listed.
 
+## 1.8.10 — 9 December 2026
+
+Flipkart labels now print by themselves, the way Meesho's do. Keep a Flipkart seller tab open and signed in: at a print time (or on **Print now**) Dispatch opens To Pack → Pending Label, presses **Print Labels** on the orders due by your cutoff, sends the label files through the Label Cropper and prints them. Only after the print is sent does it press **Mark RTD** on those orders, and it saves the ready file in Downloads → Kartaan Dispatch Labels, with the date and time in its name, so a jam can be reprinted. **Test: print one order** is on the Flipkart card too. The old Flipkart label test button is gone.
+
 ## 1.8.9 — 9 December 2026
 
 New card on the Tools tab, "Use Dispatch from your AI". It is off until you press "Let my AI run Dispatch". Then an AI app on the same computer can, through the Kartaan Bridge, read Dispatch's status and what it did, set a cutoff, print a platform's labels, and do one check-in round. Anything that works on a seller page waits until the computer has been left alone for 3 minutes. It turns itself off after 60 minutes with no request. The first time, the browser asks for one new permission and you press reload on this extension once.

@@ -281,6 +281,8 @@ you got them; only **yes** marks them printed. If the page looks different from
 what Dispatch knows, it stops and says what differs. A timed print waits until you
 have left the computer alone for three minutes.
 
+Flipkart works the same way from a Flipkart seller tab. Dispatch moves it to To Pack → Pending Label and presses **Print Labels** on the orders in the "Dispatch by" groups due by your cutoff (Flipkart then moves them to Pending RTD by itself). The cropped labels print, and only after that is sent does Dispatch press **Mark RTD** on exactly those orders. The ready file is also saved in Downloads → Kartaan Dispatch Labels, with the date and time in its name. **Test: print one order** takes one order through all of it first.
+
 ---
 
 ## Tool 3 — portal check-ins

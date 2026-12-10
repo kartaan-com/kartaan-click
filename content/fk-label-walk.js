@@ -1,0 +1,123 @@
+// ─── Kartaan Dispatch — the Flipkart label walk, page side (R943 F1) ───
+//
+// What the background worker's walk (fk-label-walk.js) asks of the Flipkart To Pack page. It reuses fk-orders.js as it is: the same row finder
+// and clicks that print labels and mark RTD by hand (MODES.label, MODES.pack), handed over in window.__kcFkApi. Nothing here runs by itself.
+// Flipkart makes the label as a blob: address inside the page, so the bytes come back two ways (the first to arrive wins): the page-world
+// catch below (armed only for one press, one-time token), and a read of the blob: address Chrome is saving.
+'use strict';
+(() => {
+  if (window.__kcFkWalk) return;
+  window.__kcFkWalk = true;
+  const A = () => window.__kcFkApi;
+  const pills = () => A().sectionPills().map(p => ({ el: p, text: A().txt(p) }));
+  const groupsOf = () => pills().map(p => ({ label: A().pillLabel(p.text), count: Number((/\((\d+)\)\s*$/.exec(p.text) || [])[1] || 0) }));
+  // A row is a group of orders: its text says 'N Order(s)' before the SKU. A row whose count cannot be read is left out, never guessed as one.
+  const countIn = r => r.count !== null ? r.count : Number((/(\d{1,3})\s+Orders?\b/i.exec(r.ctx.text) || [])[1]) || null;
+  // One order group can hold a second "Mark RTD" in a child line ("0 Orders — N/A", seen on the live page of 10 Dec 2026): that line reads
+  // the whole group's box, which holds the group's own row, so a box that holds another row is dropped, or one order would count twice.
+  const rowsOf = mode => { const all = A().actionRowButtons(mode).map(r => ({ ...r, count: countIn(r) })); return all.filter(r => !all.some(o => o !== r && r.ctx.node !== o.ctx.node && r.ctx.node.contains(o.ctx.node))); };
+  // The Pending Label / Pending RTD chips share the page; the chip is the element that reads exactly "Pending RTD 28" (innermost).
+  const chip = name => {
+    const re = new RegExp('^' + name + '\\s*\\d*$', 'i');
+    const all = [...document.querySelectorAll('div, span, li, button, a')].filter(e => A().isVisible(e) && A().txt(e).length < 30 && re.test(A().txt(e)));
+    const inner = all.filter(e => !all.some(o => o !== e && e.contains(o)))[0];
+    return inner ? (inner.closest('button') || inner) : null;   // the chip is a button holding the words and the count: press the button
+  };
+  // What each sub-tab says when it has no orders (seen: Pending Label on the saved page of 17 Nov, Pending RTD on the live page 9 Dec 2026).
+  const EMPTY = { label: /packing desk is clear/i, rtd: /nothing pending (in )?here|Everything is marked Ready to Dispatch/i };
+  const emptyOf = sub => EMPTY[sub].test(document.body.textContent.replace(/\s+/g, ' '));
+  const emptyHere = () => emptyOf('label') || emptyOf('rtd');
+  // Opening Active Orders lands on To Accept, which has no Pending Label / Pending RTD sub-tabs: press the To Pack tile first.
+  async function toPackTab() {
+    if (chip('Pending Label') && chip('Pending RTD')) return true;
+    const tile = document.querySelector('[data-testid="tile-pending-to-pack"]');
+    if (!tile) return false;
+    await A().humanClick(tile, { native: true });
+    return !!(await A().waitFor(() => chip('Pending Label') && chip('Pending RTD'), 20000));
+  }
+  async function ready() {
+    if (!(await toPackTab())) return false;
+    return !!(await A().waitFor(() => pills().length || rowsOf(A().MODES.label).length || rowsOf(A().MODES.pack).length || emptyHere(), 25000));
+  }
+  // What the page showed when a sub-tab would not open, so the card says why (words only, nothing private).
+  const seenNow = () => ' [page: ' + (document.visibilityState || '?') + '; chips ' + (chip('Pending Label') ? 'L' : '-') + (chip('Pending RTD') ? 'R' : '-') +
+    '; Mark RTD rows ' + rowsOf(A().MODES.pack).length + '; Print Labels rows ' + rowsOf(A().MODES.label).length + '; dialog ' + (document.querySelector('[role="dialog"], [class*="modal" i]') ? 'yes' : 'no') +
+    '; text: ' + document.body.textContent.replace(/\s+/g, ' ').trim().slice(0, 160) + ']';
+  async function toSub(sub) {   // 'label' | 'rtd'
+    const mode = sub === 'label' ? A().MODES.label : A().MODES.pack;
+    if (!(await toPackTab())) return false;
+    if (rowsOf(mode).length) return true;
+    const c = chip(sub === 'label' ? 'Pending Label' : 'Pending RTD');
+    if (!c) return false;
+    await A().humanClick(c, { native: true });   // Flipkart marks the chosen sub-tab only by colour, so the page is judged by what it then shows
+    await A().sleep(1500);
+    return !!(await A().waitFor(() => rowsOf(mode).length || emptyOf(sub), 15000));
+  }
+
+  // Page-world catch, token and page-to-page messages (see fk-label-walk.js, fkCatchMain). One label, one token, used once.
+  let token = null;
+  window.addEventListener('message', e => {
+    const d = e.data;
+    if (e.source !== window || !d || !token || d.kcFkCatch !== token || typeof d.b64 !== 'string' || !/^JVBER/.test(d.b64)) return;
+    token = null;
+    chrome.runtime.sendMessage({ type: 'KC_FK_BYTES', size: d.size, base64: d.b64 });
+  });
+
+  // A blob: address of this page, or a file of this site — only those; the bytes go back to Dispatch, nowhere else.
+  async function readBlob(url) {
+    if (typeof url !== 'string' || !(url.startsWith('blob:' + location.origin + '/') || url.startsWith(location.origin + '/'))) return { ok: false, reason: 'not an address of this page' };
+    // NET-OK: nowhere. `url` is a blob: address of a file this page itself made, checked above; the read stays in the browser.
+    const buf = new Uint8Array(await (await fetch(url)).arrayBuffer());
+    let s = ''; for (let i = 0; i < buf.length; i += 8192) s += String.fromCharCode(...buf.subarray(i, i + 8192));
+    return { ok: true, base64: btoa(s) };
+  }
+
+  const stat = rows => rows.map(r => ({ sku: r.sku, count: r.count }));
+
+  async function handle(msg) {
+    if (!A()) return { ok: false, reason: 'the Flipkart page script is not loaded: reload the Flipkart tab' };
+    if (msg.type === 'KC_FK_STATE') {
+      if (!(await ready())) return { ok: false, reason: 'the To Pack page did not show its orders in time' };
+      return { ok: true, groups: groupsOf(), labelRows: rowsOf(A().MODES.label).length };
+    }
+    if (msg.type === 'KC_FK_SUB') return (await toSub(msg.sub)) ? { ok: true } : { ok: false, reason: 'could not open the ' + (msg.sub === 'label' ? 'Pending Label' : 'Pending RTD') + ' sub-tab' + seenNow() };
+    if (msg.type === 'KC_FK_ROWS') return { ok: true, rows: stat(rowsOf(A().MODES.pack)) };
+    if (msg.type === 'KC_FK_ARM') { token = typeof msg.token === 'string' ? msg.token : null; return { ok: true }; }
+    if (msg.type === 'KC_LABEL_BLOB') return readBlob(msg.url);
+    if (msg.type === 'KC_FK_PRESS') {   // the first Print Labels row of the group named (or of the only group on screen)
+      const all = pills();
+      if (msg.pill && all.length > 1) {
+        const p = all.find(x => A().pillLabel(x.text) === msg.pill);
+        if (!p) return { ok: false, reason: 'the group "' + msg.pill + '" is not on the page' };
+        await A().humanClick(p.el, { native: true });
+        await A().sleep(1800);
+        await A().waitFor(() => rowsOf(A().MODES.label).length, 15000);
+      }
+      const row = rowsOf(A().MODES.label)[0];
+      if (!row) return { ok: true, none: true };
+      const out = { ok: true, sku: row.sku, count: row.count };
+      await A().humanClick(row.el, { native: true });   // one click event only: a second press could make a second label
+      return out;
+    }
+    if (msg.type === 'KC_FK_MARK') {   // Mark RTD on rows of this SKU until `n` orders are marked; each row's own count is checked first
+      let left = Number(msg.n) || 0, marked = 0;
+      for (let guard = 0; guard < 60 && left > 0; guard++) {
+        const row = rowsOf(A().MODES.pack).find(r => r.sku === msg.sku && r.count !== null && r.count <= left);
+        if (!row) break;
+        const before = rowsOf(A().MODES.pack).length;
+        await A().humanClick(row.el, { native: true });
+        await A().confirmModalIfAny();
+        if (!(await A().waitFor(() => rowsOf(A().MODES.pack).length < before || emptyHere(), 20000))) return { ok: false, reason: 'Mark RTD did not take effect on the page', marked };
+        marked += row.count; left -= row.count;
+        await A().sleep(800);
+      }
+      return { ok: true, marked };
+    }
+  }
+
+  chrome.runtime.onMessage.addListener((msg, sender, respond) => {
+    if (!msg || sender.id !== chrome.runtime.id || typeof msg.type !== 'string' || !/^KC_(FK_|LABEL_BLOB)/.test(msg.type)) return;
+    handle(msg).then(respond, e => respond({ ok: false, reason: String(e && e.message || e) }));
+    return true;
+  });
+})();

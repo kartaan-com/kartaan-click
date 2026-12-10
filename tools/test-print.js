@@ -535,6 +535,21 @@ async function check(name, fn) {
     idleActive = false; await ring('kcPrintWait_meesho', T(15, 18, 1)); assert.strictEqual(store.kcPrintRun_meesho.state, 'asked');
   });
 
+  await check('R943 F1: the platform step after the print (Flipkart: ready file, Mark RTD) runs once the print is sent, its words join the notice, and a failure of it is said, not lost', async () => {
+    await setup(['18:00'], ['flipkart']); bridgeImpl = async () => answer(['A']); let afterWith = null, order = [];
+    const tabsCreate = chrome.tabs.create; chrome.tabs.create = async o => { order.push('print'); return tabsCreate(o); };
+    P.printSources.flipkart = async () => ({ files: [{ name: 'l.pdf', base64: 'JVBERg==' }], afterPrint: async outs => { order.push('after'); afterWith = outs; return 'Mark RTD pressed on 1 of 1 order(s).'; } });
+    await main('flipkart', T(15, 18, 0)); chrome.tabs.create = tabsCreate;
+    assert.deepStrictEqual(order.slice(0, 2), ['print', 'after'], JSON.stringify(order)); assert.ok(afterWith && afterWith.length === 1); assert.ok(/Mark RTD pressed on 1 of 1/.test(store.kcPrintRun_flipkart.msg), store.kcPrintRun_flipkart.msg);
+    await setup(['18:00'], ['flipkart']); bridgeImpl = async () => answer(['A']); P.printSources.flipkart = async () => ({ files: [{ name: 'l.pdf', base64: 'JVBERg==' }], afterPrint: async () => { throw new Error('page changed'); } });
+    await main('flipkart', T(15, 18, 0)); assert.ok(/printed, but the step after it did not finish: page changed/.test(store.kcPrintRun_flipkart.msg), store.kcPrintRun_flipkart.msg);
+  });
+  await check('R943 F1: no print, no after-step: a cropper fault or a print tab that cannot open leaves Mark RTD unpressed', async () => {
+    let after = 0; const src = async () => ({ files: [{ name: 'l.pdf', base64: 'JVBERg==' }], afterPrint: async () => { after++; return 'x'; } });
+    await setup(['18:00'], ['flipkart']); P.printSources.flipkart = src; bridgeImpl = async () => ({ ok: false, reason: 'the cropper page broke.' }); await main('flipkart', T(15, 18, 0));
+    await setup(['18:00'], ['flipkart']); P.printSources.flipkart = src; bridgeImpl = async () => answer(['A']); const was = chrome.tabs.create; chrome.tabs.create = async () => { throw new Error('no tab'); }; await main('flipkart', T(15, 18, 0)); chrome.tabs.create = was;
+    assert.strictEqual(after, 0);
+  });
   if (failed) { console.log(failed + ' check(s) failed'); process.exit(1); }
   console.log('print checks: all passed');
 })().catch(e => { console.error(e); process.exit(1); });

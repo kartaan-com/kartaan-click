@@ -52,12 +52,16 @@ function platformBox(p, saved, said) {
     });
   }); return b; };
   const now = printButton('Print now', 'k-button--main', 0);
-  const testOne = p === 'meesho' ? [printButton('Test: print one order', 'k-button--quiet', 1)] : [];
+  const testOne = p !== 'amazon' ? [printButton('Test: print one order', 'k-button--quiet', 1)] : [];
+  const markNow = p === 'flipkart' ? [button('Test: mark RTD now', 'k-button--quiet', () => {
+    said.textContent = 'Flipkart: marking RTD…';
+    chrome.runtime.sendMessage({ type: 'KC_FK_MARK_NOW' }, r => { void chrome.runtime.lastError; said.textContent = 'Flipkart: ' + (r && r.ok ? 'Mark RTD pressed on ' + r.marked + ' order (' + r.sku + ').' : ((r && r.reason) || 'Dispatch did not answer.')); });
+  })] : [];
   const box = el('div', 'p-platform', null, [el('div', 'p-platform-name', nameOf(p)),
     cutoffRow(p, v, said),
     el('div', 'p-row', null, [el('span', 'p-label', 'Print times'), ...chips, input, add]),
     el('div', 'p-kv', null, [el('span', '', 'Next print'), el('span', '', v.next), el('span', '', 'Last print run'), el('span', '', v.last)])].concat(
-      v.needsCutoff ? [state('Set the cutoff above first: without it nothing prints.', 'no')] : [], [el('div', 'p-actions', null, [now, ...testOne])]));
+      v.needsCutoff ? [state('Set the cutoff above first: without it nothing prints.', 'no')] : [], [el('div', 'p-actions', null, [now, ...testOne, ...markNow])]));
   box.style.borderLeft = '4px solid var(' + COLOUR[p] + ')';
   return box;
 }
