@@ -90,7 +90,11 @@ else {
     text: async n => (await own(n)).text(), bytes: async n => (await own(n)).arrayBuffer(), sha256: hex,
     running: chrome.runtime.getManifest(), busy: reloadBusy, now: Date.now,
     get: async k => (await store.get(k))[k], set: (k, v) => store.set({ [k]: v }), remove: k => store.remove(k),
-    reload: () => chrome.runtime.reload(),
+    reload: async () => {
+      const ai = (await chrome.storage.session.get('kcAiDrive')).kcAiDrive;   // R966: his AI switch stays on across Dispatch's own update
+      if (ai && ai.on) await store.set({ kcAiResume: { at: Date.now(), lastCall: ai.lastCall } });
+      chrome.runtime.reload();
+    },
     tell: text => chrome.notifications.create({ type: 'basic', iconUrl: 'icons/icon128.png', title: 'Kartaan Dispatch', message: text }),
   };
   const look = () => reloadTick(deps).catch(e => console.log('[Kartaan Click] self-reload: ' + e));

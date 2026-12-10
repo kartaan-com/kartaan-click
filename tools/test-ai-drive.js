@@ -47,7 +47,8 @@ function boot(options = {}) {
       },
       local: {
         get: async keys => pick(localData, keys),
-        set: async obj => { Object.assign(localData, obj); }
+        set: async obj => { Object.assign(localData, obj); },
+        remove: async k => { delete localData[k]; }
       }
     },
     alarms: {
@@ -631,6 +632,14 @@ function boot(options = {}) {
     }
 
     console.log('ai-drive: all checks passed');
+    { // R966: the note left by a self-reload turns the switch back on, once; an old note does not
+      const local = { kcAiResume: { at: Date.now(), lastCall: Date.now() - 600000 } };
+      const env = boot({ localData: local }); await settle();
+      assert.strictEqual(env.session.kcAiDrive.on, true); assert.ok(Date.now() - env.session.kcAiDrive.lastCall >= 600000); assert.strictEqual(local.kcAiResume, undefined);
+      const old = { kcAiResume: { at: Date.now() - 3600000, lastCall: Date.now() } };
+      const env2 = boot({ localData: old }); await settle();
+      assert.strictEqual(env2.session.kcAiDrive, undefined); assert.strictEqual(old.kcAiResume, undefined);
+    }
   } catch (err) {
     console.error(err);
     process.exit(1);

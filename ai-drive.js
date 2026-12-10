@@ -168,4 +168,10 @@ else {
     if (!sender || sender.url !== chrome.runtime.getURL('panel.html') || msg.type !== 'KC_AI_SET') return;
     (msg.on === true ? aiOn() : aiOff('')).then(() => sendResponse({ ok: true }), err => sendResponse({ ok: false, reason: err && err.message ? err.message : String(err) })); return true;
   });
+  // R966: the switch goes off with the browser's memory when Dispatch reloads itself for its own update; self-reload.js leaves a note (kcAiResume) so it comes back on.
+  chrome.storage.local.get('kcAiResume').then(async r => {
+    const was = r.kcAiResume; if (!was) return;
+    await chrome.storage.local.remove('kcAiResume');
+    if (Date.now() - was.at < 2 * 60 * 1000) { await aiOn(); await setState({ ...(await getState()), lastCall: was.lastCall }); }
+  }).catch(err => console.log(err));
   getState().then(async st => { if (st && st.on) { await setState({ ...st, version: undefined, apps: undefined }); aiOpen(); } }); }   // a restarted worker has not heard the Bridge yet: the old answer is not shown as current
