@@ -29,8 +29,9 @@
   const emptyHere = () => emptyOf('label') || emptyOf('rtd');
   // Opening Active Orders lands on To Accept, which has no Pending Label / Pending RTD sub-tabs: press the To Pack tile first.
   async function toPackTab() {
-    if (chip('Pending Label') && chip('Pending RTD')) return true;
-    const tile = document.querySelector('[data-testid="tile-pending-to-pack"]');
+    const both = () => chip('Pending Label') && chip('Pending RTD'), toPackTile = () => document.querySelector('[data-testid="tile-pending-to-pack"]');
+    const tile = await A().waitFor(() => (both() ? 'both' : toPackTile()), 25000);   // a window just opened has not drawn the page yet (HP, 10 Dec 11:45)
+    if (tile === 'both') return true;
     if (!tile) return false;
     await A().humanClick(tile, { native: true });
     return !!(await A().waitFor(() => chip('Pending Label') && chip('Pending RTD'), 20000));

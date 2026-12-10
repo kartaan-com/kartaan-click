@@ -135,6 +135,12 @@ const mlwFileFrom = async (item, readBlob) => {
 const mlwIo = {
   tab: async () => (await chrome.tabs.query({ url: 'https://supplier.meesho.com/panel/*' })).find(t => /\/orders\//.test(t.url)) || null,
   toReady: async tab => {
+    // A window just opened by the print run has a tab with no address yet (HP, 10 Dec 11:45): wait for it.
+    for (const t0 = Date.now(); (!tab.url || tab.status === 'loading') && Date.now() - t0 < MLW_PAGE_WAIT_MS;) {
+      await new Promise(r => setTimeout(r, 500));
+      tab = await chrome.tabs.get(tab.id);
+    }
+    if (!tab.url) throw new Error('the Meesho page did not open in time.');
     if (/\/orders\/ready-to-ship\b/.test(tab.url)) return tab;
     await chrome.tabs.update(tab.id, { url: mlwReadyUrl(tab.url) });
     for (const t0 = Date.now(); Date.now() - t0 < MLW_PAGE_WAIT_MS;) {
@@ -163,4 +169,4 @@ const mlwIo = {
 };
 if (typeof printSources !== 'undefined') printSources.meesho = (shipBy, opts) => meeshoLabelWalk(shipBy, mlwIo, !!(opts && opts.byHand), opts && opts.only === 1 ? 1 : 0, opts && opts.tab);
 
-if (typeof module !== 'undefined') module.exports = { mlwMine, mlwKind, meeshoLabelWalk, mlwWhy, mlwPick, mlwDueDay, mlwReadyUrl, mlwDataUrlBase64, mlwIsPdf, mlwFileFrom };
+if (typeof module !== 'undefined') module.exports = { mlwMine, mlwKind, meeshoLabelWalk, mlwWhy, mlwPick, mlwDueDay, mlwReadyUrl, mlwDataUrlBase64, mlwIsPdf, mlwFileFrom, mlwIo };

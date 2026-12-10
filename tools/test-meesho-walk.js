@@ -252,6 +252,9 @@ function io(over = {}) {
     const bad = io(); assert.deepStrictEqual((await W.meeshoLabelWalk(day(18, 12), bad, true, 2)).orderIds, ['A', 'B', 'E']); }
   ok('the one-order test takes exactly one order, ten times; any other value is the normal print');
   { let pauses = 0; await W.meeshoLabelWalk(day(18, 12), io({ pause: async () => { pauses++; } })); assert.strictEqual(pauses, 2); ok('a human-sized pause between orders, none after the last'); }
+  { let reads = 0; global.chrome = { tabs: { get: async () => (++reads < 2 ? { id: 3, status: 'loading' } : { id: 3, status: 'complete', url: 'https://supplier.meesho.com/panel/v3/new/fulfillment/abc/orders/ready-to-ship' }), update: async () => { throw new Error('moved a page that was already right'); } } };
+    const t = await W.mlwIo.toReady({ id: 3 }); assert.ok(/ready-to-ship/.test(t.url)); delete global.chrome; }
+  ok('a window just opened: waits for the tab to have its address');
   finished = true;
   console.log(n + ' checks passed');
 })().catch(e => { console.error('FAILED', e); process.exit(1); });
