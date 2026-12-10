@@ -5,7 +5,7 @@
 // label AND moves the order to Pending RTD by itself; Mark RTD is pressed there, only after he says the label printed.
 //   1 the seller's Flipkart tab goes to To Pack (a tab he already has open, else one is opened); anything unlike what Dispatch knows = stop
 //   2 Pending RTD is read first (what is there already), then Pending Label: the "Dispatch by" groups due on or before the cutoff day
-//   3 Print Labels is pressed on one row at a time (as by hand); the label's bytes are caught, two ways (see content/fk-label-walk.js)
+//   3 all rows are ticked and Print Labels is pressed once (D1743; the test print presses one row); the label's bytes are caught, two ways (see content/fk-label-walk.js)
 //   4 afterPrint (print-flow.js calls it once the print is sent): only a ready copy of the cropped file is saved. Mark RTD waits for his Yes on the
 //     notice (fkwMarkAfterYes): then, on exactly the orders that arrived on Pending RTD during this run (before/after, by SKU, capped, see fkwMarkPlan).
 // Flipkart rows carry no order id on screen, so a run is identified by its rows (SKU + count), and Flipkart's own move off Pending Label is
@@ -110,13 +110,13 @@ async function flipkartWalkRun(shipBy, io, byHand, only, ownTab) {
       if (r.none) break;
       try { files.push({ ...(await cap.done), name: 'Flipkart_' + (n + 1) + '.pdf' }); }
       catch (e) { throw new Error('Print Labels was pressed on Flipkart (the order moved to Pending RTD) but Dispatch could not take the label file (' + (e && e.message || e) + ').'); }
-      // the pressed row must have left Pending Label before the next press, or the same row would be pressed twice
+      // the pressed rows must have left Pending Label before the next press, or they would be pressed twice
       let left = false;
       for (let k = 0; k < 20 && !left; k++) { const now = await ask(tab.id, { type: 'KC_FK_STATE' }); left = now.labelRows < st.labelRows; if (!left) await new Promise(r2 => setTimeout(r2, 1000)); }
-      if (!left) throw new Error('the pressed order did not leave Pending Label, so Dispatch stopped before pressing again.');
+      if (!left) throw new Error('the pressed orders did not leave Pending Label, so Dispatch stopped before pressing again.');
     } catch (e) {
       if (!files.length) throw e;
-      return { files, afterPrint: io.after(tab, files.length), markJob: { before, labels: files.length }, note: 'Stopped after ' + files.length + ' label(s): ' + (e && e.message || e) };
+      return { files, afterPrint: io.after(tab, files.length), markJob: { before, labels: files.length }, note: 'Stopped after ' + files.length + ' label file(s): ' + (e && e.message || e) };
     } finally { await cap.stop(); }
     if (only !== 1) await io.pause();
   }

@@ -110,6 +110,10 @@ const io = (o = {}) => {
     for (const f of ['../content/kc-accept-rules.js', '../content/fk-orders.js', '../content/fk-label-walk.js']) window.eval(fs.readFileSync(path.join(__dirname, f), 'utf8'));
     return msg => new Promise(res => { if (handler(msg, { id: 'me' }, res) !== true) res(undefined); });
   };
+  // On the real page the Print Labels button above the list is greyed out until the box over the table is ticked: the saved page cannot do that itself.
+  const bulkOnTick = hits => { const d = window.document, bulk = () => [...d.querySelectorAll('button')].find(b => b.textContent.trim() === 'Print Labels' && !b.closest('table'));
+    d.addEventListener('change', e => { if (e.target.closest('[data-testid="grid-component-header-selection"]')) bulk().disabled = !e.target.checked; });
+    bulk().addEventListener('click', () => hits.push('bulk')); };
   const html = fs.readFileSync(saved, 'utf8');
   let send = load(html);
   const rows = (await send({ type: 'KC_FK_ROWS' })).rows;
@@ -130,8 +134,12 @@ const io = (o = {}) => {
     send = load(fs.readFileSync(p2, 'utf8')); const st = await send({ type: 'KC_FK_STATE' });
     assert.strictEqual(st.ok, true); assert.strictEqual(JSON.stringify(st.groups), JSON.stringify([{ label: 'Dispatch by 12 PM, Tomorrow', count: 2 }])); assert.strictEqual(st.labelRows, 2);
     const hits = []; [...window.document.querySelectorAll('button')].filter(b => /^print labels?$/i.test(b.textContent.trim()) && !b.disabled).forEach((b, i) => b.addEventListener('click', () => hits.push(i)));
-    const pr = await send({ type: 'KC_FK_PRESS', pill: null }); assert.strictEqual(pr.ok, true); assert.ok(pr.sku && pr.count >= 1); assert.strictEqual(JSON.stringify(hits), '[0]', JSON.stringify(hits) + ' ' + JSON.stringify(pr));
-    ok('page: the real Pending Label page: one group "Dispatch by 12 PM, Tomorrow" (2), two Print Labels rows, and a press lands on exactly the first row button'); }
+    bulkOnTick(hits);
+    const pr = await send({ type: 'KC_FK_PRESS', pill: null, single: true }); assert.strictEqual(pr.ok, true, JSON.stringify(pr)); assert.ok(pr.sku && pr.count >= 1); assert.strictEqual(JSON.stringify(hits), '[0]', JSON.stringify(hits) + ' ' + JSON.stringify(pr));
+    ok('page: the real Pending Label page: one group "Dispatch by 12 PM, Tomorrow" (2), two Print Labels rows, and the test press lands on exactly the first row button');
+    hits.length = 0; const all = await send({ type: 'KC_FK_PRESS', pill: null }); assert.strictEqual(all.ok, true, JSON.stringify(all)); assert.strictEqual(all.count, 2); assert.strictEqual(JSON.stringify(hits), '["bulk"]', JSON.stringify(hits));
+    assert.ok(window.document.querySelector('[data-testid="grid-component-header-selection"] input').checked);
+    ok('page: the real Pending Label page: all orders ticked and the one Print Labels button above the list pressed once, no row button'); }
 
   // His live page, 9 Dec 2026 (Control's read): Active Orders opens on To Accept, which has no sub-tabs; the To Pack tile brings them; Pending RTD with 0 shows
   // "There is nothing pending here!" and picks no colour-free marker. Built from the saved real page, so the rows and the chips are the real ones.
@@ -189,6 +197,7 @@ const io = (o = {}) => {
       else if (/^Pending Label/.test(txtB)) { seen.push('label'); d.body.innerHTML = bodyOf(pages.label); }
       else if (/^print labels?$/i.test(txtB) && !b.disabled) hits.push(txtB);
     }, true);
+    d.addEventListener('change', e => { if (e.target.closest('[data-testid="grid-component-header-selection"]')) [...d.querySelectorAll('button')].find(b => b.textContent.trim() === 'Print Labels' && !b.closest('table')).disabled = false; });
     assert.strictEqual(JSON.stringify((await send({ type: 'KC_FK_SUB', sub: 'rtd' }))), '{"ok":true}');
     assert.strictEqual(JSON.stringify((await send({ type: 'KC_FK_ROWS' })).rows), '[]');
     assert.strictEqual(JSON.stringify((await send({ type: 'KC_FK_SUB', sub: 'label' }))), '{"ok":true}');

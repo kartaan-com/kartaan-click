@@ -33,6 +33,7 @@ const PRINT_WAIT_MS = 2 * 60 * 60 * 1000;  // a print waiting for a free compute
 const PRINT_WAIT_MSG = 'Time to print. Print now? Otherwise it waits for a quiet moment.';
 const PRINT_MEESHO_LEFT = ' Meesho now shows these labels as Downloaded, so Dispatch will not fetch them again: they are in your Downloads folder (Sub_Order_Labels files).';
 const PRINT_MEESHO_KEPT = ' Dispatch keeps these labels and prints them at the next print (for 6 hours, while the browser stays open), so do not print them yourself unless that passes.';
+const PRINT_FLIPKART_KEPT = ' Flipkart already made these labels (the orders are on Pending RTD) and Dispatch keeps them: they print with the next print, or when you press Print now (for 2 days), so do not print them yourself unless that passes. Nothing was marked.';
 const PRINT_SHOWN   = 'kcPrintShown';       // session storage: set once per browser run; gone when the browser closes
 const PRINT_LOG     = 'kcPrintLog';        // [{ ts, p, text, bridge? }] newest first, at most 20: what the last runs did (the panel shows it)
 const PRINT_PLATFORMS = ['meesho', 'flipkart', 'amazon'];
@@ -222,25 +223,38 @@ async function printStart(p, at, since = Date.now(), byHand = false, only = 0) {
     // The cutoff comes from the latest print time that has come round, not from the moment of the click: a late "Print now" is still for today's orders.
     const shipBy = printShipBy((saved.kcCutoff || {})[p], Math.max(at, printLatest(printPlan(saved, p).times, Date.now())));
     if (shipBy === null) return await stop('There is no cutoff set for ' + name + ', so Dispatch cannot tell what to print. Nothing was printed.');
-    // Labels already fetched for THIS print time, kept when the cropper was busy: the walk changes Meesho (the labels stop saying "Not Downloaded"), so it must not run twice.
-    const heldKey = 'kcPrintHeld_' + p, held = ((await chrome.storage.session.get(heldKey))[heldKey]) || null;
-    const hold = g => !Array.isArray(g) && g && g.orderIds && g.orderIds.length ? chrome.storage.session.set({ [heldKey]: { ts: Date.now(), got: g } }).then(() => { if (p === 'meesho') left = PRINT_MEESHO_KEPT; }).catch(e => console.log('[Kartaan Click] could not keep the labels: ' + e)) : null;   // too big to keep: the real reason is still said
+    // Labels already made are kept when the cropper fails them: making them changes the platform (Meesho stops saying "Not Downloaded"; Flipkart moves the order to
+    // Pending RTD), so they are never walked for twice. Meesho: kept labels are used INSTEAD of a walk. Flipkart (R969): a retry of the same print time uses them alone;
+    // a later print walks again and prints them too. Flipkart's are kept in storage that outlives a Chrome restart, for 2 days (one print a day must still find them).
+    const heldKey = 'kcPrintHeld_' + p, box = p === 'flipkart' ? chrome.storage.local : chrome.storage.session, held = ((await box.get(heldKey))[heldKey]) || null;
+    const stash = held && !only && Date.now() - held.ts < (p === 'flipkart' ? 48 : 6) * 3600000 ? held : null, reuse = stash && (p !== 'flipkart' || stash.at === at);
+    const hold = async g => {
+      if (!g || Array.isArray(g) || !g.files || !g.files.length || !(p === 'flipkart' || (g.orderIds && g.orderIds.length))) return false;
+      try { await box.set({ [heldKey]: { ts: stash && p === 'flipkart' ? stash.ts : Date.now(), at, got: g } }); }
+      catch (e) { console.log('[Kartaan Click] could not keep the labels: ' + e); return false; }   // too big to keep: the real reason is still said
+      left = p === 'meesho' ? PRINT_MEESHO_KEPT : PRINT_FLIPKART_KEPT;
+      return true;
+    };
     if (p === 'flipkart' || p === 'meesho') { const why = await acceptBeforePrint(p); if (why) await printNote(p, 'Before printing, not all orders may be accepted: ' + why); }
     // Flipkart and Meesho: the run opens its OWN maximised window for the orders page (as check-ins do) and closes it when the labels are in, so a seller tab he left open, or none, does not matter.
-    const own = !(held && !only && Date.now() - held.ts < 6 * 3600000) && (p === 'flipkart' || p === 'meesho') ? await printOwn(p) : null;
-    let got; try { got = held && !only && Date.now() - held.ts < 6 * 3600000 ? held.got : await source(shipBy, { byHand, ...(only ? { only } : {}), ...(own ? { tab: own } : {}) }); } finally { if (own) await printOwnClose(p); }   // a list of files, or { files, orderIds }: the ids the walk fetched (N9)
+    const own = !reuse && (p === 'flipkart' || p === 'meesho') ? await printOwn(p) : null;
+    let got; try { got = reuse ? stash.got : await source(shipBy, { byHand, ...(only ? { only } : {}), ...(own ? { tab: own } : {}) }); } finally { if (own) await printOwnClose(p); }   // a list of files, or { files, orderIds }: the ids the walk fetched (N9)
+    // R969: Flipkart labels kept from an earlier print go with this one; Mark RTD counts from before THEY were made. File names stay unique (a left-out label is named by file).
+    if (stash && !reuse && p === 'flipkart' && got && !Array.isArray(got)) got = { ...got, files: stash.got.files.map((f, i) => ({ ...f, name: 'Flipkart_kept_' + (i + 1) + '.pdf' })).concat(got.files), markJob: stash.got.markJob || got.markJob };
+    if (p === 'flipkart' && got && got.markJob && !got.afterPrint && typeof fkwIo !== 'undefined') got.afterPrint = fkwIo.after();   // a function is not kept with the labels
     const files = Array.isArray(got) ? got : got && got.files, fetched = got && !Array.isArray(got) && Array.isArray(got.orderIds) ? got.orderIds : null;
     if (!files || files.length === 0) return await stop('Nothing to print.' + (got && got.note ? ' ' + got.note : ''));
     if (p === 'meesho' && fetched && fetched.length) left = PRINT_MEESHO_LEFT;
     const r = await bridgeRun({ platform: p, files }).catch(async e => { await hold(got); throw e; });
-    if (!r.ok) await hold(got);   // the labels are made on Meesho: keep them for the next try, whatever the reason (busy, page broke)
-    if (!r.ok && r.reason === printBusy && p === 'flipkart' && files.length) return await stop('The Label Cropper is busy. ' + files.length + ' Flipkart order(s) already moved to Pending RTD (Flipkart does that when Print Labels is pressed) and their labels were not printed: print them from Downloads, then press Mark RTD yourself. Nothing was marked.');
+    const stored = r.ok || await hold(got);   // whatever the reason (busy, page broke)
+    const flipkartLost = p === 'flipkart' && !stored;
+    if (!r.ok && r.reason === printBusy && flipkartLost) return await stop('The Label Cropper is busy. ' + files.length + ' Flipkart label file(s) could not be kept: those orders already moved to Pending RTD (Flipkart does that when Print Labels is pressed) and their labels were not printed: print them from Downloads, then press Mark RTD yourself. Nothing was marked.');
     if (!r.ok && r.reason === printBusy) {   // something else is using the cropper: try again in a minute, same record
       await runPut(p, { at, state: 'waiting', since, msg: PRINT_WAIT_MSG });
       return chrome.alarms.create(PRINT_WAIT + p, { delayInMinutes: 1 });
     }
-    if (r.ok) await chrome.storage.session.remove(heldKey);
-    if (!r.ok && p === 'flipkart') left = ' The Flipkart order(s) already moved to Pending RTD (Flipkart does that when Print Labels is pressed); their label file(s) are in your Downloads folder. Nothing was marked.';
+    if (r.ok) await box.remove(heldKey);
+    if (!r.ok && flipkartLost) left = ' The Flipkart order(s) already moved to Pending RTD (Flipkart does that when Print Labels is pressed); their label file(s) are in your Downloads folder. Nothing was marked.';
     if (!r.ok) return await stop('Labels were not made: ' + r.reason + ' Nothing was printed.' + left, r.reason);
     const mode = ((saved[PRINT_KEY] || {})[p] || {}).mode;
     await (Object.prototype.hasOwnProperty.call(PRINT_MODES, mode) ? PRINT_MODES[mode] : PRINT_MODES.silent)(PRINT_PDFS + p + '_' + at, r.outputs);

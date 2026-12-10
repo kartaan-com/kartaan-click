@@ -277,6 +277,21 @@ async function check(name, fn) {
     bridgeImpl = async () => answer(['A']); await main('meesho', T(15, 20, 0));
     assert.strictEqual(walks, 1); assert.deepStrictEqual(store.kcPrintRun_meesho.orderIds, ['A']); assert.ok(!Object.keys(sess).some(k => /^kcPrintHeld/.test(k)));
   });
+  await check('R969: Flipkart labels the cropper failed are kept and go with the next print, which walks again; Mark RTD counts from before they were made', async () => {
+    await setup(['18:00'], ['flipkart']); let walks = 0;
+    P.printSources.flipkart = async () => { walks++; return { files: [{ name: 'Flipkart_1.pdf', base64: 'JVBERg==' }], markJob: { before: [{ sku: 'W' + walks, count: 1 }], labels: 1 } }; };
+    bridgeImpl = async () => ({ ok: false, reason: 'the cropper page broke' }); await main('flipkart', T(15, 18, 0));
+    assert.ok(store.kcPrintHeld_flipkart, 'kept where a Chrome restart does not lose them'); assert.match(said[said.length - 1].message, /Dispatch keeps them/);
+    bridgeImpl = async () => answer(['A', 'B']); await main('flipkart', T(16, 18, 0));
+    assert.strictEqual(walks, 2); assert.deepStrictEqual(bridgeCalls[bridgeCalls.length - 1].files.map(f => f.name), ['Flipkart_kept_1.pdf', 'Flipkart_1.pdf']);
+    assert.deepStrictEqual(store.kcPrintRun_flipkart.mark.before, [{ sku: 'W1', count: 1 }]); assert.ok(!store.kcPrintHeld_flipkart, 'dropped once printed');
+  });
+  await check('R969: a busy cropper keeps the Flipkart labels and the same-time retry uses them alone', async () => {
+    await setup(['18:00'], ['flipkart']); let walks = 0; P.printSources.flipkart = async () => { walks++; return { files: [{ name: 'Flipkart_1.pdf', base64: 'JVBERg==' }], markJob: { before: [], labels: 1 } }; };
+    bridgeImpl = async () => ({ ok: false, reason: B.BRIDGE_BUSY }); await main('flipkart', T(15, 18, 0));
+    bridgeImpl = async () => answer(['A']); await ring('kcPrintWait_flipkart', T(15, 18, 1));
+    assert.strictEqual(walks, 1); assert.strictEqual(store.kcPrintRun_flipkart.state, 'asked'); assert.ok(!store.kcPrintHeld_flipkart);
+  });
   await check('R480W review: an order whose file the cropper left out is not marked printed by a Yes', async () => {
     await setup(); P.printSources.meesho = async () => ({ files: [{ name: 'a.pdf', base64: 'JVBERg==' }, { name: 'b.pdf', base64: 'JVBERg==' }], orderIds: ['A', 'B'] });
     bridgeImpl = async () => ({ ...answer(['A']), leftOut: [{ file: 'b.pdf', reason: 'is empty' }] }); await main('meesho', T(15, 18, 0));
