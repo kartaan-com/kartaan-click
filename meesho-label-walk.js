@@ -5,16 +5,17 @@
 // exactly these printed — never what the cropper page says it read, N9).
 //   1 the seller's Meesho tab goes to Ready to Ship (a tab he already has open; never a new sign-in)
 //   2 the page is checked against what Click knows; anything different = stop, touch nothing, say what
-//   3 the orders due by the cutoff, label not downloaded, not already printed, are taken ONE AT A TIME, as he does it by hand
-//     (watched 18 Nov 2026): the row's Label button, wait for "Labels generated successfully", the dialog's Label button;
-//     Chrome then saves Sub_Order_Labels_<uuid>.pdf (it stays in Downloads) and its bytes are read from that download.
-//   An order whose step fails stops the walk; the files already made are still handed on, the rest stay "Not Downloaded" for next time.
+//   3 the orders due by the cutoff and not already printed, whose label is "Not Downloaded" or was made by Dispatch itself and never printed (R961;
+//     one made by hand is left and counted), are ticked together and taken in ONE download (D1743): the "Label" button above the list, wait for
+//     "Labels generated successfully", the dialog's Label button; Chrome saves Sub_Order_Labels_<uuid>.pdf (it stays in Downloads), its bytes are read from there.
 // Before every page action of a timed print the computer must have been left alone for 3 minutes (N063); if he comes back, it stops.
 // A print he starts himself (Print now) does not wait: he is there, watching.
 'use strict';
 
 const MLW_PAGE_WAIT_MS = 30 * 1000;
 const MLW_FILE_WAIT_MS = 20 * 1000;
+const MLW_BULK_WAIT_MS = 3 * 60 * 1000;   // many labels take longer to make than one
+const MLW_MADE_KEY = 'kcMadeMeesho', MLW_MADE_DAYS = 14;
 const MLW_MONTHS = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
 
 // "17 Nov" as the page shows it -> that day's start (ms), in the year that puts it nearest to `now`. null if it is not a date.
@@ -25,21 +26,22 @@ function mlwDueDay(text, now) {
   return [y - 1, y, y + 1].map(yy => new Date(yy, MLW_MONTHS[m[2].toLowerCase()], Number(m[1])).getTime()).sort((a, b) => Math.abs(a - now) - Math.abs(b - now))[0];
 }
 
-// The rows to print: label not downloaded, due on or before the cutoff's day (overdue included), not already printed.
-function mlwPick(rows, shipBy, printed, now) {
+// The rows to print: due on or before the cutoff's day (overdue included), not already printed, and label not downloaded or made by Dispatch itself.
+function mlwPick(rows, shipBy, printed, now, made = []) {
   const last = new Date(shipBy).setHours(23, 59, 59, 999);
-  return rows.filter(r => r.notDownloaded && !printed.includes(r.orderId) && (mlwDueDay(r.due, now) ?? Infinity) <= last).map(r => r.orderId);   // a split order has two rows and so appears twice: each press takes the next row still Not Downloaded
+  return rows.filter(r => (r.notDownloaded || made.includes(r.orderId)) && !printed.includes(r.orderId) && (mlwDueDay(r.due, now) ?? Infinity) <= last);
 }
 
 // Why nothing was picked, in words: counts per reason (no buyer or product text, only dates), for the 'Nothing to print' line.
-function mlwWhy(rows, shipBy, printed, now) {
+function mlwWhy(rows, shipBy, printed, now, made = []) {
   if (!rows.length) return 'The Ready to Ship list shows no orders.';
   const last = new Date(shipBy).setHours(23, 59, 59, 999), day = ms => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-  const made = rows.filter(r => !r.notDownloaded), left = rows.filter(r => r.notDownloaded), already = left.filter(r => printed.includes(r.orderId)), rest = left.filter(r => !printed.includes(r.orderId));
+  const can = r => r.notDownloaded || made.includes(r.orderId), byHand = rows.filter(r => !can(r) && !printed.includes(r.orderId));
+  const already = rows.filter(r => printed.includes(r.orderId)), rest = rows.filter(r => can(r) && !printed.includes(r.orderId));
   const undated = rest.filter(r => mlwDueDay(r.due, now) === null), late = rest.filter(r => (mlwDueDay(r.due, now) ?? -Infinity) > last);
   const part = [];
   if (already.length) part.push(already.length + ' already printed by Dispatch');
-  if (made.length) part.push(made.length + ' label already made (not "Not Downloaded")');
+  if (byHand.length) part.push(byHand.length + ' label made, not by Dispatch');
   if (late.length) part.push(late.length + ' due after the cutoff day ' + day(last) + ' (earliest ' + day(Math.min(...late.map(r => mlwDueDay(r.due, now)))) + ')');
   if (undated.length) part.push(undated.length + ' with a date Dispatch cannot read ("' + String(undated[0].due).slice(0, 20) + '")');
   return 'The Ready to Ship list shows ' + rows.length + (rows.length === 1 ? ' order' : ' orders') + '; none was picked. ' + part.join('; ') + '.';
@@ -57,7 +59,7 @@ const mlwIsPdf = base64 => typeof base64 === 'string' && /^JVBER/.test(base64); 
 //   tab() -> a Meesho panel tab | null;  toReady(tab) -> the tab on Ready to Ship;  call(tabId, msg) -> the page's answer
 //   idle() -> true when the computer has been left alone 3 min;  printed(ids) -> those already printed
 //   capture() -> { done: Promise<{ name, base64 }>, stop() }, watching for the label download BEFORE the dialog's Label is pressed
-//   pause() -> a short human-sized wait between orders;  alive() -> keeps Chrome from stopping the worker, returns its own stop
+//   made(ids) -> those whose label Dispatch itself made;  markMade(ids);  alive() -> keeps Chrome from stopping the worker, returns its own stop
 //   only: 1 = the test print (his D1734): exactly the first order of the pick is taken; the rest stay "Not Downloaded".
 async function meeshoLabelWalk(shipBy, io, byHand = false, only = 0, ownTab = null) {
   const done = io.alive ? io.alive() : () => {};
@@ -65,7 +67,7 @@ async function meeshoLabelWalk(shipBy, io, byHand = false, only = 0, ownTab = nu
 }
 async function meeshoWalkRun(shipBy, io, byHand, only, ownTab) {
   const stopIfUsed = async () => { if (!byHand && !(await io.idle())) throw Object.assign(new Error('you came back to the computer, so Dispatch stopped.'), { used: true }); };
-  const ask = async (tabId, msg, afterPress = false) => {   // afterPress: the row's Label is already pressed, so the dialog's Label goes on even if he came back (else the box stays open and the order is lost)
+  const ask = async (tabId, msg, afterPress = false) => {   // afterPress: the labels are already made, so the dialog's Label goes on even if he came back (else the box stays open and they are lost)
     if (!afterPress) await stopIfUsed();
     const r = await io.call(tabId, msg);
     if (!r || r.ok === false) throw new Error('the Meesho Ready to Ship page is not as Dispatch knows it (' + (r && r.reason || 'no answer from the page: reload the Meesho tab (F5) and press again') + '). Dispatch stopped.' + (r && r.seen ? ' Seen on the page: ' + JSON.stringify(r.seen) : ''));
@@ -79,27 +81,26 @@ async function meeshoWalkRun(shipBy, io, byHand, only, ownTab) {
   if (io.revive && !(await io.call(tab.id, { type: 'KC_LABEL_CHECK' }))) await io.revive(tab.id);
   await ask(tab.id, { type: 'KC_LABEL_CHECK' });
   const rows = (await ask(tab.id, { type: 'KC_LABEL_ROWS' })).rows || [];
-  const picked = mlwPick(rows, shipBy, await io.printed(rows.map(r => r.orderId)), Date.now());
-  const ids = only === 1 ? picked.slice(0, 1) : picked;
-  if (!ids.length) return { files: [], orderIds: [], note: mlwWhy(rows, shipBy, await io.printed(rows.map(r => r.orderId)), Date.now()) };
-  const files = [], orderIds = [];
-  for (const id of ids) {
-    try {
-      try { await ask(tab.id, { type: 'KC_LABEL_OPEN', orderId: id }); }
-      catch (e) { if (e.used) throw e; throw new Error('Order ' + id + ': ' + (e && e.message || e) + ' (its label may already be made on Meesho).'); }
-      const cap = io.capture(tab.id);
-      try { await ask(tab.id, { type: 'KC_LABEL_SAVE' }, true); files.push({ ...(await cap.done), name: 'Meesho_' + id + '.pdf' }); }
-      catch (e) { throw new Error('Order ' + id + ': its label was made on Meesho but Dispatch could not take the file (' + (e && e.message || e) + ').'); }
-      finally { cap.stop(); }
-      orderIds.push(id);
-    } catch (e) {
-      if (files.length === 0) throw e;
-      return { files, orderIds, note: 'Stopped after ' + files.length + ' of ' + ids.length + ' orders: ' + (e && e.message || e) };
-    }
-    if (id !== ids[ids.length - 1]) await io.pause();
-  }
-  const odd = rows.filter(r => r.notDownloaded && mlwDueDay(r.due, Date.now()) === null).length;   // never skipped without a word
-  return odd ? { files, orderIds, note: 'Left on Meesho: ' + odd + ' with a date Dispatch cannot read.' } : { files, orderIds };
+  const all = rows.map(r => r.orderId), printed = await io.printed(all), made = await io.made(all);
+  const picked = mlwPick(rows, shipBy, printed, Date.now(), made), take = only === 1 ? picked.slice(0, 1) : picked;
+  if (!take.length) return { files: [], orderIds: [], note: mlwWhy(rows, shipBy, printed, Date.now(), made) };
+  const orderIds = [...new Set(take.map(r => r.orderId))];
+  await stopIfUsed();
+  const r = await io.call(tab.id, { type: 'KC_LABEL_BULK', subs: take.map(x => x.sub), waitMs: MLW_BULK_WAIT_MS });
+  if (r && (r.ok || r.pressed)) await io.markMade(orderIds);
+  if (!r || r.ok === false) throw new Error('Dispatch could not make the Meesho labels (' + (r && r.reason || 'no answer from the page') + '). Dispatch stopped.' + (r && r.pressed ? ' They may be made on Meesho: Dispatch takes them at the next print.' : ''));
+  const cap = io.capture(tab.id);
+  let file;
+  try { await ask(tab.id, { type: 'KC_LABEL_SAVE' }, true); file = { ...(await cap.done), name: 'Meesho_labels.pdf' }; }
+  catch (e) { throw new Error('The labels were made on Meesho but Dispatch could not take the file (' + (e && e.message || e) + '). Dispatch takes them at the next print.'); }
+  finally { cap.stop(); }
+  // Never skipped without a word: a date it cannot read, and a label made outside Dispatch.
+  const last = new Date(shipBy).setHours(23, 59, 59, 999), left = [];
+  const odd = rows.filter(x => x.notDownloaded && mlwDueDay(x.due, Date.now()) === null).length;
+  const outside = rows.filter(x => !x.notDownloaded && !made.includes(x.orderId) && !printed.includes(x.orderId) && (mlwDueDay(x.due, Date.now()) ?? Infinity) <= last).length;
+  if (odd) left.push(odd + ' with a date Dispatch cannot read');
+  if (outside) left.push(outside + ' with a label made, not by Dispatch');
+  return { files: [file], orderIds, ...(left.length ? { note: 'Left on Meesho: ' + left.join('; ') + '.' } : {}) };
 }
 
 // The real Chrome behind `io`. The Meesho tab: one he already has; the seller id in the address is his own, taken from there.
@@ -155,7 +156,12 @@ const mlwIo = {
   call: (tabId, msg) => new Promise(res => chrome.tabs.sendMessage(tabId, msg, r => res(chrome.runtime.lastError ? null : r))),
   idle: async () => !(await computerInUse()),
   printed: ids => printedAmong('meesho', ids),
-  pause: () => new Promise(r => setTimeout(r, 3000 + Math.random() * 3000)),
+  made: async ids => { const m = (await chrome.storage.local.get(MLW_MADE_KEY))[MLW_MADE_KEY] || {}; return ids.filter(id => m[id]); },
+  markMade: async ids => {
+    const now = Date.now(), m = (await chrome.storage.local.get(MLW_MADE_KEY))[MLW_MADE_KEY] || {};
+    for (const id of ids) m[id] = now;
+    await chrome.storage.local.set({ [MLW_MADE_KEY]: Object.fromEntries(Object.entries(m).filter(([, t]) => now - t < MLW_MADE_DAYS * 86400000)) });
+  },
   capture: tabId => {
     let on, timer;
     const done = new Promise((resolve, reject) => {

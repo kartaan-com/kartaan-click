@@ -1,8 +1,8 @@
 // ─── Kartaan Click — Meesho label walk, the page side (round R480W) ───
 //
-// Reads the seller's "Ready to Ship" list and, for ONE order at a time, does what he does by hand (watched 18 Nov 2026):
-//   press the row's "Label" button -> the "Ready to Ship Labels" dialog says "Generating labels...", then
-//   "Labels generated successfully for 1 order" with a "Download Manifest" box and a "Label" button
+// Reads the seller's "Ready to Ship" list and takes the labels of the orders asked for in ONE go (D1743):
+//   tick their rows, press the "Label" button above the list -> the "Ready to Ship Labels" dialog says "Generating labels...", then
+//   "Labels generated successfully for N orders" with a "Download Manifest" box and a "Label" button
 //   -> press that "Label" button: the dialog closes and Chrome saves Sub_Order_Labels_<uuid>.pdf.
 // Catching the file is the worker's job (meesho-label-walk.js); this file only reads and presses.
 // The list is known from the saved page of 17 Nov 2026: a table headed
@@ -92,22 +92,33 @@
     return null;
   }
 
-  // Press the Label button of ONE order and wait until its labels are ready ("generated successfully for 1 order").
-  async function open(orderId, waitMs) {
+  // Tick exactly the rows of these sub-order ids (and no other), press the "Label" button above the list once, and wait until the dialog says the labels are ready.
+  // `pressed` says the button was pressed, so Meesho may have made the labels even when the answer is not ok.
+  async function bulk(subs, waitMs) {
     const c = check();
     if (!c.ok) return c;
     if (doneDialog()) return { ok: false, reason: 'a "Labels generated successfully" box is already open from before; close it first' };
-    const all = orderRows(c), row = all && (all.find(r => r.orderId === orderId && /not downloaded/i.test(txt(r.action))) || all.find(r => r.orderId === orderId));
-    if (!row) return { ok: false, reason: 'order ' + orderId + ' is not in the list' };
-    if (!/not downloaded/i.test(txt(row.action))) return { ok: false, reason: 'order ' + orderId + ' no longer says Not Downloaded' };
-    const btn = labelButton(row.action);
-    if (!btn) return { ok: false, reason: 'the row\'s Label button is missing' };
+    const all = orderRows(c);
+    if (!all) return { ok: false, reason: 'a row has no order id' };
+    const gone = subs.find(s => !all.some(r => r.sub === s));
+    if (gone !== undefined) return { ok: false, reason: 'sub-order ' + gone + ' is not in the list' };
+    const boxes = () => (orderRows(check()) || []).map(r => ({ box: r.tr.querySelector('input[type="checkbox"]'), want: subs.includes(r.sub) }));
+    if (boxes().some(b => !b.box)) return { ok: false, reason: 'a row\'s tick box is missing' };
+    for (const b of boxes()) if (b.box.checked !== b.want) b.box.click();
+    await sleep(500);
+    const after = boxes();
+    if (after.filter(b => b.box && b.box.checked && b.want).length !== subs.length || after.some(b => b.box && b.box.checked !== b.want)) return { ok: false, reason: 'ticking the rows did not take' };
+    const btn = [...document.querySelectorAll('button')].find(b => txt(b) === 'Label' && !b.closest('table') && !b.disabled);
+    if (!btn) return { ok: false, reason: 'the "Label" button above the list is missing' };
+    const orders = new Set(all.filter(r => subs.includes(r.sub)).map(r => r.orderId)).size;
     btn.click();
     for (const t0 = Date.now(); Date.now() - t0 < waitMs; await sleep(300)) {
       const d = doneDialog();
-      if (d) return Number(DONE.exec(txt(d.line))[1]) === 1 ? { ok: true } : { ok: false, reason: 'the dialog says labels for ' + DONE.exec(txt(d.line))[1] + ' orders, not 1' };
+      if (!d) continue;
+      const n = Number(DONE.exec(txt(d.line))[1]);   // a split order has two rows: Meesho may count orders or rows
+      return n >= orders && n <= subs.length ? { ok: true } : { ok: false, pressed: true, reason: 'the dialog says labels for ' + n + ' orders, not ' + orders };
     }
-    return { ok: false, reason: 'the "Labels generated successfully" message did not come in time' };
+    return { ok: false, pressed: true, reason: 'the "Labels generated successfully" message did not come in time' };
   }
 
   // Press the dialog's Label button (Download Manifest stays unticked) and wait for the dialog to close.
@@ -134,7 +145,7 @@
     if (!msg || sender.id !== chrome.runtime.id) return;
     if (msg.type === 'KC_LABEL_CHECK') { ready(msg.waitMs === undefined ? 20000 : msg.waitMs).then(r => respond(r.ok ? { ok: true } : r)); return true; }
     else if (msg.type === 'KC_LABEL_ROWS') { ready(msg.waitMs === undefined ? 20000 : msg.waitMs).then(r => respond(rowsOf(r))); return true; }
-    else if (msg.type === 'KC_LABEL_OPEN' && typeof msg.orderId === 'string') { open(msg.orderId, msg.waitMs || 60000).then(respond); return true; }
+    else if (msg.type === 'KC_LABEL_BULK' && Array.isArray(msg.subs) && msg.subs.length) { bulk(msg.subs, msg.waitMs || 60000).then(respond); return true; }
     else if (msg.type === 'KC_LABEL_BLOB') { readBlob(msg.url).then(respond, e => respond({ ok: false, reason: String(e && e.message || e) })); return true; }
     else if (msg.type === 'KC_LABEL_SAVE') { save(msg.waitMs || 15000).then(respond); return true; }
   });

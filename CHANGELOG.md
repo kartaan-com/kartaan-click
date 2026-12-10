@@ -7,7 +7,7 @@ change whose version is not listed.
 
 Flipkart labels now print by themselves, the way Meesho's do. Keep a Flipkart seller tab open and signed in: at a print time (or on **Print now**) Dispatch opens To Pack → Pending Label, ticks all orders due by your cutoff and presses **Print Labels** once for all of them, sends the label files through the Label Cropper and prints them. It presses **Mark RTD** only after you answer **Yes** to "did you get them?" (never on No, never for an order already waiting on Pending RTD before the run), and it saves the ready file in Downloads → Kartaan Dispatch Labels, with the date and time in its name, so a jam can be reprinted. **Test: print one order** is on the Flipkart card too. The old Flipkart label test button is gone. If the Label Cropper fails after Flipkart has made the labels, Dispatch keeps them for 2 days and prints them with the next print.
 
-Before a Meesho or Flipkart print run, Dispatch now accepts the waiting orders first (same rules as accepting on its own), so they are printed in that run.
+Meesho labels are now taken for all due orders in one download; a label Dispatch made but never printed is fetched again, one made by hand is left and counted. Before a Meesho or Flipkart print run, Dispatch now accepts the waiting orders first (same rules as accepting on its own), so they are printed in that run.
 
 ## 1.8.9 — 9 December 2026
 

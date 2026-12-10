@@ -299,8 +299,8 @@ async function acceptingTab() {
   const dot = () => p.tabs[1].classList.contains('p-tab--dot');
   assert.ok(dot(), 'a platform with print times and no cutoff marks the Printing tab');
   assert.match(p.box('Flipkart').textContent, /Print times09:00/);
-  // D1734: only Meesho has the one-order test button, and it asks for exactly one order; Print now still asks for all.
-  assert.match(p.box('Meesho').textContent, /Test: print one order/); assert.doesNotMatch(p.box('Flipkart').textContent + p.box('Amazon').textContent, /Test: print one order/);
+  // D1734 + R943: Meesho and Flipkart have the one-order test button, and it asks for exactly one order; Print now still asks for all.
+  assert.match(p.box('Meesho').textContent, /Test: print one order/); assert.match(p.box('Flipkart').textContent, /Test: print one order/); assert.doesNotMatch(p.box('Amazon').textContent, /Test: print one order/);
   { const before = p.msgs.length; const bs = [...p.box('Meesho').querySelectorAll('button')]; bs.find(b => b.textContent === 'Test: print one order').click(); bs.find(b => b.textContent === 'Print now').click();
     assert.deepStrictEqual(p.msgs.slice(before).map(m => [m.type, m.platform, m.only]), [['KC_PRINT_NOW', 'meesho', 1], ['KC_PRINT_NOW', 'meesho', 0]]); }
   const values = n => [...p.box(n).querySelectorAll('input')].slice(0, 2).map(i => i.value);

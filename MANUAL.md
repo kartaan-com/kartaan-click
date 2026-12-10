@@ -277,9 +277,10 @@ Before a Meesho or Flipkart print, Dispatch first accepts the waiting orders on 
 
 on its own** (switch, portal tick, ticked SKUs). If that is off, it only prints what is already accepted.
 
-Keep a Meesho seller tab open and signed in. Dispatch moves it to Ready to Ship and,
-one order at a time, presses **Label** and then the box's **Label** button for each
-order due by your cutoff whose label is not downloaded. The files also stay in your
+Keep a Meesho seller tab open and signed in. Dispatch moves it to Ready to Ship,
+ticks every order due by your cutoff whose label is not downloaded, presses **Label**
+above the list and then the box's **Label** button, so all labels come in one file. A label
+Dispatch made but never printed is taken again; one you made yourself is left. The files also stay in your
 Downloads folder. The cropped labels open ready to print, and Dispatch asks whether
 you got them; only **yes** marks them printed. If the page looks different from
 what Dispatch knows, it stops and says what differs. A timed print waits until you
