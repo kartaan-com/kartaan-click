@@ -202,6 +202,12 @@ const io = (o = {}) => {
     window.Element.prototype.scrollIntoView = () => {};
     setTimeout(() => { window.document.body.innerHTML = '<button>Pending Label<div>0</div></button><button>Pending RTD<div>0</div></button><p>nothing pending in here. Your packing desk is clear</p>'; }, 2000);
     const r = await new Promise(res => handler({ type: 'KC_FK_SUB', sub: 'rtd' }, { id: 'me' }, res)); assert.strictEqual(JSON.stringify(r), '{"ok":true}'); ok('page: a page still drawing is waited for, not given up on'); }
+  // No orders at all: the tile says 0 and the page has no sub-tabs (HP, 10 Dec)
+  { const dom = new JSDOM('<body><div data-testid="tile-pending-to-pack"><div>0</div><div>To Pack</div></div><p>Your packing desk is clear</p></body>', { url: 'https://seller.flipkart.com/index.html#dashboard/active-orders', runScripts: 'outside-only' }); window = dom.window; window.chrome = { runtime: { id: 'me', onMessage: { addListener: f => { handler = f; } }, sendMessage() {} }, storage: { onChanged: { addListener() {} }, local: { get: async () => ({}), set: async () => {} } } };
+    for (const f of ['../content/kc-accept-rules.js', '../content/fk-orders.js', '../content/fk-label-walk.js']) window.eval(fs.readFileSync(path.join(__dirname, f), 'utf8'));
+    const r = await new Promise(res => handler({ type: 'KC_FK_SUB', sub: 'rtd' }, { id: 'me' }, res)); assert.strictEqual(JSON.stringify(r), '{"ok":true,"none":true}'); ok('page: To Pack tile at 0: nothing to print, nothing pressed'); }
+  { const w = io({ answer: m => m.type === 'KC_FK_SUB' ? { ok: true, none: true } : null }); const r = await W.flipkartWalk(day(9, 12), w, true);
+    assert.strictEqual(r.files.length, 0); assert.ok(/0 orders/.test(r.note)); assert.deepStrictEqual(w.calls, ['KC_FK_SUB:rtd']); ok('walk: no orders on To Pack: ends with a note, presses nothing'); }
   // A page that is not To Pack
   { const dom = new JSDOM('<body></body>', { url: 'https://seller.flipkart.com/index.html#dashboard/home', runScripts: 'outside-only' }); window = dom.window; window.chrome = { runtime: { id: 'me', onMessage: { addListener: f => { handler = f; } } } }; window.eval(fs.readFileSync(path.join(__dirname, '../content/fk-label-walk.js'), 'utf8'));
     const r = await new Promise(res => handler({ type: 'KC_FK_STATE' }, { id: 'me' }, res)); assert.strictEqual(r.ok, false); ok('page: without the page script, it says to reload the Flipkart tab'); }

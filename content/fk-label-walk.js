@@ -36,13 +36,21 @@
     await A().humanClick(tile, { native: true });
     return !!(await A().waitFor(() => chip('Pending Label') && chip('Pending RTD'), 20000));
   }
+  // The To Pack tile reads '<count> To Pack'. At 0 the page has no sub-tabs to open (HP, 10 Dec 11:45 and 12:50, no orders): there is nothing to print.
+  const tileCount = () => { const t = document.querySelector('[data-testid="tile-pending-to-pack"]'), m = t && /(\d+)\s*To Pack/i.exec(A().txt(t)); return m ? Number(m[1]) : null; };
+  async function noneToPack() {
+    await A().waitFor(() => tileCount() !== null || (chip('Pending Label') && chip('Pending RTD')), 25000);
+    if (tileCount() !== 0) return false;
+    await A().sleep(6000);   // a count still loading may read 0 for a moment
+    return tileCount() === 0;
+  }
   async function ready() {
     if (!(await toPackTab())) return false;
     return !!(await A().waitFor(() => pills().length || rowsOf(A().MODES.label).length || rowsOf(A().MODES.pack).length || emptyHere(), 25000));
   }
   // What the page showed when a sub-tab would not open, so the card says why: only counts and yes/no, never any text of the page.
   const seenNow = () => ' [page: ' + (document.visibilityState || '?') + '; chips ' + (chip('Pending Label') ? 'L' : '-') + (chip('Pending RTD') ? 'R' : '-') +
-    '; Mark RTD rows ' + rowsOf(A().MODES.pack).length + '; Print Labels rows ' + rowsOf(A().MODES.label).length + '; dialog ' + (document.querySelector('[role="dialog"], [class*="modal" i]') ? 'yes' : 'no') +
+    '; tile ' + (tileCount() === null ? '-' : tileCount()) + '; Mark RTD rows ' + rowsOf(A().MODES.pack).length + '; Print Labels rows ' + rowsOf(A().MODES.label).length + '; dialog ' + (document.querySelector('[role="dialog"], [class*="modal" i]') ? 'yes' : 'no') +
     '; empty words label ' + (emptyOf('label') ? 'yes' : 'no') + ', rtd ' + (emptyOf('rtd') ? 'yes' : 'no') + ']';
   // Flipkart lists 20 rows a page; his own walk sets 100 first (FACTS, 18 Nov). Flipkart keeps the choice, so this presses only when the box does not already say 100.
   async function pageSize100() {
@@ -104,6 +112,7 @@
       if (!(await ready())) return { ok: false, reason: 'the To Pack page did not show its orders in time' };
       return { ok: true, groups: groupsOf(), labelRows: rowsOf(A().MODES.label).length };
     }
+    if (msg.type === 'KC_FK_SUB' && await noneToPack()) return { ok: true, none: true };
     if (msg.type === 'KC_FK_SUB') return (await toSub(msg.sub)) ? { ok: true } : { ok: false, reason: 'could not open the ' + (msg.sub === 'label' ? 'Pending Label' : 'Pending RTD') + ' sub-tab' + seenNow() };
     if (msg.type === 'KC_FK_ROWS') return { ok: true, rows: stat(await rowsAllPages(A().MODES.pack)) };
     if (msg.type === 'KC_FK_ARM') { token = typeof msg.token === 'string' ? msg.token : null; return { ok: true }; }

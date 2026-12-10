@@ -93,7 +93,7 @@ async function flipkartWalkRun(shipBy, io, byHand, only, ownTab) {
   await stopIfUsed();
   const tab = await io.toPack(ownTab || await io.tab());   // ownTab: the window this print run opened itself (print-flow.js)
   if (io.revive && !(await io.call(tab.id, { type: 'KC_FK_ROWS' }))) await io.revive(tab.id);
-  await ask(tab.id, { type: 'KC_FK_SUB', sub: 'rtd' });
+  if ((await ask(tab.id, { type: 'KC_FK_SUB', sub: 'rtd' })).none) return { files: [], note: 'Flipkart To Pack shows 0 orders.' };
   const before = (await ask(tab.id, { type: 'KC_FK_ROWS' })).rows;
   await ask(tab.id, { type: 'KC_FK_SUB', sub: 'label' });
   const files = [];
