@@ -43,15 +43,37 @@
   const seenNow = () => ' [page: ' + (document.visibilityState || '?') + '; chips ' + (chip('Pending Label') ? 'L' : '-') + (chip('Pending RTD') ? 'R' : '-') +
     '; Mark RTD rows ' + rowsOf(A().MODES.pack).length + '; Print Labels rows ' + rowsOf(A().MODES.label).length + '; dialog ' + (document.querySelector('[role="dialog"], [class*="modal" i]') ? 'yes' : 'no') +
     '; empty words label ' + (emptyOf('label') ? 'yes' : 'no') + ', rtd ' + (emptyOf('rtd') ? 'yes' : 'no') + ']';
+  // Flipkart lists 20 rows a page; his own walk sets 100 first (FACTS, 18 Nov). Flipkart keeps the choice, so this presses only when the box does not already say 100.
+  async function pageSize100() {
+    const trig = [...document.querySelectorAll('[data-testid="trigger-single-select"]')].find(b => /^Items\s*\/\s*page/i.test(A().txt(b)));   // several dropdowns share this id (the shop selector too)
+    if (!trig || /100\s*$/.test(A().txt(trig))) return;
+    await A().humanClick(trig, { native: true });
+    const opt = await A().waitFor(() => document.querySelector('label[for="checkMarkOption_page-selector_100"]'), 5000);
+    if (!opt) return;
+    await A().humanClick(opt, { native: true });
+    await A().sleep(1500);
+    await A().waitFor(() => /100\s*$/.test(A().txt(trig)) && (rowsOf(A().MODES.label).length || rowsOf(A().MODES.pack).length), 10000);
+  }
+  // Every row of every page (more than 100 orders is more than one page), then back to page 1.
+  async function rowsAllPages(mode) {
+    const n = A().pageButtons().length;
+    if (n <= 1) return rowsOf(mode);
+    let all = [];
+    for (let i = 0; i < n; i++) { if (!(await A().gotoPage(mode, i))) break; all = all.concat(rowsOf(mode)); }
+    await A().gotoPage(mode, 0);
+    return all;
+  }
   async function toSub(sub) {   // 'label' | 'rtd'
     const mode = sub === 'label' ? A().MODES.label : A().MODES.pack;
     if (!(await toPackTab())) return false;
-    if (rowsOf(mode).length) return true;
+    if (rowsOf(mode).length) { await pageSize100(); return true; }
     const c = chip(sub === 'label' ? 'Pending Label' : 'Pending RTD');
     if (!c) return false;
     await A().humanClick(c, { native: true });   // Flipkart marks the chosen sub-tab only by colour, so the page is judged by what it then shows
     await A().sleep(1500);
-    return !!(await A().waitFor(() => rowsOf(mode).length || emptyOf(sub), 15000));
+    const shown = !!(await A().waitFor(() => rowsOf(mode).length || emptyOf(sub), 15000));
+    if (shown && rowsOf(mode).length) await pageSize100();
+    return shown;
   }
 
   // Page-world catch, token and page-to-page messages (see fk-label-walk.js, fkCatchMain). One label, one token, used once.
@@ -82,7 +104,7 @@
       return { ok: true, groups: groupsOf(), labelRows: rowsOf(A().MODES.label).length };
     }
     if (msg.type === 'KC_FK_SUB') return (await toSub(msg.sub)) ? { ok: true } : { ok: false, reason: 'could not open the ' + (msg.sub === 'label' ? 'Pending Label' : 'Pending RTD') + ' sub-tab' + seenNow() };
-    if (msg.type === 'KC_FK_ROWS') return { ok: true, rows: stat(rowsOf(A().MODES.pack)) };
+    if (msg.type === 'KC_FK_ROWS') return { ok: true, rows: stat(await rowsAllPages(A().MODES.pack)) };
     if (msg.type === 'KC_FK_ARM') { token = typeof msg.token === 'string' ? msg.token : null; return { ok: true }; }
     if (msg.type === 'KC_LABEL_BLOB') return readBlob(msg.url);
     if (msg.type === 'KC_FK_PRESS') {   // the first Print Labels row of the group named (or of the only group on screen)
@@ -104,7 +126,9 @@
     if (msg.type === 'KC_FK_MARK') {   // Mark RTD on rows of this SKU until `n` orders are marked; each row's own count is checked first
       let left = Number(msg.n) || 0, marked = 0;
       for (let guard = 0; guard < 60 && left > 0; guard++) {
-        const row = rowsOf(A().MODES.pack).find(r => r.sku === msg.sku && r.count !== null && r.count <= left);
+        const pick = () => rowsOf(A().MODES.pack).find(r => r.sku === msg.sku && r.count !== null && r.count <= left);
+        let row = pick();
+        for (let i = 0, n = row ? 0 : A().pageButtons().length; i < n && !row; i++) if (await A().gotoPage(A().MODES.pack, i)) row = pick();   // not on this page: the other pages
         if (!row) break;
         const before = rowsOf(A().MODES.pack).length;
         await A().humanClick(row.el, { native: true });

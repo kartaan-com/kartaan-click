@@ -78,11 +78,11 @@ function fkCatchMain(token, cap) {
   };
 }
 
-async function flipkartWalk(shipBy, io, byHand = false, only = 0) {
+async function flipkartWalk(shipBy, io, byHand = false, only = 0, ownTab = null) {
   const done = io.alive ? io.alive() : () => {};
-  try { return await flipkartWalkRun(shipBy, io, byHand, only); } finally { done(); }
+  try { return await flipkartWalkRun(shipBy, io, byHand, only, ownTab); } finally { done(); }
 }
-async function flipkartWalkRun(shipBy, io, byHand, only) {
+async function flipkartWalkRun(shipBy, io, byHand, only, ownTab) {
   const stopIfUsed = async () => { if (!byHand && !(await io.idle())) throw Object.assign(new Error('you came back to the computer, so Dispatch stopped.'), { used: true }); };
   const ask = async (tabId, msg) => {
     await stopIfUsed();
@@ -91,7 +91,7 @@ async function flipkartWalkRun(shipBy, io, byHand, only) {
     return r;
   };
   await stopIfUsed();
-  const tab = await io.toPack(await io.tab());
+  const tab = await io.toPack(ownTab || await io.tab());   // ownTab: the window this print run opened itself (print-flow.js)
   if (io.revive && !(await io.call(tab.id, { type: 'KC_FK_ROWS' }))) await io.revive(tab.id);
   await ask(tab.id, { type: 'KC_FK_SUB', sub: 'rtd' });
   const before = (await ask(tab.id, { type: 'KC_FK_ROWS' })).rows;
@@ -143,6 +143,9 @@ const fkwIo = {
     }
     throw new Error('the To Pack page did not open in time (the tab showed ' + String(now.url || '?').replace(/[?#].*$/, '') + (/active-orders/i.test(decodeURIComponent(String(now.url || ''))) ? ' with active-orders' : ' without active-orders') + ', ' + now.status + ').');
   },
+  // The print run's own maximised window for Flipkart (as check-ins have), so a tab he left open is never touched. null: could not open one.
+  own: () => typeof openInOwnWindow === 'function' ? openInOwnWindow('print_flipkart', fkwTabUrl) : null,
+  close: () => typeof closeOwnWindow === 'function' ? closeOwnWindow('print_flipkart') : null,
   front: async tab => { await chrome.tabs.update(tab.id, { active: true }); if (tab.windowId !== undefined) await chrome.windows.update(tab.windowId, { focused: true }).catch(() => {}); await new Promise(r => setTimeout(r, 800)); },
   revive: tabId => chrome.scripting.executeScript({ target: { tabId }, files: ['content/fk-orders.js', 'content/fk-label-walk.js'] }).catch(e => console.log('[Kartaan Dispatch] could not put the Flipkart script back: ' + e)),
   alive: () => { const t = setInterval(() => chrome.runtime.getPlatformInfo(() => void chrome.runtime.lastError), 20000); return () => clearInterval(t); },
@@ -188,8 +191,10 @@ const fkwIo = {
 // His "Yes, got them" on the Dispatch notice: the labels really printed, so now Mark RTD (the Flipkart tab is brought to the front first: a page behind another tab
 // did not switch sub-tabs, seen 10 Dec 07:51). job = { before, labels, ordersOut, leftOut }. Returns the words for him; never throws.
 async function fkwMarkAfterYes(job, io = fkwIo) {
+  let own = null;
   try {
-    const tab = await io.toPack(await io.tab());
+    own = io.own ? await io.own() : null;
+    const tab = await io.toPack(own || await io.tab());
     if (io.front) await io.front(tab);
     if (io.revive && !(await io.call(tab.id, { type: 'KC_FK_ROWS' }))) await io.revive(tab.id);
     const ask = async msg => { const r = await io.call(tab.id, msg); if (!r || r.ok === false) throw new Error((r && r.reason) || 'no answer from the Flipkart page'); return r; };
@@ -200,10 +205,15 @@ async function fkwMarkAfterYes(job, io = fkwIo) {
     const want = Object.values(plan.mark).reduce((a, b) => a + b, 0);
     return (want ? 'Mark RTD pressed on ' + marked + ' of ' + want + ' order(s).' : 'Mark RTD NOT pressed: ' + (plan.said || 'no new order showed on Pending RTD') + '.') + (want && plan.said ? ' ' + plan.said + '.' : '');
   } catch (e) { return 'Mark RTD NOT pressed (' + (e && e.message || e) + '): press it yourself on Flipkart > Pending RTD.'; }
+  finally { if (own && io.close) await io.close().catch(() => {}); }
 }
 // The panel's "Test: mark RTD now": ONLY the Pending RTD step, on the one order that is there (its label is already printed); nothing is printed.
 async function fkwMarkNow(io) {
-  const tab = await io.toPack(await io.tab());
+  const own = io.own ? await io.own() : null;
+  try { return await fkwMarkNowRun(io, own); } finally { if (own && io.close) await io.close().catch(() => {}); }
+}
+async function fkwMarkNowRun(io, own) {
+  const tab = await io.toPack(own || await io.tab());
   if (io.front) await io.front(tab);
   if (io.revive && !(await io.call(tab.id, { type: 'KC_FK_ROWS' }))) await io.revive(tab.id);
   const ask = async msg => { const r = await io.call(tab.id, msg); if (!r || r.ok === false) throw new Error((r && r.reason) || 'no answer from the Flipkart page: reload the Flipkart tab and press again'); return r; };
@@ -224,6 +234,6 @@ if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage)
     return true;
   });
 }
-if (typeof printSources !== 'undefined') printSources.flipkart = (shipBy, opts) => flipkartWalk(shipBy, fkwIo, !!(opts && opts.byHand), opts && opts.only === 1 ? 1 : 0);
+if (typeof printSources !== 'undefined') printSources.flipkart = (shipBy, opts) => flipkartWalk(shipBy, fkwIo, !!(opts && opts.byHand), opts && opts.only === 1 ? 1 : 0, opts && opts.tab);
 
 if (typeof module !== 'undefined') module.exports = { fkwDueDay, fkwPick, fkwArrived, fkwMarkPlan, flipkartWalk, fkwMarkNow, fkwMarkAfterYes, fkCatchMain };

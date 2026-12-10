@@ -90,6 +90,13 @@ async function printNote(p, text, bridge) {
   const log = (await chrome.storage.local.get(PRINT_LOG))[PRINT_LOG] || [];
   await chrome.storage.local.set({ [PRINT_LOG]: [{ ts: Date.now(), p, text, ...(bridge ? { bridge } : {}) }, ...log].slice(0, 20) });
 }
+// The orders page of a platform in a window this run opens itself (null: no address known yet, or Chrome refused: the old way then, an open tab).
+const printOwn = async p => {
+  if (typeof openInOwnWindow !== 'function') return null;
+  const url = p === 'flipkart' ? (typeof fkwTabUrl === 'string' ? fkwTabUrl : '') : typeof meeshoOrdersUrl === 'function' ? await meeshoOrdersUrl() : '';
+  return url ? openInOwnWindow('print_' + p, url) : null;
+};
+const printOwnClose = p => typeof closeOwnWindow === 'function' ? closeOwnWindow('print_' + p) : undefined;
 const printName = platform => platform.charAt(0).toUpperCase() + platform.slice(1);
 const goId = (p, at) => 'kcPrintGo_' + p + '_' + at;      // "Print now?"
 const askId = (p, at) => 'kcPrintAsk_' + p + '_' + at;    // "got N?"
@@ -197,7 +204,9 @@ async function printStart(p, at, since = Date.now(), byHand = false, only = 0) {
     // Labels already fetched for THIS print time, kept when the cropper was busy: the walk changes Meesho (the labels stop saying "Not Downloaded"), so it must not run twice.
     const heldKey = 'kcPrintHeld_' + p, held = ((await chrome.storage.session.get(heldKey))[heldKey]) || null;
     const hold = g => !Array.isArray(g) && g && g.orderIds && g.orderIds.length ? chrome.storage.session.set({ [heldKey]: { ts: Date.now(), got: g } }).then(() => { if (p === 'meesho') left = PRINT_MEESHO_KEPT; }).catch(e => console.log('[Kartaan Click] could not keep the labels: ' + e)) : null;   // too big to keep: the real reason is still said
-    const got = held && !only && Date.now() - held.ts < 6 * 3600000 ? held.got : await source(shipBy, only ? { byHand, only } : { byHand });   // a list of files, or { files, orderIds }: the ids the walk fetched (N9)
+    // Flipkart and Meesho: the run opens its OWN maximised window for the orders page (as check-ins do) and closes it when the labels are in, so a seller tab he left open, or none, does not matter.
+    const own = !(held && !only && Date.now() - held.ts < 6 * 3600000) && (p === 'flipkart' || p === 'meesho') ? await printOwn(p) : null;
+    let got; try { got = held && !only && Date.now() - held.ts < 6 * 3600000 ? held.got : await source(shipBy, { byHand, ...(only ? { only } : {}), ...(own ? { tab: own } : {}) }); } finally { if (own) await printOwnClose(p); }   // a list of files, or { files, orderIds }: the ids the walk fetched (N9)
     const files = Array.isArray(got) ? got : got && got.files, fetched = got && !Array.isArray(got) && Array.isArray(got.orderIds) ? got.orderIds : null;
     if (!files || files.length === 0) return await stop('Nothing to print.' + (got && got.note ? ' ' + got.note : ''));
     if (p === 'meesho' && fetched && fetched.length) left = PRINT_MEESHO_LEFT;

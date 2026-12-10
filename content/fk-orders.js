@@ -2109,6 +2109,6 @@ async function runLoop(mode) {
 })();
 
 // R943: what the Flipkart label walk (content/fk-label-walk.js, same page, same world) may use. Nothing here runs by itself.
-window.__kcFkApi = { MODES, actionRowButtons, sectionPills, pillLabel, humanClick, confirmModalIfAny, txt, isVisible, isEmptyState, sleep, waitFor };
+window.__kcFkApi = { MODES, actionRowButtons, sectionPills, pillLabel, humanClick, confirmModalIfAny, txt, isVisible, isEmptyState, sleep, waitFor, pageButtons, gotoPage };
 
 }

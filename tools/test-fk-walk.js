@@ -155,6 +155,22 @@ const io = (o = {}) => {
     // 3. no tile and no chips: a plain, named failure, nothing pressed
     { const x = mk(); x.label.remove(); x.rtd.remove(); x.tile.remove(); const r = await send({ type: 'KC_FK_SUB', sub: 'rtd' }); assert.strictEqual(r.ok, false); assert.ok(/Pending RTD/.test(r.reason)); ok('page: no To Pack tile and no sub-tabs: it says so and presses nothing'); }
   }
+  // More than one page: the saved 28-row page, made to show 20 a page (page 2 holds the other 8). The box is set to 100 first; with the box ignored, the pages are walked.
+  for (const sizeWorks of [true, false]) {
+    send = load(html); window.getComputedStyle = () => ({ display: 'block', visibility: 'visible', opacity: '1' }); const d = window.document;
+    const rowSel = 'tr[data-testid^="grid-component-row"]', all = [...d.querySelectorAll(rowSel)].map(r => r.cloneNode(true)), tb = d.querySelector(rowSel).parentElement; assert.strictEqual(all.length, 28);
+    const show = (a, b) => { for (const r of [...d.querySelectorAll(rowSel)]) r.remove(); all.slice(a, b).forEach(r => tb.appendChild(r.cloneNode(true))); };
+    const trig = [...d.querySelectorAll('[data-testid="trigger-single-select"]')].find(x => /Items/.test(x.textContent)), val = [...trig.querySelectorAll('div')].find(x => /^\d+$/.test(x.textContent.trim())); val.textContent = '20'; show(0, 20);
+    const p1 = d.querySelector('[data-testid="page-1"]'), p2 = p1.cloneNode(true); p2.setAttribute('data-testid', 'page-2'); p2.textContent = '2'; p1.after(p2); let size = 20;
+    d.addEventListener('click', e => {
+      const b = e.target.closest('[data-testid^="page-"]'), l = e.target.closest('label[for="checkMarkOption_page-selector_100"]');
+      if (b && size === 20) show(b.getAttribute('data-testid') === 'page-2' ? 20 : 0, b.getAttribute('data-testid') === 'page-2' ? 28 : 20);
+      if (l && sizeWorks) { size = 100; val.textContent = '100'; show(0, 28); p2.remove(); }
+    }, true);
+    assert.strictEqual(JSON.stringify(await send({ type: 'KC_FK_SUB', sub: 'rtd' })), '{"ok":true}');
+    const got = (await send({ type: 'KC_FK_ROWS' })).rows; assert.strictEqual(got.reduce((x, r) => x + r.count, 0), rows.reduce((x, r) => x + r.count, 0), 'every order counted');
+    assert.strictEqual(size, sizeWorks ? 100 : 20); }
+  ok('page: 20 a page: the box is set to 100 first; if that does not take, every page is walked and every order is counted');
   // The live Pending RTD page of 10 Dec 2026 with ONE order on it: its group holds two enabled "Mark RTD" buttons (the group row and a child line "0 Orders - N/A").
   { send = load(fs.readFileSync('D:/Click-saved-pages/2026-12-10/flipkart-to-pack-pending-rtd-1order-2026-12-10.html', 'utf8')); window.getComputedStyle = () => ({ display: 'block', visibility: 'visible', opacity: '1' });
     let clicks = 0; for (const b of window.document.querySelectorAll('button')) if (/^mark rtd$/i.test(b.textContent.trim())) b.addEventListener('click', () => clicks++);

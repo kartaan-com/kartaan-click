@@ -59,11 +59,11 @@ const mlwIsPdf = base64 => typeof base64 === 'string' && /^JVBER/.test(base64); 
 //   capture() -> { done: Promise<{ name, base64 }>, stop() }, watching for the label download BEFORE the dialog's Label is pressed
 //   pause() -> a short human-sized wait between orders;  alive() -> keeps Chrome from stopping the worker, returns its own stop
 //   only: 1 = the test print (his D1734): exactly the first order of the pick is taken; the rest stay "Not Downloaded".
-async function meeshoLabelWalk(shipBy, io, byHand = false, only = 0) {
+async function meeshoLabelWalk(shipBy, io, byHand = false, only = 0, ownTab = null) {
   const done = io.alive ? io.alive() : () => {};
-  try { return await meeshoWalkRun(shipBy, io, byHand, only); } finally { done(); }
+  try { return await meeshoWalkRun(shipBy, io, byHand, only, ownTab); } finally { done(); }
 }
-async function meeshoWalkRun(shipBy, io, byHand, only) {
+async function meeshoWalkRun(shipBy, io, byHand, only, ownTab) {
   const stopIfUsed = async () => { if (!byHand && !(await io.idle())) throw Object.assign(new Error('you came back to the computer, so Dispatch stopped.'), { used: true }); };
   const ask = async (tabId, msg, afterPress = false) => {   // afterPress: the row's Label is already pressed, so the dialog's Label goes on even if he came back (else the box stays open and the order is lost)
     if (!afterPress) await stopIfUsed();
@@ -71,7 +71,7 @@ async function meeshoWalkRun(shipBy, io, byHand, only) {
     if (!r || r.ok === false) throw new Error('the Meesho Ready to Ship page is not as Dispatch knows it (' + (r && r.reason || 'no answer from the page: reload the Meesho tab (F5) and press again') + '). Dispatch stopped.' + (r && r.seen ? ' Seen on the page: ' + JSON.stringify(r.seen) : ''));
     return r;
   };
-  const found = await io.tab();
+  const found = ownTab || await io.tab();   // ownTab: the window this print run opened itself (print-flow.js)
   if (!found) throw new Error('open Meesho\'s Orders page in a tab once, signed in, so Dispatch can use it.');
   await stopIfUsed();
   const tab = await io.toReady(found);
@@ -161,6 +161,6 @@ const mlwIo = {
     return { done, stop: () => { clearTimeout(timer); chrome.downloads.onCreated.removeListener(on); } };
   },
 };
-if (typeof printSources !== 'undefined') printSources.meesho = (shipBy, opts) => meeshoLabelWalk(shipBy, mlwIo, !!(opts && opts.byHand), opts && opts.only === 1 ? 1 : 0);
+if (typeof printSources !== 'undefined') printSources.meesho = (shipBy, opts) => meeshoLabelWalk(shipBy, mlwIo, !!(opts && opts.byHand), opts && opts.only === 1 ? 1 : 0, opts && opts.tab);
 
 if (typeof module !== 'undefined') module.exports = { mlwMine, mlwKind, meeshoLabelWalk, mlwWhy, mlwPick, mlwDueDay, mlwReadyUrl, mlwDataUrlBase64, mlwIsPdf, mlwFileFrom };

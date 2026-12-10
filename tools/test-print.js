@@ -561,6 +561,32 @@ async function check(name, fn) {
     await main('flipkart', T(15, 18, 0)); await click(idOf('flipkart'), 1); assert.strictEqual(marks.length, 0); assert.ok(/Mark RTD was not pressed/.test(JSON.stringify(store.kcPrintLog)), JSON.stringify(store.kcPrintLog));
     delete global.fkwMarkAfterYes;
   });
+  await check('R943 F1: each print run opens its own window for Meesho and Flipkart, hands it to the walk, closes it after; no window: the old way', async () => {
+    const opened = [], closed = [], got = {};
+    global.fkwTabUrl = 'https://seller.flipkart.com/index.html#x'; global.meeshoOrdersUrl = async () => 'https://supplier.meesho.com/panel/v3/new/fulfillment/abc/orders/pending';
+    global.openInOwnWindow = async (key, url) => { opened.push([key, url]); return { id: 5, windowId: 9 }; }; global.closeOwnWindow = async key => { closed.push(key); };
+    const src = p => async (by, o) => { got[p] = o; return { files: [{ name: 'l.pdf', base64: 'JVBERg==' }] }; };
+    for (const p of ['flipkart', 'meesho']) { await setup(['18:00'], [p]); P.printSources[p] = src(p); bridgeImpl = async () => answer(['A']); await main(p, T(15, 18, 0)); assert.deepStrictEqual(got[p].tab, { id: 5, windowId: 9 }); }
+    assert.deepStrictEqual(opened.map(x => x[0]), ['print_flipkart', 'print_meesho']); assert.deepStrictEqual(closed, ['print_flipkart', 'print_meesho']);
+    await setup(['18:00'], ['flipkart']); P.printSources.flipkart = async () => { throw new Error('the page broke'); }; closed.length = 0; await main('flipkart', T(15, 18, 0)); assert.deepStrictEqual(closed, ['print_flipkart'], 'closed when the walk fails too');
+    global.openInOwnWindow = async () => null; await setup(['18:00'], ['flipkart']); P.printSources.flipkart = src('flipkart'); bridgeImpl = async () => answer(['A']); got.flipkart = null; await main('flipkart', T(15, 18, 0)); assert.ok(got.flipkart && got.flipkart.tab === undefined, 'no window: no tab handed on');
+    delete global.openInOwnWindow; delete global.closeOwnWindow; delete global.fkwTabUrl; delete global.meeshoOrdersUrl;
+  });
+  await check('R943 F1 full scale: Meesho and Flipkart fire the same minute with many orders: one after the other, the cropper never busy against itself, each its own question, Flipkart marks only its own after its own Yes', async () => {
+    const marks = []; global.fkwMarkAfterYes = async job => { marks.push(job); return 'Mark RTD pressed.'; };
+    const ids = (p, n) => Array.from({ length: n }, (_, i) => p + i);
+    await setup(['07:00'], ['meesho', 'flipkart'], T(15, 6, 55));
+    P.printSources.meesho = async () => ({ files: ids('m', 6).map(i => ({ name: i + '.pdf', base64: 'JVBERg==' })), orderIds: ids('M', 6) });
+    P.printSources.flipkart = async () => ({ files: ids('f', 9).map(i => ({ name: i + '.pdf', base64: 'JVBERg==' })), markJob: { before: [{ sku: 'OLD', count: 1 }], labels: 9 } });
+    let active = 0, peak = 0; bridgeImpl = async req => { active++; peak = Math.max(peak, active); await new Promise(r => setTimeout(r, 5)); active--; return answer(req.platform === 'meesho' ? ids('M', 6) : ids('f', 9)); };
+    setNow(T(15, 7, 0) + 1000); handlers.alarm({ name: 'kcPrint_meesho', scheduledTime: T(15, 7, 0) }); handlers.alarm({ name: 'kcPrint_flipkart', scheduledTime: T(15, 7, 0) }); await settle(400);
+    assert.strictEqual(peak, 1, 'never two at once'); assert.deepStrictEqual(bridgeCalls.map(c => c.platform), ['meesho', 'flipkart']);
+    assert.strictEqual(store.kcPrintRun_meesho.state, 'asked'); assert.strictEqual(store.kcPrintRun_meesho.n, 6); assert.strictEqual(store.kcPrintRun_meesho.orderIds.length, 6);
+    assert.strictEqual(store.kcPrintRun_flipkart.state, 'asked'); assert.strictEqual(store.kcPrintRun_flipkart.n, 9); assert.strictEqual(marks.length, 0, 'nothing marked before a Yes');
+    await click(idOf('meesho'), 0); assert.strictEqual(marks.length, 0, "Meesho's Yes marks nothing on Flipkart");
+    await click(idOf('flipkart'), 0); assert.strictEqual(marks.length, 1); assert.strictEqual(marks[0].ordersOut, 9); assert.strictEqual(marks[0].before[0].sku, 'OLD');
+    delete global.fkwMarkAfterYes;
+  });
   if (failed) { console.log(failed + ' check(s) failed'); process.exit(1); }
   console.log('print checks: all passed');
 })().catch(e => { console.error(e); process.exit(1); });
