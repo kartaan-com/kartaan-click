@@ -587,6 +587,21 @@ async function check(name, fn) {
     await click(idOf('flipkart'), 0); assert.strictEqual(marks.length, 1); assert.strictEqual(marks[0].ordersOut, 9); assert.strictEqual(marks[0].before[0].sku, 'OLD');
     delete global.fkwMarkAfterYes;
   });
+  await check('D1746: a print run first accepts on that platform and waits for it to end; switched off or broken, it says so and still prints', async () => {
+    const order = []; let on = true, boom = false;
+    global.autoSettings = async () => ({ enabled: on }); global.acceptOff = async () => null; global.ACCEPT_STATE_KEY = { flipkart: 'kcOrdersBot', meesho: 'kcMeeshoBot' };
+    global.startAcceptRun = async p => {
+      if (boom) throw new Error('no page');
+      order.push('accept ' + p); store[global.ACCEPT_STATE_KEY[p]] = { running: true, started: true };
+      setTimeout(() => { order.push('accepted ' + p); store[global.ACCEPT_STATE_KEY[p]] = { running: false }; }, 50);
+    };
+    const run = async p => { await setup(['18:00'], [p]); P.printSources[p] = async () => { order.push('labels ' + p); return { files: [{ name: 'l.pdf', base64: 'JVBERg==' }] }; }; bridgeImpl = async () => answer(['A']); await main(p, T(15, 18, 0)); for (let i = 0; i < 60 && store['kcPrintRun_' + p].state !== 'asked'; i++) await new Promise(r => setTimeout(r, 100)); };
+    const said = () => (store.kcPrintLog || []).map(x => x.text).join('|');
+    for (const p of ['meesho', 'flipkart']) { order.length = 0; await run(p); assert.deepStrictEqual(order, ['accept ' + p, 'accepted ' + p, 'labels ' + p]); assert.ok(!/accepted:/.test(said())); }
+    on = false; order.length = 0; await run('meesho'); assert.deepStrictEqual(order, ['labels meesho']); assert.ok(/not all orders may be accepted: .*switched off/.test(said()), said());
+    on = true; boom = true; order.length = 0; await run('flipkart'); assert.deepStrictEqual(order, ['labels flipkart']); assert.ok(/accepted: no page/.test(said()), said());
+    delete global.autoSettings; delete global.acceptOff; delete global.startAcceptRun; delete global.ACCEPT_STATE_KEY;
+  });
   if (failed) { console.log(failed + ' check(s) failed'); process.exit(1); }
   console.log('print checks: all passed');
 })().catch(e => { console.error(e); process.exit(1); });

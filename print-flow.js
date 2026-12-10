@@ -90,6 +90,27 @@ async function printNote(p, text, bridge) {
   const log = (await chrome.storage.local.get(PRINT_LOG))[PRINT_LOG] || [];
   await chrome.storage.local.set({ [PRINT_LOG]: [{ ts: Date.now(), p, text, ...(bridge ? { bridge } : {}) }, ...log].slice(0, 20) });
 }
+// Before a print run (D1746): the check-in's own accept step for this platform, waited for, so what it accepts is printed too.
+// Returns '' or why it did not run to the end. It never stops the print.
+const PRINT_ACCEPT_MAX_MS = 10 * 60 * 1000, PRINT_ACCEPT_START_MS = 90 * 1000;
+async function acceptBeforePrint(p) {
+  if (typeof startAcceptRun !== 'function') return '';
+  const alive = setInterval(() => chrome.runtime.getPlatformInfo(() => void chrome.runtime.lastError), 20000);
+  try {
+    const s = await autoSettings();
+    if (!s.enabled) return '"Let it accept orders for me" is switched off';
+    const off = await acceptOff(p, s);
+    if (off) return off[1];
+    await startAcceptRun(p, s);
+    for (const t0 = Date.now(); Date.now() - t0 < PRINT_ACCEPT_MAX_MS;) {
+      const st = (await chrome.storage.local.get(ACCEPT_STATE_KEY[p]))[ACCEPT_STATE_KEY[p]];
+      if (!st || !st.running) return '';
+      if (st.started === false && Date.now() - t0 > PRINT_ACCEPT_START_MS) return 'the orders page did not start accepting';
+      await new Promise(r => setTimeout(r, 2000));
+    }
+    return 'accepting was still going after 10 minutes';
+  } catch (e) { return String(e && e.message || e); } finally { clearInterval(alive); }
+}
 // The orders page of a platform in a window this run opens itself (null: no address known yet, or Chrome refused: the old way then, an open tab).
 const printOwn = async p => {
   if (typeof openInOwnWindow !== 'function') return null;
@@ -204,6 +225,7 @@ async function printStart(p, at, since = Date.now(), byHand = false, only = 0) {
     // Labels already fetched for THIS print time, kept when the cropper was busy: the walk changes Meesho (the labels stop saying "Not Downloaded"), so it must not run twice.
     const heldKey = 'kcPrintHeld_' + p, held = ((await chrome.storage.session.get(heldKey))[heldKey]) || null;
     const hold = g => !Array.isArray(g) && g && g.orderIds && g.orderIds.length ? chrome.storage.session.set({ [heldKey]: { ts: Date.now(), got: g } }).then(() => { if (p === 'meesho') left = PRINT_MEESHO_KEPT; }).catch(e => console.log('[Kartaan Click] could not keep the labels: ' + e)) : null;   // too big to keep: the real reason is still said
+    if (p === 'flipkart' || p === 'meesho') { const why = await acceptBeforePrint(p); if (why) await printNote(p, 'Before printing, not all orders may be accepted: ' + why); }
     // Flipkart and Meesho: the run opens its OWN maximised window for the orders page (as check-ins do) and closes it when the labels are in, so a seller tab he left open, or none, does not matter.
     const own = !(held && !only && Date.now() - held.ts < 6 * 3600000) && (p === 'flipkart' || p === 'meesho') ? await printOwn(p) : null;
     let got; try { got = held && !only && Date.now() - held.ts < 6 * 3600000 ? held.got : await source(shipBy, { byHand, ...(only ? { only } : {}), ...(own ? { tab: own } : {}) }); } finally { if (own) await printOwnClose(p); }   // a list of files, or { files, orderIds }: the ids the walk fetched (N9)

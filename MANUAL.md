@@ -273,6 +273,10 @@ Check-ins and Tools. On **Printing**, type each platform's cutoff, the time orde
 ready by, and how many minutes before it to remind you, then press **Save**.
 (Empty both boxes and save to remove it.) Add print times, or press **Print now**.
 
+Before a Meesho or Flipkart print, Dispatch first accepts the waiting orders on that platform, by the same rules as **Accepting**
+
+on its own** (switch, portal tick, ticked SKUs). If that is off, it only prints what is already accepted.
+
 Keep a Meesho seller tab open and signed in. Dispatch moves it to Ready to Ship and,
 one order at a time, presses **Label** and then the box's **Label** button for each
 order due by your cutoff whose label is not downloaded. The files also stay in your

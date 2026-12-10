@@ -1527,6 +1527,19 @@ async function sayOnce(name, note, site) {
   await checkinLog({ site: site || '—', done: [], acceptNote: note });
 }
 
+// Why this portal must not be accepted on, as [log key, words], or null. Used by the round and by a print run.
+async function acceptOff(key, s) {
+  if (!s.sites[key]) return ['-off', 'not accepting — this portal is not ticked on the Accepting tab'];
+  const ticked = (await chrome.storage.local.get('kcOrdersFilter')).kcOrdersFilter || {};
+  const tick = { flipkart: 'accept', meesho: 'meeshoAccept' }[key];
+  // A do-not-accept list on its own is enough: everything else is then taken.
+  if (s.onlyTickedSkus && !((ticked[tick] || []).length) && !((ticked[tick + 'Block'] || []).length)) {
+    return ['-nosku', 'not accepting — no SKUs are ticked yet. Open this portal’s orders page, '
+      + 'press Scan SKUs, tick the ones you are happy to take, then Save ticks.'];
+  }
+  return null;
+}
+
 async function startAcceptPasses() {
   const s = await autoSettings();
   // ⚠️ SAY SO. The three ways this does nothing — the feature off, the portal off,
@@ -1543,24 +1556,10 @@ async function startAcceptPasses() {
     return;
   }
 
-  const ticked = (await chrome.storage.local.get('kcOrdersFilter')).kcOrdersFilter || {};
-  const TICK_KEY = { flipkart: 'accept', meesho: 'meeshoAccept' };
-
   for (const key of ['flipkart', 'meesho']) {
-    if (!s.sites[key]) {
-      await sayOnce(key + '-off', 'not accepting — this portal is not ticked on the Accepting tab',
-        CHECKIN_SITES[key].name);
-      continue;
-    }
-    // A do-not-accept list on its own is enough: everything else is then taken.
-    if (s.onlyTickedSkus && !((ticked[TICK_KEY[key]] || []).length)
-        && !((ticked[TICK_KEY[key] + 'Block'] || []).length)) {
-      // Through sayOnce like the other two — this is the state right after switching
-      // the feature on, so it is the one that would actually flood the list.
-      await sayOnce(key + '-nosku',
-        'not accepting — no SKUs are ticked yet. Open this portal’s orders page, '
-        + 'press Scan SKUs, tick the ones you are happy to take, then Save ticks.',
-        CHECKIN_SITES[key].name);
+    const off = await acceptOff(key, s);
+    if (off) {
+      await sayOnce(key + off[0], off[1], CHECKIN_SITES[key].name);
       continue;
     }
     // The same rule the round itself follows: never work in the tab somebody is
