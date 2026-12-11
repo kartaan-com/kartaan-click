@@ -1,7 +1,7 @@
 {
  "record": "working",
  "code": "R943-F1",
- "commit": "d3f99a5",
+ "commit": "9af22e4",
  "run_at": "2026-12-11",
  "tool": "The HP laptop, the real Chrome Profile 6 with the real Flipkart seller panel (signed in), the built Dispatch 1.8.10.x loaded unpacked from C:\\Users\\suruc\\Downloads\\kartaan-Dispatch (test builds 1.8.10.2 to 1.8.10.6 = the files of 7b040ae plus the test-only probe file). Dispatch's own panel buttons were pressed by him; the HP's Downloads folder, Dispatch's own log and screenshots of the HP screen were read by Control and by me.",
  "invoked_as": "Files copied to the HP by scp (build-stamp.json last), then self-reload or his reload arrow on Dispatch, F5 on Flipkart, then the panel button. Test-only difference: probe-bg.js / probe-content.js (a watcher, never packaged) sat beside the build in 1.8.10.1 to 1.8.10.3.",
@@ -46,6 +46,11 @@
    "what": "His hand reload of Dispatch (the reload arrow) with test build 1.8.10.15 on disk, 11 Dec ~08:5x, AI switch on before",
    "result": "FAILED: the AI switch came back off and the Bridge refused. The switch lives in chrome.storage.session, which any reload or Chrome restart clears; only Dispatch's own self-reload carries it over (kcAiResume, 2 minutes). C26 item 4 (D1749) asks for both. Not fixed.",
    "pass": false
+  },
+  {
+   "what": "His hand reload of Dispatch with the AI switch on, test build 1.8.10.17 on disk, 11 Dec",
+   "result": "The AI switch stayed on (his word in the build session). A Chrome restart is not tried.",
+   "pass": true
   }
  ],
  "not_tried": [
@@ -55,5 +60,5 @@
   "An AI-driven run of the Flipkart flow.",
   "Silent print (R951, separate round)."
  ],
- "result": "FAIL: 11 Dec 07:00 run (Flipkart tick-all, AI switch off, order record not written and not said; the Meesho orders left are due 12 Dec, after the cutoff, by design D675); fixes built (d3f99a5, test build 1.8.10.15), not yet seen live; AI switch lost on a hand reload (C26 item 4), not fixed"
+ "result": "FAIL: 11 Dec 07:00 run; fixes in 9af22e4. AI switch seen on after a hand reload; the one-press Flipkart tick-all and the order-record note are not yet seen live"
 }
