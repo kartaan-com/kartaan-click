@@ -51,6 +51,11 @@
    "what": "His hand reload of Dispatch with the AI switch on, test build 1.8.10.17 on disk, 11 Dec",
    "result": "The AI switch stayed on (his word in the build session). A Chrome restart is not tried.",
    "pass": true
+  },
+  {
+   "what": "Flipkart Print now through the Bridge on 1.8.10.17, 11 Dec 08:48 IST (pressed by Control)",
+   "result": "PENDING, not a proof either way: \"Nothing to print. Flipkart To Pack shows 0 orders\". The one-press tick-all is not seen on a real order; the 12 Dec 07:00 run is the proof (Control reads it).",
+   "pass": false
   }
  ],
  "not_tried": [
@@ -60,5 +65,5 @@
   "An AI-driven run of the Flipkart flow.",
   "Silent print (R951, separate round)."
  ],
- "result": "FAIL: 11 Dec 07:00 run; fixes in 9af22e4. AI switch seen on after a hand reload; the one-press Flipkart tick-all and the order-record note are not yet seen live"
+ "result": "PENDING (not a PASS): AI switch PASS (on after a hand reload); Flipkart one-press tick-all and the order-record note not yet seen live, waiting for the 12 Dec 07:00 run"
 }
