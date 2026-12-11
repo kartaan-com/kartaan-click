@@ -142,6 +142,14 @@ const io = (o = {}) => {
     hits.length = 0; const all = await send({ type: 'KC_FK_PRESS', pill: null }); assert.strictEqual(all.ok, true, JSON.stringify(all)); assert.strictEqual(all.count, 2); assert.strictEqual(JSON.stringify(hits), '["bulk"]', JSON.stringify(hits));
     assert.ok(window.document.querySelector('[data-testid="grid-component-header-selection"] input').checked);
     ok('page: the real Pending Label page: all orders ticked and the one Print Labels button above the list pressed once, no row button'); }
+  for (const [n, pressed] of [[2, true], [1, false]]) {   // live, 11 Dec: the button reads "Print N Labels"
+    send = load(fs.readFileSync('D:/Click-saved-pages/2026-12-09/flipkart-to-pack-pending-label-2orders-2026-12-09.html', 'utf8')); await send({ type: 'KC_FK_STATE' });
+    const hits = []; bulkOnTick(hits);
+    const b = [...window.document.querySelectorAll('button')].find(x => x.textContent.trim() === 'Print Labels' && !x.closest('table'));
+    window.document.addEventListener('change', () => { b.textContent = 'Print ' + n + ' Labels'; });
+    const r = await send({ type: 'KC_FK_PRESS', pill: null }); assert.strictEqual(r.ok, pressed, JSON.stringify(r)); assert.strictEqual(hits.length, pressed ? 1 : 0);
+    ok('page: "Print ' + n + ' Labels" with 2 orders is ' + (pressed ? 'pressed once' : 'not pressed'));
+  }
 
   // His live page, 9 Dec 2026 (Control's read): Active Orders opens on To Accept, which has no sub-tabs; the To Pack tile brings them; Pending RTD with 0 shows
   // "There is nothing pending here!" and picks no colour-free marker. Built from the saved real page, so the rows and the chips are the real ones.

@@ -111,10 +111,12 @@
     const box = document.querySelector('[data-testid="grid-component-header-selection"] input[type="checkbox"]');
     if (!box) return { ok: false, reason: 'the box that ticks all orders is not on the page, so nothing was pressed' };
     if (!box.checked) await A().humanClick(box, { native: true });
-    const bulk = await A().waitFor(() => [...document.querySelectorAll('button')].find(b => /^print labels?\b/i.test(A().txt(b)) && !b.closest('table') && !b.disabled), 8000);
+    // Live, 11 Dec: the button carries a count ("Print 1 Labels"). A count that is not all the orders is not pressed.
+    const total = rows.reduce((n, r) => n + (r.count || 1), 0), all = b => { const m = A().txt(b).match(/^print (?:(\d+) )?labels?\b/i); return !!m && (!m[1] || Number(m[1]) === total); };
+    const bulk = await A().waitFor(() => [...document.querySelectorAll('button')].find(b => all(b) && !b.closest('table') && !b.disabled), 8000);
     if (!bulk) return { ok: false, reason: 'ticking all orders did not switch on the Print Labels button above the list; page: box ' + (box.checked ? 'ticked' : 'not ticked') + ', buttons ' + JSON.stringify([...document.querySelectorAll('button')].filter(b => /print/i.test(A().txt(b))).slice(0, 5).map(b => A().txt(b).slice(0, 30) + (b.disabled ? ' off' : ' on') + (b.closest('table') ? ' row' : ''))) };
     await A().humanClick(bulk, { native: true });   // one click event only: a second press could make the labels twice
-    return { ok: true, count: rows.reduce((n, r) => n + (r.count || 1), 0) };
+    return { ok: true, count: total };
   }
 
   async function handle(msg) {
