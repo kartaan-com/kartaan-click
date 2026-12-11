@@ -41,6 +41,11 @@
    "what": "07:00 timed print on build 1.8.10.14, 11 Dec",
    "pass": false,
    "result": "Meesho: 15 orders accepted, 13 listed and printed (the PDF holds 13 sub-orders); he reports 4-5 not downloaded (his picture: those are due 12 Dec, left by design, D675). Flipkart: tick-all did not switch on Print Labels, nothing pressed (also 10 Dec 22:18). AI switch was off in the morning (60 idle minutes while the computer slept). The 07:04 run's 13 orders were also not written to the Rumee order sheet (Control's check), and nothing said so."
+  },
+  {
+   "what": "His hand reload of Dispatch (the reload arrow) with test build 1.8.10.15 on disk, 11 Dec ~08:5x, AI switch on before",
+   "result": "FAILED: the AI switch came back off and the Bridge refused. The switch lives in chrome.storage.session, which any reload or Chrome restart clears; only Dispatch's own self-reload carries it over (kcAiResume, 2 minutes). C26 item 4 (D1749) asks for both. Not fixed.",
+   "pass": false
   }
  ],
  "not_tried": [
@@ -50,5 +55,5 @@
   "An AI-driven run of the Flipkart flow.",
   "Silent print (R951, separate round)."
  ],
- "result": "FAIL: 11 Dec 07:00 run (Flipkart tick-all, AI switch off, order record not written and not said; the Meesho orders left are due 12 Dec, after the cutoff, by design D675); fixes built (d3f99a5, test build 1.8.10.15), not yet seen live"
+ "result": "FAIL: 11 Dec 07:00 run (Flipkart tick-all, AI switch off, order record not written and not said; the Meesho orders left are due 12 Dec, after the cutoff, by design D675); fixes built (d3f99a5, test build 1.8.10.15), not yet seen live; AI switch lost on a hand reload (C26 item 4), not fixed"
 }
