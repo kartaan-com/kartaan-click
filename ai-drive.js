@@ -3,6 +3,8 @@
 // Loaded by the service worker and by the Node check.
 
 const AI_OFF = 'Dispatch\'s "Let my AI run Dispatch" switch is off. Ask the seller to turn it on in the Dispatch panel, Tools tab.', AI_IDLE_MS = 60 * 60 * 1000;
+// The alarm ticks every minute while awake, so a longer silence means the computer slept: that time is not idle time (R943, 11 Dec: off every morning).
+const aiSlept = (st, now) => { const seen = Math.max(st.tick || 0, st.lastCall || 0); return st.tick && now - seen > 3 * 60 * 1000 ? now - seen : 0; };
 const SHOPS = ['meesho', 'flipkart', 'amazon'], TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const iso = v => v == null ? null : new Date(v).toISOString();
 
@@ -44,7 +46,7 @@ async function aiCall(deps, tool, args) {
     const state = await deps.getState();
     if (!state || state.on !== true) return { ok: false, error: AI_OFF };
     const now = deps.now();
-    if (now - (state.lastCall || 0) > AI_IDLE_MS) {
+    if (now - (state.lastCall || 0) - aiSlept(state, now) > AI_IDLE_MS) {
       await deps.off('');
       return { ok: false, error: AI_OFF + ' (60 minutes with no request)' };
     }
@@ -131,7 +133,7 @@ else {
     await setState({ on: false, problem });
   }
   async function aiOn() {
-    await setState({ on: true, lastCall: Date.now(), problem: '' });
+    await setState({ on: true, lastCall: Date.now(), tick: Date.now(), problem: '' });
     chrome.alarms.create('kcAiTick', { periodInMinutes: 1 }); aiOpen();
   }
   async function aiOpen() {
@@ -161,7 +163,9 @@ else {
     if (a.name === CI_ALARM) { ciTick().catch(err => console.log(err)); return; }
     if (a.name !== 'kcAiTick') return;
     const st = await getState(); if (!st || !st.on) return;
-    if (Date.now() - (st.lastCall || 0) > AI_IDLE_MS) { await aiOff(''); return; }
+    const now = Date.now(), lastCall = (st.lastCall || 0) + aiSlept(st, now);
+    if (now - lastCall > AI_IDLE_MS) { await aiOff(''); return; }
+    await setState({ ...st, lastCall, tick: now });
     if (!port) aiOpen();
   });
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {

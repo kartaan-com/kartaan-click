@@ -111,8 +111,8 @@
     const box = document.querySelector('[data-testid="grid-component-header-selection"] input[type="checkbox"]');
     if (!box) return { ok: false, reason: 'the box that ticks all orders is not on the page, so nothing was pressed' };
     if (!box.checked) await A().humanClick(box, { native: true });
-    const bulk = await A().waitFor(() => [...document.querySelectorAll('button')].find(b => A().txt(b) === 'Print Labels' && !b.closest('table') && !b.disabled), 8000);
-    if (!bulk) return { ok: false, reason: 'ticking all orders did not switch on the Print Labels button above the list, so nothing was pressed' };
+    const bulk = await A().waitFor(() => [...document.querySelectorAll('button')].find(b => /^print labels?\b/i.test(A().txt(b)) && !b.closest('table') && !b.disabled), 8000);
+    if (!bulk) return { ok: false, reason: 'ticking all orders did not switch on the Print Labels button above the list; page: box ' + (box.checked ? 'ticked' : 'not ticked') + ', buttons ' + JSON.stringify([...document.querySelectorAll('button')].filter(b => /print/i.test(A().txt(b))).slice(0, 5).map(b => A().txt(b).slice(0, 30) + (b.disabled ? ' off' : ' on') + (b.closest('table') ? ' row' : ''))) };
     await A().humanClick(bulk, { native: true });   // one click event only: a second press could make the labels twice
     return { ok: true, count: rows.reduce((n, r) => n + (r.count || 1), 0) };
   }
@@ -139,8 +139,8 @@
       }
       const rows = rowsOf(A().MODES.label), row = rows[0];
       if (!row) return { ok: true, none: true };
-      if (!msg.single) return pressAll(rows);
-      if (row.count !== 1) return { ok: false, reason: 'the first row is a group of ' + row.count + ' orders, not one, so nothing was pressed' };
+      if (!msg.single && !msg.oneRow) return pressAll(rows);
+      if (msg.single && row.count !== 1) return { ok: false, reason: 'the first row is a group of ' + row.count + ' orders, not one, so nothing was pressed' };
       const out = { ok: true, sku: row.sku, count: row.count };
       await A().humanClick(row.el, { native: true });   // one click event only: a second press could make a second label
       return out;

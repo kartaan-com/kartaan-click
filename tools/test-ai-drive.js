@@ -164,6 +164,13 @@ function boot(options = {}) {
       assert.strictEqual(sets, 0);
     }
 
+    {
+      const offs = [], deps = { now: () => 8 * 3600000, waiting: async () => [], version: '1.0.0', getState: async () => ({ on: true, lastCall: 1000, tick: 60000 }), setState: async () => {}, off: async p => offs.push(p), saved: async () => ({}) };
+      assert.strictEqual((await aiCall(deps, 'click_status', {})).ok, true); assert.deepStrictEqual(offs, []);   // 8 hours asleep: still on
+      deps.getState = async () => ({ on: true, lastCall: 1000, tick: 8 * 3600000 - 60000 });   // awake and ticking all night with no request: off
+      assert.strictEqual((await aiCall(deps, 'click_status', {})).ok, false);
+    }
+
     const printLog = [];
     for (let i = 1; i <= 25; i++) printLog.push({ ts: i * 1000, p: 'p' + i, text: 't' + i, page: 'page' + i, at: 'stored-at', closed: true });
     const checkinEntries = [];

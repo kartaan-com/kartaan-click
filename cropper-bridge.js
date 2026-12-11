@@ -142,6 +142,7 @@ async function bridgeRun(req) {
         ok: true, outputs: Array.isArray(msg.outputs) ? msg.outputs : [], rows, report: msg.report || {},
         leftOut: Array.isArray(msg.leftOut) ? msg.leftOut : [], ignored: Array.isArray(msg.ignored) ? msg.ignored : [],
         count: bridgeCount(msg),
+        record: msg.record || null,   // the cropper's word on his order record: { saved, reason }
         alreadyPrinted: await printedRows(platform, rows),
       });
     };

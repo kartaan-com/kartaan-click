@@ -292,6 +292,11 @@ async function check(name, fn) {
     bridgeImpl = async () => answer(['A']); await ring('kcPrintWait_flipkart', T(15, 18, 1));
     assert.strictEqual(walks, 1); assert.strictEqual(store.kcPrintRun_flipkart.state, 'asked'); assert.ok(!store.kcPrintHeld_flipkart);
   });
+  await check('R943: a crop the Cropper could not write to the order record is said in the "did you get N?" line', async () => {
+    await setup(); bridgeImpl = async () => ({ ...answer(['A', 'B']), record: { saved: false, reason: 'your Google sign-in has run out' } }); await main('meesho', T(15, 18, 0));
+    assert.match(store.kcPrintRun_meesho.msg, /NOT written to your order record: your Google sign-in has run out/);
+    await setup(); bridgeImpl = async () => ({ ...answer(['A']), record: { saved: true } }); await main('meesho', T(15, 18, 0)); assert.doesNotMatch(store.kcPrintRun_meesho.msg, /order record/);
+  });
   await check('R480W review: an order whose file the cropper left out is not marked printed by a Yes', async () => {
     await setup(); P.printSources.meesho = async () => ({ files: [{ name: 'a.pdf', base64: 'JVBERg==' }, { name: 'b.pdf', base64: 'JVBERg==' }], orderIds: ['A', 'B'] });
     bridgeImpl = async () => ({ ...answer(['A']), leftOut: [{ file: 'b.pdf', reason: 'is empty' }] }); await main('meesho', T(15, 18, 0));

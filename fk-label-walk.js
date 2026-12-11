@@ -100,13 +100,21 @@ async function flipkartWalkRun(shipBy, io, byHand, only, ownTab) {
   let st = await ask(tab.id, { type: 'KC_FK_STATE' });
   const due = fkwPick(st.groups, shipBy, Date.now());
   if (!due.length) return { files, note: st.groups.length ? 'Flipkart Pending Label shows ' + st.groups.map(g => g.label + ' (' + g.count + ')').join(', ') + '; none is due by the cutoff.' : 'Flipkart Pending Label shows no orders.' };
+  let oneRow = false, bulkWhy = '';
   for (let n = 0; n < (only === 1 ? 1 : 200); n++) {
     st = await ask(tab.id, { type: 'KC_FK_STATE' });
     const label = fkwPick(st.groups, shipBy, Date.now())[0];
     if (!label) break;
     const cap = await io.capture(tab.id);
     try {
-      const r = await ask(tab.id, { type: 'KC_FK_PRESS', pill: st.groups.length > 1 ? label : null, single: only === 1 });
+      const press = { type: 'KC_FK_PRESS', pill: st.groups.length > 1 ? label : null, single: only === 1, oneRow };
+      let r;
+      if (only !== 1 && !oneRow) {
+        await stopIfUsed();
+        r = await io.call(tab.id, press);
+        // R943 (11 Dec): if ticking all does not work on the live page, nothing was pressed: print row by row, as he does by hand, and say why.
+        if (!r || r.ok === false) { bulkWhy = (r && r.reason) || 'no answer from the page'; oneRow = true; continue; }
+      } else r = await ask(tab.id, press);
       if (r.none) break;
       try { files.push({ ...(await cap.done), name: 'Flipkart_' + (n + 1) + '.pdf' }); }
       catch (e) { throw new Error('Print Labels was pressed on Flipkart (the order moved to Pending RTD) but Dispatch could not take the label file (' + (e && e.message || e) + ').'); }
@@ -120,7 +128,7 @@ async function flipkartWalkRun(shipBy, io, byHand, only, ownTab) {
     } finally { await cap.stop(); }
     if (only !== 1) await io.pause();
   }
-  return { files, afterPrint: io.after(tab, files.length), markJob: { before, labels: files.length } };
+  return { files, afterPrint: io.after(tab, files.length), markJob: { before, labels: files.length }, ...(bulkWhy ? { note: 'Printed row by row, not in one press (' + bulkWhy + ').' } : {}) };
 }
 
 // The real Chrome behind `io`.
