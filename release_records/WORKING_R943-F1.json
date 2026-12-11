@@ -1,7 +1,7 @@
 {
  "record": "working",
  "code": "R943-F1",
- "commit": "da6da96",
+ "commit": "d3f99a5",
  "run_at": "2026-12-11",
  "tool": "The HP laptop, the real Chrome Profile 6 with the real Flipkart seller panel (signed in), the built Dispatch 1.8.10.x loaded unpacked from C:\\Users\\suruc\\Downloads\\kartaan-Dispatch (test builds 1.8.10.2 to 1.8.10.6 = the files of 7b040ae plus the test-only probe file). Dispatch's own panel buttons were pressed by him; the HP's Downloads folder, Dispatch's own log and screenshots of the HP screen were read by Control and by me.",
  "invoked_as": "Files copied to the HP by scp (build-stamp.json last), then self-reload or his reload arrow on Dispatch, F5 on Flipkart, then the panel button. Test-only difference: probe-bg.js / probe-content.js (a watcher, never packaged) sat beside the build in 1.8.10.1 to 1.8.10.3.",
@@ -40,7 +40,7 @@
   {
    "what": "07:00 timed print on build 1.8.10.14, 11 Dec",
    "pass": false,
-   "result": "Meesho: 15 orders accepted, 13 listed and printed (the PDF holds 13 sub-orders); he reports 4-5 not downloaded (his picture: those are due 12 Dec, left by design, D675). Flipkart: tick-all did not switch on Print Labels, nothing pressed (also 10 Dec 22:18). AI switch was off in the morning (60 idle minutes while the computer slept)."
+   "result": "Meesho: 15 orders accepted, 13 listed and printed (the PDF holds 13 sub-orders); he reports 4-5 not downloaded (his picture: those are due 12 Dec, left by design, D675). Flipkart: tick-all did not switch on Print Labels, nothing pressed (also 10 Dec 22:18). AI switch was off in the morning (60 idle minutes while the computer slept). The 07:04 run's 13 orders were also not written to the Rumee order sheet (Control's check), and nothing said so."
   }
  ],
  "not_tried": [
@@ -50,5 +50,5 @@
   "An AI-driven run of the Flipkart flow.",
   "Silent print (R951, separate round)."
  ],
- "result": "FAIL: 11 Dec 07:00 run (Flipkart tick-all, AI switch off; the Meesho orders left are due 12 Dec, after the cutoff, by design D675); fixes built, not yet seen live"
+ "result": "FAIL: 11 Dec 07:00 run (Flipkart tick-all, AI switch off, order record not written and not said; the Meesho orders left are due 12 Dec, after the cutoff, by design D675); fixes built (d3f99a5, test build 1.8.10.15), not yet seen live"
 }
