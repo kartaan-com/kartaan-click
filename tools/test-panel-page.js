@@ -8,7 +8,8 @@ const { JSDOM } = require(process.env.KC_JSDOM ? path.join(process.env.KC_JSDOM,
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const wait = () => new Promise(r => setTimeout(r, 20));
 
-async function page(saved, level = 'granted', session = {}, grant = true, clipFails = false) {
+async function page(saved, level = 'granted', ai = {}, grant = true, clipFails = false) {
+  Object.assign(saved, ai);
   const dom = new JSDOM(read('panel.html').replace(/<script[^>]*><\/script>/g, ''), { runScripts: 'outside-only' });
   const heard = [], sent = [], asked = [], msgs = [], copied = [];
   const changed = o => heard.forEach(f => f(Object.fromEntries(Object.keys(o).map(k => [k, {}])), 'local'));
@@ -17,7 +18,7 @@ async function page(saved, level = 'granted', session = {}, grant = true, clipFa
     runtime: { getManifest: () => ({ version: '9' }), sendMessage(m, done) { sent.push(m.type); msgs.push(m); if (done) done({ ok: true }); } },
     permissions: { request: async p => { asked.push(p); return grant; } },
     notifications: { getPermissionLevel: async () => level },
-    storage: { onChanged: { addListener: f => heard.push(f) }, session: { get: async () => JSON.parse(JSON.stringify(session)) }, local: {
+    storage: { onChanged: { addListener: f => heard.push(f) }, local: {
       remove: async k => { delete saved[k]; changed({ [k]: 1 }); },
       get: async () => JSON.parse(JSON.stringify(saved)),
       set: async o => { Object.assign(saved, JSON.parse(JSON.stringify(o))); changed(o); } } },
@@ -35,7 +36,7 @@ async function page(saved, level = 'granted', session = {}, grant = true, clipFa
     [...box(n).querySelectorAll('button')].find(b => b.textContent === 'Save').click();
     await wait();
   };
-  return { d, sent, asked, msgs, copied, tabs, session: v => heard.forEach(f => f({ kcAiDrive: { newValue: v } }, 'session')), shown, box, said, save, set: o => dom.window.chrome.storage.local.set(o), elsewhere: k => heard.forEach(f => f({ [k]: {} }, 'sync')) };
+  return { d, sent, asked, msgs, copied, tabs, session: v => heard.forEach(f => f({ kcAiDrive: { newValue: v } }, 'local')), shown, box, said, save, set: o => dom.window.chrome.storage.local.set(o), elsewhere: k => heard.forEach(f => f({ [k]: {} }, 'sync')) };
 }
 
 const heads = host => [...host.querySelectorAll('th')].map(c => c.textContent);

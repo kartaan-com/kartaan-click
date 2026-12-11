@@ -87,8 +87,8 @@ function aiCard() {
     };
     box.appendChild(button(v.button === 'stop' ? 'Stop' : 'Let my AI run Dispatch', v.button === 'stop' ? 'k-button--quiet' : '', press(v.button !== 'stop')));
   };
-  chrome.storage.session.get('kcAiDrive').then(r => draw(r.kcAiDrive || null));
-  chrome.storage.onChanged.addListener((c, area) => { if (area === 'session' && c.kcAiDrive) draw(c.kcAiDrive.newValue || null); });
+  chrome.storage.local.get('kcAiDrive').then(r => draw(r.kcAiDrive || null));
+  chrome.storage.onChanged.addListener((c, area) => { if (area === 'local' && c.kcAiDrive) draw(c.kcAiDrive.newValue || null); });
   return box;
 }
 

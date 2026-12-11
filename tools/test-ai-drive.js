@@ -52,6 +52,7 @@ function boot(options = {}) {
       }
     },
     alarms: {
+      get: (name, cb) => { cb(undefined); },
       create: (name, info) => { alarmCreates.push({ name, info }); },
       clear: name => { alarmClears.push(name); },
       onAlarm: { addListener: fn => { alarmListener = fn; } }
@@ -359,7 +360,7 @@ function boot(options = {}) {
       assert.strictEqual(ret, undefined);
       await settle();
       assert.strictEqual(env.ports.length, 0);
-      assert.strictEqual(env.session.kcAiDrive, undefined);
+      assert.strictEqual(env.localData.kcAiDrive, undefined);
       assert.strictEqual(reply, null);
     }
 
@@ -371,9 +372,9 @@ function boot(options = {}) {
       assert.strictEqual(ret, true);
       await settle();
       assert.deepStrictEqual(reply, { ok: true });
-      assert.strictEqual(env.session.kcAiDrive.on, true);
-      assert.strictEqual(env.session.kcAiDrive.problem, '');
-      assert.strictEqual(typeof env.session.kcAiDrive.lastCall, 'number');
+      assert.strictEqual(env.localData.kcAiDrive.on, true);
+      assert.strictEqual(env.localData.kcAiDrive.problem, '');
+      assert.strictEqual(typeof env.localData.kcAiDrive.lastCall, 'number');
       assert.strictEqual(env.ports.length, 1);
       assert.strictEqual(env.ports[0].host, 'com.kartaan.bridge');
       assert.deepStrictEqual(env.ports[0].posted, [{ tool: '__hello' }]);
@@ -388,13 +389,13 @@ function boot(options = {}) {
       const p = env.port;
       p.fireMessage({ bridge: 'kartaan', version: '3.4.5' });
       await settle();
-      assert.strictEqual(env.session.kcAiDrive.on, true);
-      assert.strictEqual(env.session.kcAiDrive.version, '3.4.5');
-      assert.strictEqual(env.session.kcAiDrive.problem, '');
+      assert.strictEqual(env.localData.kcAiDrive.on, true);
+      assert.strictEqual(env.localData.kcAiDrive.version, '3.4.5');
+      assert.strictEqual(env.localData.kcAiDrive.problem, '');
       assert.deepStrictEqual(p.posted, [{ tool: '__hello' }]);
       env.fire(10000);
       await settle();
-      assert.strictEqual(env.session.kcAiDrive.on, true);
+      assert.strictEqual(env.localData.kcAiDrive.on, true);
     }
 
     {
@@ -405,7 +406,7 @@ function boot(options = {}) {
       const p = env.port;
       p.fireMessage({ bridge: 'kartaan', version: '0.1.1', refused: 'another-profile' });
       await settle();
-      assert.deepStrictEqual(env.session.kcAiDrive, { on: false, problem: 'profile' });
+      assert.deepStrictEqual(env.localData.kcAiDrive, { on: false, problem: 'profile' });
       assert.strictEqual(p.disconnected, true);
       assert.ok(env.alarmClears.includes('kcAiTick'));
     }
@@ -418,7 +419,7 @@ function boot(options = {}) {
       const p = env.port;
       env.fire(10000);
       await settle();
-      assert.deepStrictEqual(env.session.kcAiDrive, { on: false, problem: 'old' });
+      assert.deepStrictEqual(env.localData.kcAiDrive, { on: false, problem: 'old' });
       assert.strictEqual(p.disconnected, true);
     }
 
@@ -435,7 +436,7 @@ function boot(options = {}) {
       env.chrome.runtime.lastError = { message };
       p.fireDisconnect();
       await settle();
-      assert.deepStrictEqual(env.session.kcAiDrive, { on: false, problem });
+      assert.deepStrictEqual(env.localData.kcAiDrive, { on: false, problem });
       assert.strictEqual(p.disconnected, true);
     }
 
@@ -444,7 +445,7 @@ function boot(options = {}) {
       await settle();
       env.message({ type: 'KC_AI_SET', on: true }, { url: env.chrome.runtime.getURL('panel.html') }, () => {});
       await settle();
-      assert.deepStrictEqual(env.session.kcAiDrive, { on: false, problem: 'restart' });
+      assert.deepStrictEqual(env.localData.kcAiDrive, { on: false, problem: 'restart' });
       assert.strictEqual(env.ports.length, 0);
     }
 
@@ -470,7 +471,7 @@ function boot(options = {}) {
       env.message({ type: 'KC_AI_SET', on: false }, { url: env.chrome.runtime.getURL('panel.html') }, r => { reply = r; });
       await settle();
       assert.deepStrictEqual(reply, { ok: true });
-      assert.deepStrictEqual(env.session.kcAiDrive, { on: false, problem: '' });
+      assert.deepStrictEqual(env.localData.kcAiDrive, { on: false, problem: '' });
       assert.strictEqual(p.disconnected, true);
       assert.deepStrictEqual(p.posted, [{ tool: '__hello' }]);
       p.fireMessage({ id: 1, tool: 'click_status' });
@@ -492,17 +493,17 @@ function boot(options = {}) {
 
     // a worker that wakes up with the switch on has not heard the Bridge yet: the old version and apps are cleared until its hello comes
     {
-      const env = boot({ session: { kcAiDrive: { on: true, lastCall: 5, version: '0.1.1', apps: ['claude'], problem: '' } } }); await settle();
-      assert.deepStrictEqual(env.session.kcAiDrive, { on: true, lastCall: 5, version: undefined, apps: undefined, problem: '' });
+      const env = boot({ localData: { kcAiDrive: { on: true, lastCall: 5, version: '0.1.1', apps: ['claude'], problem: '' } } }); await settle();
+      assert.deepStrictEqual(env.localData.kcAiDrive, { on: true, lastCall: 5, version: undefined, apps: undefined, problem: '' });
       env.port.fireMessage({ bridge: 'kartaan', version: '0.1.2', apps: [] }); await settle();
-      assert.deepStrictEqual([env.session.kcAiDrive.version, env.session.kcAiDrive.apps], ['0.1.2', []]);
+      assert.deepStrictEqual([env.localData.kcAiDrive.version, env.localData.kcAiDrive.apps], ['0.1.2', []]);
     }
     // the Bridge's hello says which AI apps it found: kept as a short list of words; an older Bridge says nothing (apps unknown)
     for (const [sent, kept] of [[['claude'], ['claude']], [[], []], [undefined, undefined], ['claude', undefined], [[1, 'claude'], ['claude']], [Array.from({ length: 12 }, (_, i) => 'a' + i), Array.from({ length: 10 }, (_, i) => 'a' + i)], [['x'.repeat(100)], ['x'.repeat(40)]]]) {
       const env = boot(); await settle();
       env.message({ type: 'KC_AI_SET', on: true }, { url: env.chrome.runtime.getURL('panel.html') }, () => {}); await settle();
       env.port.fireMessage({ bridge: 'kartaan', version: '0.1.2', apps: sent }); await settle();
-      assert.deepStrictEqual(env.session.kcAiDrive.apps, kept, 'apps ' + JSON.stringify(sent));
+      assert.deepStrictEqual(env.localData.kcAiDrive.apps, kept, 'apps ' + JSON.stringify(sent));
     }
 
     // ── the acting tools (1.8.9) ──
@@ -599,7 +600,7 @@ function boot(options = {}) {
       let r = await ask(29.5); assert.deepStrictEqual([r.started, r.logged.length, r.waits], [0, 0, true], 'still waiting at 29.5 minutes');
       r = await ask(30.5); assert.strictEqual(r.started, 0); assert.strictEqual(r.waits, false); assert.match(r.logged[0].idleNote, /computer was in use for 30 minutes/);
       inUse = false; enabled = false; r = await ask(1); assert.strictEqual(r.started, 0); assert.strictEqual(r.waits, false); assert.match(r.logged[0].idleNote, /switched off while your AI/); enabled = true;
-      const live = env.session.kcAiDrive; env.session.kcAiDrive = { on: false }; r = await ask(1); assert.deepStrictEqual([r.started, r.waits], [0, false], 'a switch that is off starts no round'); env.session.kcAiDrive = live;
+      const live = env.localData.kcAiDrive; env.localData.kcAiDrive = { on: false }; r = await ask(1); assert.deepStrictEqual([r.started, r.waits], [0, false], 'a switch that is off starts no round'); env.localData.kcAiDrive = live;
       // a print the AI started and that still waits is ended when the switch goes off; one already open, or not the AI's, is left
       inUse = true; await call(30, 'click_print_now', { platform: 'meesho' }); runs = { meesho: { state: 'waiting', at: lastAt }, flipkart: { state: 'waiting', at: 5 } };
       // a waiting ask is dropped when the switch is turned off, and its round never starts
@@ -639,13 +640,11 @@ function boot(options = {}) {
     }
 
     console.log('ai-drive: all checks passed');
-    { // R966: the note left by a self-reload turns the switch back on, once; an old note does not
-      const local = { kcAiResume: { at: Date.now(), lastCall: Date.now() - 600000 } };
-      const env = boot({ localData: local }); await settle();
-      assert.strictEqual(env.session.kcAiDrive.on, true); assert.ok(Date.now() - env.session.kcAiDrive.lastCall >= 600000); assert.strictEqual(local.kcAiResume, undefined);
-      const old = { kcAiResume: { at: Date.now() - 3600000, lastCall: Date.now() } };
-      const env2 = boot({ localData: old }); await settle();
-      assert.strictEqual(env2.session.kcAiDrive, undefined); assert.strictEqual(old.kcAiResume, undefined);
+    { // D1749: on before a reload or a Chrome restart means on after it, with its minute timer again
+      const env = boot({ localData: { kcAiDrive: { on: true, lastCall: Date.now() - 600000, problem: '' } } }); await settle();
+      assert.strictEqual(env.localData.kcAiDrive.on, true); assert.strictEqual(env.ports.length, 1); assert.ok(env.alarmCreates.some(a => a.name === 'kcAiTick'));
+      const off = boot({ localData: { kcAiDrive: { on: false, problem: '' } } }); await settle();
+      assert.strictEqual(off.ports.length, 0);
     }
   } catch (err) {
     console.error(err);

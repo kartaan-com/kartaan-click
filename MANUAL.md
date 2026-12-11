@@ -701,7 +701,7 @@ copies nothing. It uses the `activeTab`, `scripting`, `contextMenus` and `clipbo
 
 ## Tool 6 — Use Dispatch from your AI
 
-Off until you turn it on. On the panel, Tools tab, the card **Use Dispatch from your AI** has one button, **Let my AI run Dispatch**. Pressing it makes the browser ask for one permission (to talk to the Kartaan Bridge on this computer); say yes and the card changes to **On — Kartaan Bridge found**. **Stop** turns it off again.
+Off until you turn it on. On the panel, Tools tab, the card **Use Dispatch from your AI** has one button, **Let my AI run Dispatch**. Pressing it makes the browser ask for one permission (to talk to the Kartaan Bridge on this computer); say yes and the card changes to **On — Kartaan Bridge found**. **Stop** turns it off again. It stays on when Dispatch reloads or Chrome is restarted.
 
 **What you need.** The Kartaan Bridge installed on this same computer, and an AI app of your choice on this same computer that works with MCP (today the Dispatch setup adds itself to Claude). An AI in a browser tab cannot reach it. Once the Bridge is installed, close Chrome fully and open it again. If your AI app was open during the install, restart it. If you installed the AI app after the Bridge and it does not show the Kartaan tools, double-click the Bridge program once more, then restart the AI app.
 
