@@ -623,5 +623,20 @@ async function check(name, fn) {
     delete global.autoSettings; delete global.acceptOff; delete global.startAcceptRun; delete global.ACCEPT_STATE_KEY;
   });
   if (failed) { console.log(failed + ' check(s) failed'); process.exit(1); }
+  await check('R982: Meesho\'s file is checked after cropping: the question and a Yes go by what came, not by what was ticked', async () => {
+    await setup(); P.printSources.meesho = made; global.mlwIo = { markMade: 'M' }; global.kcDropPages = 'D'; const got = [];
+    global.mlwCheckFile = async (...a) => { got.push(a.slice(2)); return { r: answer(['A', 'X']), orderIds: ['A', 'X'], note: 'Meesho also had X.' }; };
+    await main('meesho', T(15, 18, 0)); const id = idOf('meesho');
+    assert.match(store.kcPrintRun_meesho.msg, /did you get 2\?.*Meesho also had X\./); assert.deepStrictEqual(got[0].slice(1), ['M', 'D']);
+    await click(id, 0); assert.deepStrictEqual(await marked('meesho', ['A', 'X']), ['A', 'X']);
+    await setup(); P.printSources.meesho = made; global.mlwCheckFile = async (g, r) => ({ r, none: true, orderIds: [], note: 'All printed before.' });
+    await main('meesho', T(15, 18, 0)); assert.ok(!idOf('meesho') && !tabs.length); assert.match(store.kcPrintLog[0].text, /Nothing to print\. All printed before\./);
+    delete global.mlwCheckFile; delete global.mlwIo; delete global.kcDropPages;
+  });
+  await check('R981: a platform Dispatch cannot print says so once a day', async () => {
+    await setup(['13:00', '18:00'], ['amazon']); delete P.printSources.amazon;
+    await main('amazon', T(15, 13, 0)); await main('amazon', T(15, 18, 0));
+    assert.strictEqual(store.kcPrintLog.filter(e => /cannot fetch/.test(e.text)).length, 1, JSON.stringify(store.kcPrintLog)); assert.ok(!store.kcPrintRun_amazon);
+  });
   console.log('print checks: all passed');
 })().catch(e => { console.error(e); process.exit(1); });

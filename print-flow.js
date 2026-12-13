@@ -219,7 +219,10 @@ async function printStart(p, at, since = Date.now(), byHand = false, only = 0) {
   try {
     const saved = await chrome.storage.local.get([PRINT_KEY, 'kcCutoff']);
     const source = printSources[p];
-    if (!source) return await stop('Print time reached, but Dispatch cannot fetch ' + name + ' labels yet. Nothing was printed.');
+    if (!source) {   // said once a day: several print times a day would fill the short list of runs
+      const seen = ((await chrome.storage.local.get(PRINT_LOG))[PRINT_LOG] || []).some(e => e.p === p && /cannot fetch/.test(e.text) && new Date(e.ts).toDateString() === new Date(Date.now()).toDateString());
+      return seen ? await runEnd(p) : await stop('Print time reached, but Dispatch cannot fetch ' + name + ' labels yet. Nothing was printed.');
+    }
     // The cutoff comes from the latest print time that has come round, not from the moment of the click: a late "Print now" is still for today's orders.
     const shipBy = printShipBy((saved.kcCutoff || {})[p], Math.max(at, printLatest(printPlan(saved, p).times, Date.now())));
     if (shipBy === null) return await stop('There is no cutoff set for ' + name + ', so Dispatch cannot tell what to print. Nothing was printed.');
@@ -245,7 +248,7 @@ async function printStart(p, at, since = Date.now(), byHand = false, only = 0) {
     const files = Array.isArray(got) ? got : got && got.files, fetched = got && !Array.isArray(got) && Array.isArray(got.orderIds) ? got.orderIds : null;
     if (!files || files.length === 0) return await stop('Nothing to print.' + (got && got.note ? ' ' + got.note : ''));
     if (p === 'meesho' && fetched && fetched.length) left = PRINT_MEESHO_LEFT;
-    const r = await bridgeRun({ platform: p, files }).catch(async e => { await hold(got); throw e; });
+    let r = await bridgeRun({ platform: p, files }).catch(async e => { await hold(got); throw e; });
     const stored = r.ok || await hold(got);   // whatever the reason (busy, page broke)
     const flipkartLost = p === 'flipkart' && !stored;
     if (!r.ok && r.reason === printBusy && flipkartLost) return await stop('The Label Cropper is busy. ' + files.length + ' Flipkart label file(s) could not be kept: those orders already moved to Pending RTD (Flipkart does that when Print Labels is pressed) and their labels were not printed: print them from Downloads, then press Mark RTD yourself. Nothing was marked.');
@@ -256,6 +259,10 @@ async function printStart(p, at, since = Date.now(), byHand = false, only = 0) {
     if (r.ok) await box.remove(heldKey);
     if (!r.ok && flipkartLost) left = ' The Flipkart order(s) already moved to Pending RTD (Flipkart does that when Print Labels is pressed); their label file(s) are in your Downloads folder. Nothing was marked.';
     if (!r.ok) return await stop('Labels were not made: ' + r.reason + ' Nothing was printed.' + left, r.reason);
+    // Meesho's file may not hold exactly what was ticked: what came is read from it, and only what was not printed before goes to paper.
+    const came = p === 'meesho' && fetched && r.rows.length && typeof mlwCheckFile === 'function' ? await mlwCheckFile(got, r, bridgeRun, mlwIo.markMade, kcDropPages) : null;
+    if (came) r = came.r;
+    if (came && came.none) return await stop('Nothing to print. ' + came.note);
     const mode = ((saved[PRINT_KEY] || {})[p] || {}).mode;
     await (Object.prototype.hasOwnProperty.call(PRINT_MODES, mode) ? PRINT_MODES[mode] : PRINT_MODES.silent)(PRINT_PDFS + p + '_' + at, r.outputs);
     // The platform's own step once the print is sent (Flipkart: save a ready copy). What marks an order done on the platform waits for his Yes below.
@@ -263,9 +270,9 @@ async function printStart(p, at, since = Date.now(), byHand = false, only = 0) {
     // The orders a Yes marks printed are the ones the walk fetched, never the ones the cropper page says it read (N9).
     // A file the cropper left out (leftOut names it) is not printed, so its order is not marked: the walk's files and ids go in the same order.
     const out = new Set((r.leftOut || []).map(x => x && x.file)), kept = fetched && fetched.length === files.length ? fetched.filter((id, i) => !out.has(files[i].name)) : fetched;
-    const orderIds = fetched ? kept.filter(id => typeof id === 'string' && !r.alreadyPrinted.includes(id))
+    const orderIds = came ? came.orderIds : fetched ? kept.filter(id => typeof id === 'string' && !r.alreadyPrinted.includes(id))
       : r.rows.filter(o => o && typeof o.orderId === 'string' && !r.alreadyPrinted.includes(o.orderId)).map(o => o.orderId);
-    const rec = { at, state: 'asked', orderIds, n: r.count.ordersOut, ...(got && !Array.isArray(got) && got.markJob ? { mark: { ...got.markJob, ordersOut: r.count.ordersOut, leftOut: (r.leftOut || []).length } } : {}), msg: 'Printed ' + r.count.ordersOut + ' — did you get ' + r.count.ordersOut + '? ' + r.count.text + (got && !Array.isArray(got) && got.note ? ' ' + got.note : '') + (after ? ' ' + after : '') + (r.record && r.record.saved === false ? ' NOT written to your order record: ' + String(r.record.reason || 'no reason given').slice(0, 160) + '.' : '') };
+    const rec = { at, state: 'asked', orderIds, n: r.count.ordersOut, ...(got && !Array.isArray(got) && got.markJob ? { mark: { ...got.markJob, ordersOut: r.count.ordersOut, leftOut: (r.leftOut || []).length } } : {}), msg: 'Printed ' + r.count.ordersOut + ' — did you get ' + r.count.ordersOut + '? ' + r.count.text + (got && !Array.isArray(got) && got.note ? ' ' + got.note : '') + (came && came.note ? ' ' + came.note : '') + (after ? ' ' + after : '') + (r.record && r.record.saved === false ? ' NOT written to your order record: ' + String(r.record.reason || 'no reason given').slice(0, 160) + '.' : '') };
     await runPut(p, rec);
     await printNote(p, rec.msg, 'ok');
     return printShow(p, rec);

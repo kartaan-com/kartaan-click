@@ -76,7 +76,9 @@
     if (!c.ok) return c;
     const all = orderRows(c);
     if (!all) return { ok: false, reason: 'a row has no order id' };
-    return { ok: true, rows: all.map(r => ({ orderId: r.orderId, sub: r.sub, due: r.due, notDownloaded: /not downloaded/i.test(txt(r.action)) })) };
+    // The tab's own number, "Ready to Ship (13)", to check every order was read (R981). Not always shown.
+    const tab = [...document.querySelectorAll('[role="tab"], button[id^="tab-"]')].map(e => /^ready to ship\s*\((\d+)\)/i.exec(txt(e))).find(Boolean);
+    return { ok: true, tab: tab ? Number(tab[1]) : null, rows: all.map(r => ({ orderId: r.orderId, sub: r.sub, due: r.due, notDownloaded: /not downloaded/i.test(txt(r.action)) })) };
   }
 
   // The dialog that says "Labels generated successfully": from that line, up to the first box that holds a "Label" button.
@@ -104,19 +106,24 @@
     if (gone !== undefined) return { ok: false, reason: 'sub-order ' + gone + ' is not in the list' };
     const boxes = () => (orderRows(check()) || []).map(r => ({ box: r.tr.querySelector('input[type="checkbox"]'), want: subs.includes(r.sub) }));
     if (boxes().some(b => !b.box)) return { ok: false, reason: 'a row\'s tick box is missing' };
+    // Meesho remembers ticks (R982: it made more labels than were ticked): clear every one first; the table's own box clears those this list does not show.
+    const selected = () => { const m = /(\d+)\s*\/\s*\d+\s*Orders? Selected/i.exec(txt(document.body)); return m ? Number(m[1]) : null; };
+    for (const b of boxes()) if (b.box.checked) b.box.click();
+    await sleep(300);
+    const head = c.t.querySelector('thead input[type="checkbox"]');
+    if (head && selected() > 0) { head.click(); await sleep(500); head.click(); await sleep(500); }
     for (const b of boxes()) if (b.box.checked !== b.want) b.box.click();
     await sleep(500);
-    const after = boxes();
+    const after = boxes(), shown = selected();
     if (after.filter(b => b.box && b.box.checked && b.want).length !== subs.length || after.some(b => b.box && b.box.checked !== b.want)) return { ok: false, reason: 'ticking the rows did not take' };
     const btn = [...document.querySelectorAll('button')].find(b => txt(b) === 'Label' && !b.closest('table') && !b.disabled);
     if (!btn) return { ok: false, reason: 'the "Label" button above the list is missing' };
-    const orders = new Set(all.filter(r => subs.includes(r.sub)).map(r => r.orderId)).size;
     btn.click();
     for (const t0 = Date.now(); Date.now() - t0 < waitMs; await sleep(300)) {
       const d = doneDialog();
       if (!d) continue;
-      const n = Number(DONE.exec(txt(d.line))[1]);   // a split order has two rows: Meesho may count orders or rows
-      return n >= orders && n <= subs.length ? { ok: true } : { ok: false, pressed: true, reason: 'the dialog says labels for ' + n + ' orders, not ' + orders };
+      // A different count never stops the print (R982, R983): the file is taken and what it holds is read from it.
+      return { ok: true, said: Number(DONE.exec(txt(d.line))[1]), ...(shown === null ? {} : { selected: shown }) };
     }
     return { ok: false, pressed: true, reason: 'the "Labels generated successfully" message did not come in time' };
   }

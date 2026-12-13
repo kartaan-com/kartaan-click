@@ -183,7 +183,7 @@ const bulkAnswer = a => m => m.type === 'KC_LABEL_BULK' ? a : (m.type === 'KC_LA
   const two = { type: 'KC_LABEL_BULK', subs: [sub0, sub1], waitMs: 3000 };
   dialogPage('Labels generated successfully for 2 orders', true);
   window.document.querySelectorAll('tbody input[type=checkbox]')[3].click();   // a row ticked before: it must be unticked
-  assert.deepStrictEqual(await send(two), { ok: true }); assert.deepStrictEqual(window.__made, [2]); ok('page: exactly the asked rows ticked, the button above the list pressed once, no row button');
+  assert.deepStrictEqual(await send(two), { ok: true, said: 2 }); assert.deepStrictEqual(window.__made, [2]); ok('page: exactly the asked rows ticked, the button above the list pressed once, no row button');
   assert.deepStrictEqual(await send({ type: 'KC_LABEL_SAVE', waitMs: 3000 }), { ok: true }); assert.deepStrictEqual(window.__pressed, [{ manifest: false }]); ok('page: the dialog Label pressed once, Download Manifest left unticked, dialog closed');
   dialogPage('Labels generated successfully for 2 orders', true); await send(two);
   [...window.document.querySelectorAll('[role=dialog] input')][0].click();
@@ -197,8 +197,15 @@ const bulkAnswer = a => m => m.type === 'KC_LABEL_BULK' ? a : (m.type === 'KC_LA
   dialogPage('Labels generated successfully for 2 orders', true); await send(two);
   window.document.body.insertAdjacentHTML('beforeend', '<div class="toast">Labels generated successfully for 2 orders</div>');
   assert.deepStrictEqual(await send({ type: 'KC_LABEL_SAVE', waitMs: 3000 }), { ok: true }); ok('page: a toast with the same words AFTER the real dialog does not hide it');
-  dialogPage('Labels generated successfully for 5 orders', true);
-  const bad = await send(two); assert.ok(bad.pressed && /5 orders, not 2/.test(bad.reason)); ok('page: a dialog for another number of orders stops');
+  for (const said of [5, 1]) { dialogPage('Labels generated successfully for ' + said + ' orders', true); assert.deepStrictEqual(await send(two), { ok: true, said }); }
+  ok('page: a dialog for more or fewer orders than ticked does not stop; the number is handed back (R982)');
+  // R982: ticks Meesho remembers for rows this list does not show are cleared with the table's own box, and the page's "selected" number is handed back.
+  { dialogPage('Labels generated successfully for 2 orders', true);
+    const d = window.document, head = d.querySelector('thead input[type="checkbox"]'), p = d.createElement('p'); d.body.appendChild(p);
+    let hidden = 3; const all = () => [...d.querySelectorAll('tbody input[type="checkbox"]')];
+    const show = () => { p.textContent = (all().filter(x => x.checked).length + hidden) + '/13 Orders Selected'; };
+    all().forEach(x => x.addEventListener('click', show)); head.addEventListener('click', () => { const on = head.checked; all().forEach(x => { x.checked = on; }); if (!on) hidden = 0; show(); }); show();
+    assert.deepStrictEqual(await send(two), { ok: true, said: 2, selected: 2 }); ok('page: hidden ticks are cleared before ticking, and the selected number is reported'); }
   dialogPage('Something else', true);
   const never = await send({ ...two, waitMs: 700 }); assert.ok(never.pressed && /did not come in time/.test(never.reason)); ok('page: no success message in time stops');
   send = load(html); assert.ok(/is not in the list/.test((await send({ ...two, subs: ['999_1'] })).reason)); assert.ok(/button above the list is missing/.test((await send(two)).reason)); assert.ok(/not showing/.test((await send({ type: 'KC_LABEL_SAVE', waitMs: 500 })).reason)); ok('page: a sub-order not in the list, no button above the list, or no dialog: nothing is pressed');
@@ -231,6 +238,29 @@ const bulkAnswer = a => m => m.type === 'KC_LABEL_BULK' ? a : (m.type === 'KC_LA
   { const all = io(); assert.deepStrictEqual((await W.meeshoLabelWalk(day(18, 12), all, true, 0)).orderIds, ['A', 'B', 'E']);
     const bad = io(); assert.deepStrictEqual((await W.meeshoLabelWalk(day(18, 12), bad, true, 2)).orderIds, ['A', 'B', 'E']); }
   ok('the one-order test takes exactly one order, ten times; any other value is the normal print');
+  // The list shorter than its tab's number is read again, then said; labels made by hand are handed on so they are never printed again.
+  { let reads = 0; const t = io({ wait: async () => {}, answer: m => m.type === 'KC_LABEL_ROWS' ? (reads++, { ok: true, tab: 9, rows }) : m.type === 'KC_LABEL_BULK' ? { ok: true, said: 5, selected: 4 } : { ok: true } });
+    const got = await W.meeshoLabelWalk(day(18, 12), t); assert.strictEqual(reads, 3); assert.deepStrictEqual(got.handMade, ['D']);
+    assert.match(got.note, /said it made 5 labels for the 3 orders ticked \(its page showed 4 selected\)/); assert.match(got.note, /shows 9 on Ready to Ship but Dispatch could read only 6/); }
+  { let reads = 0; const t = io({ wait: async () => {}, answer: m => m.type === 'KC_LABEL_ROWS' ? { ok: true, tab: 6, rows: ++reads < 2 ? rows.slice(0, 2) : rows } : { ok: true, said: 3 } });
+    const got = await W.meeshoLabelWalk(day(18, 12), t); assert.strictEqual(reads, 2); assert.ok(!/said it made|could read only/.test(got.note)); }
+  ok('a page that fills late is read again; a count that still differs is said');
+  // What came in Meesho's file decides what is printed (R982, R983).
+  { const got = { files: [{ name: 'Meesho_labels.pdf', base64: 'ALL' }], orderIds: ['A', 'B', 'C'], handMade: ['H'] };
+    const row = (orderId, page) => ({ orderId, page });
+    const run = async (r, over = {}) => { const calls = { made: [], cut: null, crop: null };
+      const out = await W.mlwCheckFile(got, r, over.crop || (async req => { calls.crop = req.files[0]; return { ok: true, second: true }; }), async i => { calls.made.push(...i); }, (b, pages) => { calls.cut = [b, pages]; return over.cut === undefined ? 'CUT' : over.cut; });
+      return { out, calls }; };
+    let { out, calls } = await run({ rows: [row('A', 1), row('B', 2), row('C', 3)], alreadyPrinted: [] });
+    assert.deepStrictEqual([out.orderIds, out.note, calls.cut, calls.made], [['A', 'B', 'C'], '', null, ['A', 'B', 'C']]);
+    ({ out, calls } = await run({ rows: [row('A', 1), row('P', 2), row('X', 3), row('H', 4)], alreadyPrinted: ['P'] }));
+    assert.deepStrictEqual(calls.cut, ['ALL', [2, 4]]); assert.deepStrictEqual(calls.crop, { name: 'Meesho_labels.pdf', base64: 'CUT' }); assert.ok(out.r.second);
+    assert.deepStrictEqual(out.orderIds, ['A', 'X']); assert.deepStrictEqual(calls.made, ['A', 'X']);
+    assert.match(out.note, /No label came for B, C/); assert.match(out.note, /also had X, printed too/); assert.match(out.note, /taken out of the file: P, H/);
+    const first = { rows: [row('A', 1), row('P', 2)], alreadyPrinted: ['P'] };
+    for (const over of [{ cut: null }, { crop: async () => ({ ok: false, reason: 'busy' }) }]) { const x = (await run(first, over)).out; assert.strictEqual(x.r, first); assert.match(x.note, /P were printed before and are in this print again: throw those/); }
+    ({ out, calls } = await run({ rows: [row('P', 1), row('H', 2)], alreadyPrinted: ['P'] })); assert.ok(out.none && !calls.cut); assert.deepStrictEqual(out.orderIds, []);
+    ok('the file is checked: nothing printed twice, fewer and more labels named, every label made remembered'); }
   { const kept = {}; global.chrome = { storage: { local: { get: async k => (k in kept ? { [k]: kept[k] } : {}), set: async o => Object.assign(kept, o) } } };
     kept.kcMadeMeesho = { OLD: Date.now() - 20 * 86400000 };
     await W.mlwIo.markMade(['X']); assert.deepStrictEqual(await W.mlwIo.made(['X', 'Y', 'OLD']), ['X']); delete global.chrome; }

@@ -1642,7 +1642,7 @@ try {
 
 // The Meesho label walk: the source behind Meesho's print (its own file; after print-flow.js, which holds printSources).
 try {
-  importScripts('meesho-label-walk.js');
+  importScripts('pdf-drop.js', 'meesho-label-walk.js');
 } catch (e) {
   console.log('[Kartaan Click] Meesho label walk did not load: ' + e);   // must never stop the rest of this file
 }
