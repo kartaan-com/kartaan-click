@@ -56,14 +56,28 @@
    "what": "Flipkart Print now through the Bridge on 1.8.10.17, 11 Dec 08:48 IST (pressed by Control)",
    "result": "PENDING, not a proof either way: \"Nothing to print. Flipkart To Pack shows 0 orders\". The one-press tick-all is not seen on a real order; the 12 Dec 07:00 run is the proof (Control reads it).",
    "pass": false
+  },
+  {
+   "what": "Flipkart part, build 1.8.10.17 on the HP: the timed print of 12 Dec 20:31 (tick all + one Print Labels, 6 orders)",
+   "result": "PASS for the print: 'Labels made for 6 of 6 orders', no 'row by row' note. Mark RTD after his Yes at 21:58 was NOT pressed ('no answer from the Flipkart page'): not passed in this run. Order record not written (Google sign-in run out).",
+   "pass": true
+  },
+  {
+   "what": "Flipkart part, build 1.8.10.17 on the HP: the print of 13 Dec 20:34 (4 orders) and his Yes at 21:07",
+   "result": "PASS: 'Labels made for 4 of 4 orders', no 'row by row' note, 'Mark RTD pressed on 4 of 4 order(s)'. Order record not written (same sign-in fault). Read from a copy of Dispatch's own run list (D:/Kartaan/work/r1018), 14 Dec.",
+   "pass": true
+  },
+  {
+   "what": "Meesho bulk, build 1.8.10.17: the prints of 12 and 13 Dec evening",
+   "result": "FAILED: Meesho made more labels than ticked ('8, not 5'; '7, not 6') and nothing printed. Fixed in R981 step 1; not seen live yet.",
+   "pass": false
   }
  ],
  "not_tried": [
-  "Bulk download with 2 or more orders (Meesho: the run had 1; Flipkart: no orders).",
-  "Flipkart tick-all + one Print Labels press, and Mark RTD after it, on the final build.",
+  "R981's changes (Meesho file read and cut, Accept waits for Meesho's answer): made-up and saved pages only.",
   "R969 keep-and-retry after a cropper failure, and R961 taking again a Dispatch-made unprinted label: automated checks only.",
   "An AI-driven run of the Flipkart flow.",
   "Silent print (R951, separate round)."
  ],
- "result": "PENDING (not a PASS): AI switch PASS (on after a hand reload); Flipkart one-press tick-all and the order-record note not yet seen live, waiting for the 12 Dec 07:00 run"
+ "result": "PENDING (not a PASS for the round): Flipkart one-press print and Mark RTD PASS (13 Dec), AI switch PASS (11 Dec); Meesho bulk failed on 1.8.10.17 and its R981 fix waits for a real run. Released inside R981."
 }
