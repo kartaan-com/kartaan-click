@@ -638,11 +638,27 @@ async function runBatch(s, read, picks, ctx) {
 
   await sleep(rand(1000, 1500));
   await dumpOverlays('1.5s after the press');
+  // Meesho's own answer is waited for: a reload at "Processing... 10%" lost it, and the batch could not be counted (R981, seen 8 times).
+  const answer = await waitFor(() => { const t = pageText(); return saidAccepted(t) || (/Processing\W*\d+\s*%/i.test(t) ? null : 'closed'); }, 3 * 60 * 1000);
+  if (answer && answer !== 'closed') {
+    await chrome.storage.local.set({ [PEND_KEY]: { ...(await chrome.storage.local.get(PEND_KEY))[PEND_KEY], said: answer } });
+    await log('Meesho answered: ' + answer + ' accepted.');
+  } else if (!answer) await log('Meesho gave no answer in 3 minutes; it was still "Processing".');
   await sleep(rand(2000, 2500));
   await log('reloading the page to finish the batch…');
   location.reload();
   return 'reload';
 }
+
+// The page's words with Dispatch's own panel hidden: its log holds copies of Meesho's earlier words, and a stale line was once read as this batch's answer.
+function pageText() {
+  const shown = panel ? panel.style.display : '';
+  if (panel) panel.style.display = 'none';
+  const t = document.body.innerText;
+  if (panel) panel.style.display = shown;
+  return t;
+}
+const saidAccepted = t => (t.match(/(\d+)\s*Orders?\s*accepted\s*successfully/i) || [])[1];
 
 // After the reload: press "okay" if it appears, then count what cleared.
 async function settleBatch(s) {
@@ -674,12 +690,7 @@ async function settleBatch(s) {
     return 'stop';
   }
   // Meesho's own answer, seen 2026-10-11: "6 Orders accepted successfully." + "Got it".
-  // ⚠️ READ WITH THE PANEL HIDDEN: its log already holds a copy of Meesho's earlier
-  // toast word for word, and that stale line was read as this batch's answer.
-  const shown = panel ? panel.style.display : '';
-  if (panel) panel.style.display = 'none';
-  const said = (document.body.innerText.match(/(\d+)\s*Orders?\s*accepted\s*successfully/i) || [])[1];
-  if (panel) panel.style.display = shown;
+  const said = saidAccepted(pageText()) || p.said;   // p.said: heard before the reload
   if (said !== undefined) await log('Meesho says ' + said + ' order(s) accepted successfully.');
   if (okay) {
     await log('pressing "' + txt(okay[0]) + '"');
