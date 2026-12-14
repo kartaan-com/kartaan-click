@@ -43,7 +43,7 @@ const B = require('../cropper-bridge.js');
 markImpl = B.printedMark;
 global.printedMark = (...a) => markImpl(...a);
 global.BRIDGE_BUSY = B.BRIDGE_BUSY;
-let sends = []; global.recordWhy = require('../order-list.js').recordWhy; global.recordSoon = () => sends.push(tabs.length);
+let sends = []; global.recordSoon = () => sends.push(tabs.length);
 global.computerInUse = async () => idleActive;
 global.bridgeRun = async req => { bridgeCalls.push(req); return bridgeImpl(req); };
 
@@ -294,12 +294,11 @@ async function check(name, fn) {
     assert.strictEqual(walks, 1); assert.strictEqual(store.kcPrintRun_flipkart.state, 'asked'); assert.ok(!store.kcPrintHeld_flipkart);
   });
   await check('R943: a crop the Cropper could not write to the order record is said in the "did you get N?" line', async () => {
-    sends = []; await setup(); bridgeImpl = async () => ({ ...answer(['A', 'B']), record: { saved: false, reason: 'your Google sign-in has run out' } }); await main('meesho', T(15, 18, 0));
+    sends = []; await setup(); bridgeImpl = async () => ({ ...answer(['A', 'B']), notRecorded: require('../order-list.js').RECORD_NOT_ALLOWED }); await main('meesho', T(15, 18, 0));
     assert.match(store.kcPrintRun_meesho.msg, /NOT in your order record yet: press Allow in the Order record line on the Printing tab \(Google is not allowed yet\)\. Dispatch sends it again by itself\./);
     assert.deepStrictEqual(sends.splice(0), [1], 'sent once, after the labels are on paper');
     await click(idOf('meesho'), 0); assert.strictEqual(sends.splice(0).length, 1, 'sent again after his Yes');
-    await setup(); bridgeImpl = async () => ({ ...answer(['A']), record: { saved: false, reason: 'the order record is set to Off' } }); await main('meesho', T(15, 18, 0)); assert.doesNotMatch(store.kcPrintRun_meesho.msg, /order record/, 'a seller with no order record hears nothing');
-    await setup(); bridgeImpl = async () => ({ ...answer(['A']), record: { saved: true } }); await main('meesho', T(15, 18, 0)); assert.doesNotMatch(store.kcPrintRun_meesho.msg, /order record/);
+    await setup(); bridgeImpl = async () => ({ ...answer(['A']), notRecorded: '' }); await main('meesho', T(15, 18, 0)); assert.doesNotMatch(store.kcPrintRun_meesho.msg, /order record/, 'a seller with no order record hears nothing');
   });
   await check('R480W review: an order whose file the cropper left out is not marked printed by a Yes', async () => {
     await setup(); P.printSources.meesho = async () => ({ files: [{ name: 'a.pdf', base64: 'JVBERg==' }, { name: 'b.pdf', base64: 'JVBERg==' }], orderIds: ['A', 'B'] });
@@ -642,10 +641,10 @@ async function check(name, fn) {
     assert.strictEqual(store.kcPrintLog.filter(e => /cannot fetch/.test(e.text)).length, 1, JSON.stringify(store.kcPrintLog)); assert.ok(!store.kcPrintRun_amazon);
   });
   await check('R981: the order list gets made at the question, printed on his Yes, RTD only when every one was pressed; trouble with it never stops a print', async () => {
-    const list = []; global.kcOrdersNote = async (p, ids, f) => { list.push([p, ids.join(), Object.keys(f)[0]]); };
+    const list = []; let paper; global.kcOrdersNote = async (p, ids, f) => { list.push([p, ids.join(), Object.keys(f)[0]]); if (f.printed) paper = f.printed; };
     const run = async (p, said) => { list.length = 0; global.fkwMarkAfterYes = async () => said; await setup(['18:00'], [p]); bridgeImpl = async () => answer(['A', 'B']);
       P.printSources[p] = async () => ({ files: [{ name: 'l.pdf', base64: 'JVBERg==' }], orderIds: ['A', 'B'], ...(p === 'flipkart' ? { markJob: { before: [], labels: 1 } } : {}) });
-      await main(p, T(15, 18, 0)); assert.deepStrictEqual(list, [[p, 'A,B', 'made']]); await click(idOf(p), 0); };
+      await main(p, T(15, 18, 0)); assert.deepStrictEqual(list, [[p, 'A,B', 'made']]); const was = Date.now(); off += 3600000; await click(idOf(p), 0); assert.ok(paper <= was && was - paper < 60000, 'printed = when it went to paper, not his answer an hour later'); };
     await run('meesho', ''); assert.deepStrictEqual(list.slice(1), [['meesho', 'A,B', 'printed']]);
     await run('flipkart', 'Mark RTD pressed on 2 of 2 order(s).'); assert.deepStrictEqual(list.slice(1).map(x => x[2]), ['printed', 'rtd']);
     for (const said of ['Mark RTD pressed on 1 of 2 order(s).', 'Mark RTD pressed on 1 of 1 order(s).', 'Mark RTD NOT pressed: nothing.']) { await run('flipkart', said); assert.deepStrictEqual(list.slice(1).map(x => x[2]), ['printed'], said); }

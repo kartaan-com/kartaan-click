@@ -54,7 +54,7 @@ let n = 0; const ok = name => { n++; console.log('ok ' + name); };
   w = world([sel, '1 Order accepted successfully']); await press(w); assert.strictEqual(w.sent.length, 0);
   w = world([sel, '1 Order accepted successfully']); w.row.id = '123456789'; w.c.deaf = true; assert.strictEqual(await press(w), 'reload'); assert.ok(w.logs.some(l => /order list could not be told: nobody there/.test(l)));
   const idOf = vm.runInContext('(' + cut(/^const orderIdOf = .*$/m).replace(/^const orderIdOf = /, '').replace(/;\s*$/, '') + ')', Object.assign(w.c, { txt: el => el }));
-  assert.deepStrictEqual(['Order ID: 1234567 x', 'Order No. 7654321', 'Order ID: 12', 'no number', '363658828065313152_1 DJ-7'].map(idOf), ['1234567', '7654321', '', '', '363658828065313152']);
+  assert.deepStrictEqual(['Order ID: 1234567 x', 'Order No. 7654321', 'Order ID: 12', 'no number', '123456789012345678_1 DJ-7'].map(idOf), ['1234567', '7654321', '', '', '123456789012345678']);
   w = world(['the list'], { at: 1, n: 1, bySku: { S: 1 }, skuBefore: { S: 1 }, before: 1, ids: ['123456789'] });
   w.c.Date.now = () => 1; w.c.pendingCount = () => 1; w.c.readRows = () => ({ rows: [{}], error: null }); w.c.rowsNow = () => [{ sku: 'S' }]; w.c.getState = async () => ({ running: true, batchFails: 2 });
   assert.strictEqual(await w.c.settleBatch({}), 'stop'); assert.ok(w.logs.some(l => /3 batches in a row cleared nothing\. Look at these orders by hand: 123456789\./.test(l)), w.logs.join('|'));

@@ -20,9 +20,9 @@ function kcOrdersChange(platform, fn) {
   return run;
 }
 
-// Adds these fields to each order's line; what is there already wins.
+// Adds these fields to each order's line; what is there already wins, but a new press of Accept replaces one that did not work.
 function kcOrdersNote(platform, ids, fields) {
-  return kcOrdersChange(platform, lines => { for (const id of ids) if (kcOrderId(id)) lines[id] = { ...fields, ...lines[id] }; });
+  return kcOrdersChange(platform, lines => { for (const id of ids) if (kcOrderId(id)) { lines[id] = { ...fields, ...lines[id] }; if (fields.pressed && !lines[id].accepted) lines[id].pressed = fields.pressed; } });
 }
 
 // Of these ids, the ones whose label Dispatch itself made.
@@ -55,7 +55,7 @@ function kcOrdersSeen(lines, rows, whole, now) {
     const line = lines[id];
     if (seen.has(id) || line.closed || line.printed) continue;
     if (line.accepted || line.made) { line.why = 'not on Ready to Ship any more (shipped or cancelled)'; line.closed = now; gone.push(id); }
-    else if (line.pressed && now - line.pressed > KC_ORDERS_LOST_MS) { line.why = 'Accept was pressed but it is not on Ready to Ship'; line.closed = now; lost.push(id); }
+    else if (line.pressed && now - line.pressed > KC_ORDERS_LOST_MS) { line.why = 'Accept was pressed but it is not on Ready to Ship'; line.closed = now; delete line.pressed; lost.push(id); }   // that press accepted nothing: its time is not the accepted time
   }
   return { gone, lost };
 }
@@ -72,12 +72,15 @@ function kcOrdersSteps(all) {
   return out;
 }
 
-// Why an order is not in his order record, in plain words; '' = this seller keeps no order record.
+// Why an order is not in his order record, in plain words; '' = this seller keeps no order record. `used`: he does, it was written before.
 const RECORD_NOT_ALLOWED = 'press Allow in the Order record line on the Printing tab (Google is not allowed yet)', RECORD_OTHER_ACCOUNT = 'the Google account Chrome uses cannot open your order sheet, or the sheet is gone';
-function recordWhy(reason) {
+function recordWhy(reason, used) {
   const r = String(reason || 'no reason given');
-  if (/set to Off|connect your Google Sheet first/.test(r)) return '';
-  if (/sign-in has run out/.test(r)) return RECORD_NOT_ALLOWED;
+  if (/connect your Google Sheet first/.test(r)) return used ? 'the Label Cropper page has lost your order sheet: open it and connect your Google Sheet again' : '';
+  if (/set to Off/.test(r)) return '';
+  if (/sign-in has run out/.test(r)) return navigator.onLine === false ? 'the computer is offline' : RECORD_NOT_ALLOWED;
+  if (/pass (was not accepted|refused)/.test(r)) return 'Google did not accept the sign-in just now';
+  if (/user agent|user activation/i.test(r)) return 'Chrome has to be allowed to write your CSV file again: press Crop labels once on the Label Cropper page';
   if (/Google answered 40[34]/.test(r)) return RECORD_OTHER_ACCOUNT;
   if (/Failed to fetch/.test(r)) return 'the computer is offline';
   return /ya29\./.test(r) ? 'no reason given' : r.slice(0, 160);   // a pass is never saved or shown

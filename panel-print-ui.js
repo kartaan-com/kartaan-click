@@ -77,7 +77,8 @@ function recordRow(saved, said) {
       await chrome.identity.getAuthToken({ interactive: true });
       chrome.runtime.sendMessage({ type: 'KC_RECORD_SEND' }, () => void chrome.runtime.lastError);
       said.textContent = 'Google is allowed. Dispatch writes the waiting orders now.';
-    } catch (e) { said.textContent = 'Google was not allowed: ' + (e && e.message || e); allow.disabled = false; }
+    } catch (e) { said.textContent = 'Google was not allowed: ' + (e && e.message || e); }
+    allow.disabled = false;   // a wrong account chosen again changes nothing on the line, so the button must stay usable
   });
   return [el('div', 'p-row', null, [el('span', 'p-label', 'Order record'), el('span', 'p-state p-record ' + (v.ok ? 'p-state--yes' : 'p-state--no'), v.text), ...(v.allow ? [allow] : [])])];
 }

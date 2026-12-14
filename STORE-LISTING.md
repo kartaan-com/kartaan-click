@@ -50,7 +50,7 @@ Orders arrive all day and each one has to be accepted before it can be packed. K
 
 It is off out of the box, and switching it on is not enough on its own: until you have ticked at least one SKU, it accepts nothing at all.
 
-Privacy: it collects nothing about you. No accounts, no tracking, no analytics. Everything it remembers stays in your own browser. It makes one network request in its life: once a day it reads a small public file in its own public GitHub repository to see whether a newer version is out, so it can tell you. Nothing about you is sent in it.
+Privacy: Kartaan receives nothing about you or your buyers. No tracking, no analytics. What it remembers stays in your own browser. If you keep an order record and press Allow, your printed orders are written to your own Google Sheet. It makes one network request itself: once a day it reads a small public file in its own public GitHub repository to see whether a newer version is out, so it can tell you. Nothing about you is sent in it.
 
 More free tools are on the way. Learn more at kartaan.com
 
@@ -85,8 +85,9 @@ No. All code is in the package.
 has to survive the page reloading mid-run. `storage` holds how far the run has got,
 which SKUs the user ticked and any daily number they set against each, how many of
 each SKU have been accepted today, the list of orders that were accepted, where the
-panel was dragged to, and the panel's log. All of it is local to the user's browser
-and none of it is transmitted.
+panel was dragged to, and the panel's log. It also holds, for at most 7 days, printed orders
+(with the buyer's name and address) that still have to be written to the user's own order
+sheet. None of it is sent to the publisher.
 
 *downloads* — the Print Labels tool exists to get shipping label files onto the
 user's disk. `downloads` is used to file each label into a "Kartaan Dispatch Labels"
@@ -159,12 +160,17 @@ download comes from — so users on a manual install can be told when a new vers
 exists. Nothing is sent in that request and no other site is accessed.
 
 **Is any user data collected?**
-No. There is no analytics, no tracking and no account. The extension makes exactly
-one network request in its life cycle — a once-a-day read of
+Not by the publisher: there is no analytics, no tracking and no publisher account or server.
+Declare on the store's data form: personally identifiable information (buyers' names and
+addresses on the labels) and authentication information (a Google access token). Both are
+handled only to write the user's own orders to the user's own Google Sheet, after the user
+presses Allow; the token is never stored. The use of information received from Google APIs
+adheres to the Chrome Web Store User Data Policy, including the Limited Use requirements.
+The extension itself makes one network request — a once-a-day read of
 `https://raw.githubusercontent.com/kartaan-com/kartaan-click/main/version.json`,
 a small public file in the extension's own repository containing
 the latest version number. It is a plain GET with no parameters, no identifiers
-and no request body. Nothing about the user or their browsing is transmitted.
+and no request body. Nothing about the user or their browsing is in it.
 
 **Testing instructions for the reviewer**
 Both tools sit behind logins the reviewer will not have — a SynLabs VMS operator
@@ -208,11 +214,12 @@ There is no `XMLHttpRequest` anywhere. The only URLs in the package are
 seller portals the user already works on, opened only for a check-in round — and
 `storage.googleapis.com` for Meesho's own label file (read back once per label, after the user presses Print), and
 `raw.githubusercontent.com` for the version file, which is read once a day, and
-`*.synlabs.io` for the VMS tool described above. Two further addresses appear in
-the package but are never requested by the extension: `kartaan.com`, the
-publisher's home page, set as `homepage_url` and linked from the panel; and `github.com`, which is the download address carried in the
-version file, the link to the manual on the panel, and referenced in the
-included README. Both are opened only if the user clicks them.
+`*.synlabs.io` for the VMS tool described above, and `kartaan.com/label-cropper/`, the
+publisher's label page, which the extension opens in a tab for each print: the labels are
+cropped inside that page in the user's own browser, and it writes the order record. One more
+address appears in the package but is never requested by the extension: `github.com`, which is
+the download address carried in the version file, the link to the manual on the panel, and
+referenced in the included README. It is opened only if the user clicks it.
 
 ## Screenshots
 

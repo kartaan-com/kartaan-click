@@ -5,7 +5,7 @@ change whose version is not listed.
 
 ## 1.8.11 — 14 December 2026
 
-Every order Dispatch prints is written to your order record, also when no one is signed in on the Label Cropper page: press **Allow** once on the Printing tab. When Dispatch accepted it on Meesho, when you said it was printed, and when Mark RTD was pressed are written too. Orders that could not be written wait on your computer and are sent again by themselves; the Printing tab says how many wait and why. A print never waits for this. New permission: `identity`, to ask Chrome for the Google pass; the browser needs one reload of the extension for it.
+Every order Dispatch prints is written to your order record, also when no one is signed in on the Label Cropper page: press **Allow** once on the Printing tab. When Dispatch accepted it on Meesho, when its label went to paper (once you say you got it), and when Mark RTD was pressed are written too. Orders that could not be written wait on your computer and are sent again by themselves; the Printing tab says how many wait and why. A print never waits for this. New permission: `identity`, to ask Chrome for the Google pass; the browser needs one reload of the extension for it.
 
 ## 1.8.10 — 14 December 2026
 

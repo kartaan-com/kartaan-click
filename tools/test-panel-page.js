@@ -55,9 +55,9 @@ async function orderRecordLine() {
   assert.strictEqual(JSON.stringify(p.google), '[{"interactive":true},{"interactive":true}]'); assert.strictEqual(told(), 1); assert.match(p.said(), /Google is allowed/);
   // The account Chrome used does not own the sheet: Allow is back, and Chrome forgets that account before it asks again.
   p.set({ kcRecord: { held: [], why: require('../order-list.js').recordWhy('Google answered 404'), allowed: true } }); await wait();
-  assert.match(line().textContent, /choose the Google account that owns the sheet/); allow().click(); await wait(); assert.strictEqual(JSON.stringify(p.google.slice(2)), '["forget",{"interactive":true}]');
+  assert.match(line().textContent, /choose the Google account that owns the sheet/); allow().click(); await wait(); assert.strictEqual(JSON.stringify(p.google.slice(2)), '["forget",{"interactive":true}]'); assert.ok(!allow().disabled, 'the same wrong account again: he can press once more');
   p.set({ kcRecord: { held: [], why: '', allowed: true }, kcOrders: {} }); await wait();
-  assert.strictEqual(line().textContent, 'Every printed order is written.'); assert.ok(line().classList.contains('p-state--yes')); assert.ok(!allow());
+  assert.strictEqual(line().textContent, 'Nothing waits to be written.'); assert.ok(line().classList.contains('p-state--yes')); assert.ok(!allow());
 }
 
 // The Check-ins tab: moved off the old Settings page. What is shown is what is saved, and nothing leads back there.

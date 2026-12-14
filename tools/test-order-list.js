@@ -71,6 +71,14 @@ await check('a lost line reopens', async () => {
   kcOrdersSeen(l, [{ orderId: 'x', due: null, notDownloaded: true }], false, now + 1000);
   assert.equal(l.x.why, undefined); assert.equal(l.x.closed, undefined); assert.equal(l.x.accepted, now + 1000);
 });
+await check('the accepted time is the press that worked: a failed one is replaced, or forgotten when the order is called lost', async () => {
+  reset();
+  const { kcOrdersSteps } = require('../order-list.js'), all = () => mem.kcOrders, seen = id => kcOrdersChange('meesho', l => kcOrdersSeen(l, [{ orderId: id, due: null, notDownloaded: true }], false, 900));
+  await kcOrdersNote('meesho', ['a'], { pressed: 100 }); await kcOrdersNote('meesho', ['a'], { pressed: 500 }); await seen('a'); await kcOrdersNote('meesho', ['a'], { pressed: 950 });
+  assert.deepEqual(kcOrdersSteps(all()), [{ platform: 'meesho', step: 'accepted', time: 500, orderIds: ['a'] }]);
+  await kcOrdersNote('meesho', ['b'], { pressed: 100 }); await kcOrdersChange('meesho', l => kcOrdersSeen(l, [{ orderId: 'a', due: null, notDownloaded: true }], true, 11 * 60000)); await seen('b');
+  assert.equal(all().meesho.b.accepted, 900); assert.deepEqual(kcOrdersSteps(all())[0].orderIds, ['a']);
+});
 await check('made ids', async () => {
   reset();
   const p = kcOrdersNote('meesho', ['a', 'b'], { made: 1 });

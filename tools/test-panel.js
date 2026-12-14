@@ -52,11 +52,12 @@ ok('platform view carries the saved minutes', () => { assert.strictEqual(pr.plat
 ok('order record line: hidden, all written, waiting before and after Allow, a CSV record', () => {
   const v = (o, used = true) => pr.recordLine({ waiting: 0, why: '', off: false, allowed: false, ...o }, used);
   assert.strictEqual(v({ off: true, waiting: 3 }), null); assert.strictEqual(v({}, false), null);
-  assert.deepStrictEqual(v({}), { ok: true, text: 'Every printed order is written.' });
+  assert.deepStrictEqual(v({}), { ok: true, text: 'Nothing waits to be written.' });
   assert.deepStrictEqual(v({ waiting: 13 }, false), { ok: false, allow: true, text: '13 orders wait to be written. Allow Google once, and Dispatch writes them.' });
   assert.deepStrictEqual(v({ waiting: 1, allowed: true, why: 'the computer is offline' }), { ok: false, allow: false, text: '1 order waits to be written: the computer is offline. Dispatch tries again by itself.' });
   assert.strictEqual(v({ waiting: 2, allowed: true }).text, '2 orders wait to be written. Dispatch tries again by itself.');
-  assert.strictEqual(v({ waiting: 2, why: 'choose the CSV file first' }).allow, false);
+  for (const why of ['choose the CSV file first', 'the computer is offline']) { assert.strictEqual(v({ waiting: 2, why }).allow, false); assert.ok(v({ waiting: 2, why }).text.includes(why)); }
+  assert.strictEqual(v({ waiting: 2, allowed: true, why: require('../order-list.js').RECORD_NOT_ALLOWED }).allow, true);
   const other = v({ waiting: 2, allowed: true, other: true, why: 'W' }); assert.strictEqual(other.allow, true); assert.match(other.text, /written: W\. Press Allow and choose the Google account that owns the sheet/);
 });
 console.log(n + ' checks passed in all');

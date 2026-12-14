@@ -25,7 +25,7 @@ function connect(id) {
 const row = (orderId, over) => ({ platform: 'meesho', orderId, qty: 1, name: 'N', price: '120', ...over });
 const good = m => m.type === 'record' ? { type: 'record-result', saved: true, added: m.rows.length, updated: 0 } : { type: 'step-result', written: true, count: m.orderIds.length, missing: [] };
 const ranOut = { saved: false, reason: 'your Google sign-in has run out; press Crop labels again to sign in' };
-const T0 = Date.now() - 3600000, reset = () => { for (const k of Object.keys(mem)) delete mem[k]; seen = []; dropped.length = notes.length = 0; pass = 'P1'; page = good; opened = 0; hang = false; };
+const T0 = Date.now() - 3600000, reset = () => { for (const k of Object.keys(mem)) delete mem[k]; mem.kcRecord = { held: [], asked: true }; seen = []; dropped.length = notes.length = 0; pass = 'P1'; page = good; opened = 0; hang = false; };
 const view = () => recordView(mem), types = () => seen.map(m => m.step || m.type);
 let n = 0; const check = async (name, fn) => { reset(); try { await fn(); n++; console.log('ok ' + name); } catch (e) { console.error('FAIL ' + name + '\n', e); process.exitCode = 1; } };
 
@@ -33,7 +33,7 @@ let n = 0; const check = async (name, fn) => { reset(); try { await fn(); n++; c
   await check('a crop carries a fresh pass; what was not written is kept, whole', async () => {
     page = m => ({ type: 'result', outputs: [], rows: [row('11')], report: {}, record: ranOut });
     const r = await bridgeRun({ platform: 'meesho', files: [{ name: 'a.pdf', base64: 'AA==' }] });
-    assert.ok(r.ok); assert.strictEqual(seen[0].pass, 'P1'); assert.deepStrictEqual(mem.kcRecord.held[0].rows, [row('11')]);
+    assert.ok(r.ok); assert.strictEqual(r.notRecorded, RECORD_NOT_ALLOWED); assert.strictEqual(seen[0].pass, 'P1'); assert.deepStrictEqual(mem.kcRecord.held[0].rows, [row('11')]);
     assert.deepStrictEqual(view(), { waiting: 1, why: RECORD_NOT_ALLOWED, off: false, allowed: true, other: false });
   });
   await check('no pass, or Google not answering: the crop still goes, without one', async () => {
@@ -58,7 +58,7 @@ let n = 0; const check = async (name, fn) => { reset(); try { await fn(); n++; c
       reset(); await recordAnswer(ranOut, [row('11')]); page = m => m.pass === 'P1' ? { saved: false, reason } : good(m);
       await recordSend(); assert.deepStrictEqual([dropped, seen.map(m => m.pass), view().waiting], [['P1'], ['P1', 'P2'], 0]);
       reset(); await recordAnswer(ranOut, [row('11')]); page = () => ({ saved: false, reason });
-      await recordSend(); assert.deepStrictEqual([seen.length, view().waiting, view().why], [2, 1, reason]);
+      await recordSend(); assert.deepStrictEqual([seen.length, view().waiting, view().why], [2, 1, 'Google did not accept the sign-in just now']);
     }
   });
   await check('the page goes away or never answers: nothing counts as written', async () => {
@@ -79,14 +79,50 @@ let n = 0; const check = async (name, fn) => { reset(); try { await fn(); n++; c
       await recordAnswer({ saved: true }, []); assert.strictEqual(view().waiting, 1);
     }
     reset(); await recordAnswer(ranOut, [row('11')]); page = () => ({ saved: false, reason: 'the order record is set to Off' }); await recordSend(); assert.ok(view().off);
+    assert.match(notes.join(), /^1 order\(s\) waiting for your order record were dropped/);
+  });
+  await check('a record that worked once and lost its sheet: orders are kept and it is said, never switched off by itself', async () => {
+    assert.strictEqual(await recordAnswer({ saved: true }, [row('10')]), '');
+    assert.match(await recordAnswer({ saved: false, reason: 'connect your Google Sheet first' }, [row('11')]), /lost your order sheet/);
+    assert.deepStrictEqual([view().waiting, view().off], [1, false]); page = () => ({ saved: false, reason: 'connect your Google Sheet first' });
+    await recordSend(); assert.deepStrictEqual([view().waiting, view().off], [1, false]); assert.match(view().why, /connect your Google Sheet again/);
+    reset(); await recordAnswer(ranOut, [row('11')]); await recordSend(); assert.strictEqual(mem.kcRecord.used, true, 'a send that wrote counts too');
+  });
+  await check('cropped again: the older row goes, written or not; nothing is called dropped', async () => {
+    const many = Array.from({ length: 400 }, (_, i) => row('a' + i)); await recordAnswer(ranOut, many); await recordAnswer(ranOut, many);
+    assert.deepStrictEqual([mem.kcRecord.held.length, view().waiting, notes.length], [1, 400, 0]);
+    await recordAnswer({ saved: true }, [row('a1')]); assert.strictEqual(view().waiting, 399);
+  });
+  await check('names and addresses go after 7 days also when Allow is never pressed', async () => {
+    pass = null; mem.kcRecord = { held: [{ at: Date.now() - 8 * 86400000, rows: [row('1')] }], why: RECORD_NOT_ALLOWED };
+    await recordSend(); assert.deepStrictEqual([mem.kcRecord.held, opened], [[], 0]); assert.match(notes.join(), /1 order\(s\) waited too long/);
+  });
+  await check('Chrome is not asked for a pass before he pressed Allow; a pass it gave before counts as pressed, and one bad try does not undo it', async () => {
+    mem.kcRecord = { held: [] }; hang = true; assert.strictEqual(await recordPass(), undefined); assert.deepStrictEqual(mem.kcRecord, { held: [] }); hang = false;
+    mem.kcRecord = { held: [], allowed: true }; pass = null; assert.strictEqual(await recordPass(), undefined); pass = 'P1'; assert.strictEqual(await recordPass(), 'P1');
+  });
+  await check('why, in his words: offline, a CSV file Chrome has to allow again, the sign-in', async () => {
+    const nav = Object.getOwnPropertyDescriptor(globalThis, 'navigator'); Object.defineProperty(globalThis, 'navigator', { value: { onLine: false }, configurable: true });
+    try { assert.strictEqual(recordWhy(ranOut.reason), 'the computer is offline'); } finally { Object.defineProperty(globalThis, 'navigator', nav); }
+    assert.strictEqual(recordWhy(ranOut.reason), RECORD_NOT_ALLOWED); assert.match(recordWhy('The request is not allowed by the user agent or the platform'), /CSV file again/);
+  });
+  await check('the worker: a clock every 30 minutes, not while the computer is used, and his Allow from the panel only', async () => {
+    const on = {}, made = [], runs = []; let inUse = true, alarm = null;
+    const c = { ...chrome, alarms: { get: async () => alarm, create: (name, o) => { made.push([name, o.periodInMinutes]); }, onAlarm: { addListener: f => { on.alarm = f; } } }, runtime: { ...chrome.runtime, onMessage: { addListener: f => { on.msg = f; } } } };
+    const start = () => require('vm').runInNewContext(require('fs').readFileSync(__dirname + '/../record-send.js', 'utf8'), { chrome: c, navigator: {}, console, setTimeout, Promise, printSerial: async f => { runs.push(f.name); }, computerInUse: async () => inUse });
+    const rest = () => new Promise(r => realTimeout(r, 5));
+    start(); await rest(); assert.deepStrictEqual(made, [['kcRecord', 30]]); alarm = {}; start(); await rest(); assert.strictEqual(made.length, 1, 'a clock that runs is left alone');
+    await on.alarm({ name: 'kcRecord' }); assert.deepStrictEqual(runs, []); inUse = false; await on.alarm({ name: 'other' }); assert.deepStrictEqual(runs, []); await on.alarm({ name: 'kcRecord' }); assert.deepStrictEqual(runs, ['recordSend']);
+    mem.kcRecord = { held: [] }; on.msg({ type: 'KC_RECORD_SEND' }, { url: 'https://kartaan.com/' }); await rest(); assert.deepStrictEqual([runs.length, mem.kcRecord.asked], [1, undefined]);
+    on.msg({ type: 'KC_RECORD_SEND' }, { url: 'chrome-extension://self/panel.html' }); await rest(); assert.deepStrictEqual([runs.length, mem.kcRecord.asked], [2, true]);
   });
   await check('Allow not pressed: no tab is opened for nothing; after Allow it goes', async () => {
     pass = null; await recordAnswer(ranOut, [row('11')]); await recordSend(); assert.strictEqual(opened, 0); assert.strictEqual(view().allowed, false);
     pass = 'P1'; await recordSend(); assert.strictEqual(view().waiting, 0);
   });
   await check('an order with no row is named once and not tried again; the others are written', async () => {
-    mem.kcOrders = { flipkart: { OD1: { printed: T0 }, OD2: { printed: T0 } } }; page = () => ({ written: false, count: 1, missing: ['OD2'], reason: 'some orders are not in the record' });
-    await recordSend(); assert.match(notes.join(), /1 order.*"printed".*OD2/); assert.strictEqual(view().waiting, 0);
+    mem.kcOrders = { flipkart: { OD1: { printed: T0 }, OD2: { printed: T0 } } }; page = () => ({ written: false, count: 1, missing: ['OD2', 'ya29.x'], reason: 'some orders are not in the record' });
+    await recordSend(); assert.match(notes.join(), /1 order.*"printed".*OD2\.$/); assert.strictEqual(view().waiting, 0);
   });
   await check('a row the page would refuse is left out and named, the rest are kept', async () => {
     await recordAnswer(ranOut, [row('11'), row('12', { qty: NaN }), row('')]);

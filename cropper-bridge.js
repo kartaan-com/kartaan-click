@@ -135,7 +135,7 @@ async function bridgeRun(req) {
     onRemoved = (tabId) => { if (tabId === run.tabId) run.finish({ ok: false, reason: 'the cropper tab was closed before the labels were ready' }); };
     chrome.tabs.onRemoved.addListener(onRemoved);
     connectTimer = setTimeout(() => run.finish({ ok: false, reason: 'the cropper page did not connect in 20 seconds (a slow connection, or Dispatch is not allowed on that page)' }), BRIDGE_CONNECT_MS);
-    runTimer = setTimeout(() => run.finish({ ok: false, reason: 'the cropper did not answer in ' + (talk ? 2 : 10) + ' minutes' }), talk ? BRIDGE_TALK_MS : BRIDGE_RUN_MS);
+    runTimer = setTimeout(() => run.finish({ ok: false, reason: talk ? 'it was not finished in 2 minutes' : 'the cropper did not answer in 10 minutes' }), talk ? BRIDGE_TALK_MS : BRIDGE_RUN_MS);
     run.request = { v: BRIDGE_V, type: 'crop', id, files: files.map(f => ({ name: String(f.name), base64: String(f.base64) })), ...(pass ? { pass } : {}) };
     if (req.settings && typeof req.settings === 'object') run.request.settings = req.settings;
     run.connected = () => clearTimeout(connectTimer);
@@ -148,15 +148,15 @@ async function bridgeRun(req) {
     }
     run.answer = async (msg) => {
       if (!msg || msg.v !== BRIDGE_V || msg.id !== id) return;
-      if (msg.type === 'error') return run.finish({ ok: false, reason: String(msg.reason || 'the cropper refused'), leftOut: Array.isArray(msg.leftOut) ? msg.leftOut : [] });
+      if (msg.type === 'error') return run.finish({ ok: false, reason: String(msg.reason || 'the cropper refused').replace(/ya29\.\S+/g, '').slice(0, 300), leftOut: Array.isArray(msg.leftOut) ? msg.leftOut : [] });
       if (msg.type !== 'result') return;
       const rows = Array.isArray(msg.rows) ? msg.rows : [];
-      if (typeof recordAnswer === 'function') await recordAnswer(msg.record, rows);
+      const why = typeof recordAnswer === 'function' ? await recordAnswer(msg.record, rows) : '';
       run.finish({
         ok: true, outputs: Array.isArray(msg.outputs) ? msg.outputs : [], rows, report: msg.report || {},
         leftOut: Array.isArray(msg.leftOut) ? msg.leftOut : [], ignored: Array.isArray(msg.ignored) ? msg.ignored : [],
         count: bridgeCount(msg),
-        record: msg.record || null,   // the cropper's word on his order record: { saved, reason }
+        notRecorded: why,   // why these orders are not in his order record; '' = they are, or he keeps none
         alreadyPrinted: await printedRows(platform, rows),
       });
     };

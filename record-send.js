@@ -1,6 +1,7 @@
 // ─── Kartaan Dispatch — sends what still has to be written to the seller's order record (R953) ───
 // The Label Cropper page is the only writer. Dispatch hands it a Google pass from Chrome with each message (never kept here) and keeps
-// what was not written: order rows in kcRecord = { held: [{ at, rows }], why, off, allowed }, steps as unsent times on its order list.
+// what was not written: order rows in kcRecord = { held: [{ at, rows }], why, off, asked, allowed, used }, steps as unsent times on its order list.
+// asked = he pressed Allow; allowed = Chrome gave a pass the last time; used = something was written once, so he keeps a record.
 // Loaded by background.js with importScripts, after print-flow.js.
 'use strict';
 
@@ -9,11 +10,13 @@ const recordGet = async () => (await chrome.storage.local.get('kcRecord')).kcRec
 // Read again before every save, so nothing saved meanwhile is lost.
 const recordSet = async patch => chrome.storage.local.set({ kcRecord: { ...(await recordGet()), ...patch } });
 
-// A fresh pass from Chrome, or undefined. Offline says nothing about whether Google was allowed.
+// A fresh pass from Chrome, or undefined. Chrome is not asked before he has pressed Allow. Offline says nothing about whether Google was allowed.
 async function recordPass() {
+  const st = await recordGet();
+  if (!st.asked && !st.allowed) return;
   const got = await Promise.race([chrome.identity.getAuthToken({ interactive: false }).catch(() => null), new Promise(r => setTimeout(r, RECORD_PASS_MS))]).catch(() => null);
   const pass = (got && got.token) || undefined;
-  if (pass || navigator.onLine !== false) await recordSet({ allowed: !!pass });
+  if (pass || navigator.onLine !== false) await recordSet({ asked: true, allowed: !!pass });
   return pass;
 }
 
@@ -26,27 +29,36 @@ async function recordTrim(held) {
   return kept.filter(b => b.rows.length);
 }
 
-// The page's word after a crop: rows it did not write are kept. Never stops the print.
+// He keeps no order record (set to Off, or never connected): nothing waits, and what did is said.
+async function recordOff() {
+  const rows = (await recordGet()).held.flatMap(b => b.rows);
+  await recordSet({ held: [], why: '', off: true });
+  if (rows.length) await printNote(rows[0].platform, rows.length + ' order(s) waiting for your order record were dropped: the record is switched off on the Label Cropper page.');
+}
+
+// The page's word after a crop: rows it did not write are kept, and why is given back ('' = written, or no record). Never stops the print.
 async function recordAnswer(record, rows) {
   try {
-    if (!record) return;
-    const why = record.saved ? '' : recordWhy(record.reason);
-    if (record.saved) return await recordSet({ off: false });
-    if (!why) return await recordSet({ held: [], why: '', off: true });
+    if (!record) return '';
+    const st = await recordGet(), now = new Set(rows.map(r => r.platform + r.orderId));
+    const older = st.held.map(b => ({ ...b, rows: b.rows.filter(r => !now.has(r.platform + r.orderId)) })).filter(b => b.rows.length);   // this crop is the newer one
+    if (record.saved) { await recordSet({ held: older, off: false, used: true }); return ''; }
+    const why = recordWhy(record.reason, st.used);
+    if (!why) { await recordOff(); return ''; }
     // The page refuses a whole message for one row it cannot take, so such a row is left out and named.
     const fits = r => /^[A-Za-z0-9][A-Za-z0-9_./-]{0,63}$/.test(r.orderId) && Number.isSafeInteger(r.qty) && r.qty >= 1 && r.qty <= 100000;
     for (const r of rows) if (!fits(r)) await printNote(r.platform, 'Order ' + r.orderId + ' could not be kept for your order record: its label was not read in full.');
-    const held = (await recordGet()).held.concat({ at: Date.now(), rows: rows.filter(fits) });
-    await recordSet({ held: await recordTrim(held), why, off: false });
-  } catch (e) { console.log('[Kartaan Dispatch] order record: ' + (e && e.message)); }
+    await recordSet({ held: await recordTrim(older.concat({ at: Date.now(), rows: rows.filter(fits) })), why, off: false });
+    return why;
+  } catch (e) { console.log('[Kartaan Dispatch] order record: ' + (e && e.message)); return ''; }
 }
 
 // Everything that waits, in one Cropper tab: rows first, then each step. Stops at the first refusal and keeps the rest.
 async function recordSend() {
   const st = await recordGet(), { kcOrders } = await chrome.storage.local.get('kcOrders');
   if (st.off || !recordView({ kcRecord: st, kcOrders }).waiting) return;
+  await recordSet({ held: await recordTrim(st.held) });   // first: names and addresses never stay longer than 7 days, sent or not
   if (!(await recordPass()) && st.why === RECORD_NOT_ALLOWED) return;   // he has not pressed Allow: no tab is opened for nothing
-  await recordSet({ held: await recordTrim(st.held) });
   let refused = null;
   const r = await bridgeRun({ talk: async ask => {
     const send = async body => {
@@ -59,18 +71,18 @@ async function recordSend() {
     for (const b of (await recordGet()).held) {
       const a = await send({ type: 'record', rows: b.rows, time: b.at });
       if (!a.saved) { refused = a; return; }
-      await recordSet({ held: (await recordGet()).held.slice(1) });
+      await recordSet({ held: (await recordGet()).held.slice(1), used: true });
     }
     for (const { platform, step, time, orderIds } of kcOrdersSteps(kcOrders)) {
-      const a = await send({ type: 'step', platform, step, time, orderIds }), missing = a.missing || [];
+      const a = await send({ type: 'step', platform, step, time, orderIds }), missing = orderIds.filter(id => (a.missing || []).includes(id));
       if (!a.written && !missing.length) { refused = a; return; }
       if (missing.length) await printNote(platform, missing.length + ' order(s) are not in your order record, so "' + step + '" was not written for them: ' + missing.join(', ') + '.');
       await kcOrdersChange(platform, lines => { for (const id of orderIds) if (lines[id]) lines[id].sent = { ...lines[id].sent, [step]: Date.now() }; });
     }
   } });
   if (!r.ok && r.reason === BRIDGE_BUSY) return;
-  const bad = refused || (r.ok ? null : r), why = bad ? recordWhy(bad.reason) : '';
-  await recordSet(bad && !why ? { held: [], why, off: true } : { why });
+  const bad = refused || (r.ok ? null : r), why = bad ? recordWhy(bad.reason, (await recordGet()).used) : '';
+  await (bad && !why ? recordOff() : recordSet({ why }));
 }
 const recordSoon = () => { printSerial(recordSend).catch(e => console.log('[Kartaan Dispatch] order record: ' + (e && e.message))); };
 
@@ -78,5 +90,5 @@ if (typeof module !== 'undefined') module.exports = { recordPass, recordAnswer, 
 else {
   chrome.alarms.get(RECORD_ALARM).then(a => { if (!a) chrome.alarms.create(RECORD_ALARM, { periodInMinutes: RECORD_EVERY_MIN }); });
   chrome.alarms.onAlarm.addListener(async a => { if (a.name === RECORD_ALARM && !(await computerInUse())) recordSoon(); });
-  chrome.runtime.onMessage.addListener((msg, sender) => { if (msg && msg.type === 'KC_RECORD_SEND' && sender.url === chrome.runtime.getURL('panel.html')) recordSoon(); });   // he pressed Allow
+  chrome.runtime.onMessage.addListener((msg, sender) => { if (msg && msg.type === 'KC_RECORD_SEND' && sender.url === chrome.runtime.getURL('panel.html')) recordSet({ asked: true }).then(recordSoon); });   // he pressed Allow
 }
