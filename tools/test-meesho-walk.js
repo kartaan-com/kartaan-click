@@ -247,6 +247,15 @@ const bulkAnswer = a => m => m.type === 'KC_LABEL_BULK' ? a : (m.type === 'KC_LA
     const show = () => { p.textContent = (all().filter(x => x.checked).length + hidden) + '/13 Orders Selected'; };
     all().forEach(x => x.addEventListener('click', show)); head.addEventListener('click', () => { const on = head.checked; all().forEach(x => { x.checked = on; }); if (!on) hidden = 0; show(); }); show();
     assert.deepStrictEqual(await send(two), { ok: true, said: 2, selected: 2 }); ok('page: hidden ticks are cleared before ticking, and the selected number is reported'); }
+  // A row that will not take its tick, or will not give one up, stops the step before the button: else Meesho makes a wrong label.
+  for (const [row, was] of [[0, false], [3, true]]) {
+    dialogPage('Labels generated successfully for 2 orders', true);
+    const all = [...window.document.querySelectorAll('tbody input[type="checkbox"]')], stuck = all[row];
+    stuck.checked = was; stuck.addEventListener('click', e => e.preventDefault());
+    const r = await send(two);
+    assert.deepStrictEqual([r.ok, r.reason, window.__made], [false, 'ticking the rows did not take', []], 'row ' + row);
+  }
+  ok('page: a tick that does not take, on a wanted row or an unwanted one, stops before the Label button');
   dialogPage('Something else', true);
   const never = await send({ ...two, waitMs: 700 }); assert.ok(never.pressed && /did not come in time/.test(never.reason)); ok('page: no success message in time stops');
   send = load(html); assert.ok(/is not in the list/.test((await send({ ...two, subs: ['999_1'] })).reason)); assert.ok(/button above the list is missing/.test((await send(two)).reason)); assert.ok(/not showing/.test((await send({ type: 'KC_LABEL_SAVE', waitMs: 500 })).reason)); ok('page: a sub-order not in the list, no button above the list, or no dialog: nothing is pressed');
