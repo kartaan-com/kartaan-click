@@ -1,6 +1,6 @@
 {
  "record": "proving",
- "commit": "d6b678e9bc461eb0122731f327b7bf7db6b3c163",
+ "commit": "90ce69dc58febbeb4100b4b89e905129ffd1847f",
  "run_at": "2026-12-14",
  "tool": "A line-removal helper run through tools/proving_gate.py, base v1.8.9",
  "invoked_as": "proving_gate.py here R981 kartaan-click c2db358 (61 min), then 9ef12a4 with PROVE_ONLY (49 min)",
@@ -9,7 +9,9 @@
   "First run on c2db358: 467 faults, 349 red, 118 survived.",
   "Then checks only were added (9ef12a4, no program line changed): tools/test-fk-guards.js and one Meesho tick check. Second run on the Flipkart walk files and the Meesho tick step: 260 faults, 145 red, 115 survived; 62 lines cannot be removed alone.",
   "Not tried: first run 123 lines that cannot be removed alone, 244 blank or comment lines; panel-print-ui.js 6 lines (the Flipkart test buttons on the Printing tab) have no check.",
-  "No survivor showed a fault in the code.",
+  "No survivor showed a fault in the code."
+ ],
+ "survivors": [
   {
    "survivors": "ai-drive.js lines 166, 167, 168",
    "why": "No check reaches the idle switch-off timing of the AI switch. A gap in the checks."
