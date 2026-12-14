@@ -88,11 +88,19 @@ let n = 0; const check = async (name, fn) => { reset(); try { await fn(); n++; c
     reset(); mem.kcRecord.used = true; mem.kcOrders = { flipkart: { OD1: { printed: T0 } } }; page = () => ({ written: false, reason: off.reason }); await recordSend(); assert.deepStrictEqual(notes, [RECORD_IS_OFF]);
     await recordAnswer({ saved: true }, [row('13')]); assert.deepStrictEqual([view().why, view().waiting], ['', 1]);
   });
+  await check('no record ever: a pass the page could not check is no proof of one, so Off says nothing', async () => {
+    for (const reason of ['the pass was not accepted', 'the step message was not understood.']) {
+      reset(); mem.kcOrders = { meesho: { 11: { printed: T0 } } }; page = () => ({ written: false, reason }); await recordSend(); assert.ok(view().why);
+      await recordAnswer({ saved: false, reason }, [row('12')]); await recordAnswer({ saved: false, reason: 'the order record is set to Off' }, [row('12')]); assert.deepStrictEqual([notes, view().why], [[], '']);
+    }
+  });
   await check('cropped again but not read in full: the older good row stays; rows that cannot be saved are named', async () => {
     await recordAnswer(ranOut, [row('11')]); await recordAnswer(ranOut, [row('11', { qty: NaN })]); assert.strictEqual(view().waiting, 1);
     const set = chrome.storage.local.set; notes.length = 0; chrome.storage.local.set = async () => { throw new Error('storage full'); };
     try { assert.strictEqual(await recordAnswer(ranOut, [row('12')]), ''); } finally { chrome.storage.local.set = set; }
     assert.match(notes.join(), /^1 order\(s\) could not be kept .*storage full/);
+    notes.length = 0; chrome.storage.local.set = async () => { throw new Error('storage full'); };
+    try { await recordAnswer({ saved: true }, [row('12')]); } finally { chrome.storage.local.set = set; } assert.deepStrictEqual(notes, [], 'it is in the sheet: nothing to say');
   });
   await check('a record that worked once and lost its sheet: orders are kept and it is said, never switched off by itself', async () => {
     assert.strictEqual(await recordAnswer({ saved: true }, [row('10')]), '');

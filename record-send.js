@@ -39,6 +39,9 @@ async function recordOff(platform) {
 // The page refuses a whole message for one row it cannot take, so such a row is left out and named.
 const recordFits = r => /^[A-Za-z0-9][A-Za-z0-9_./-]{0,63}$/.test(r.orderId) && Number.isSafeInteger(r.qty) && r.qty >= 1 && r.qty <= 100000;
 
+// These two are answered before the page looks whether he keeps a record, so they say nothing about it.
+const recordKept = reason => /was not accepted|was not understood/.test(reason) ? {} : { used: true };
+
 // The page's word after a crop: rows it did not write are kept, and why is given back ('' = written, or no record). Never stops the print.
 async function recordAnswer(record, rows) {
   try {
@@ -49,10 +52,10 @@ async function recordAnswer(record, rows) {
     const why = recordWhy(record.reason, st.used);
     if (!why) { await recordOff((rows[0] || {}).platform || 'meesho'); return ''; }
     for (const r of rows) if (!recordFits(r)) await printNote(r.platform, 'Order ' + r.orderId + ' could not be kept for your order record: its label was not read in full.');
-    await recordSet({ held: await recordTrim(older.concat({ at: Date.now(), rows: rows.filter(recordFits) })), why, off: false, used: true });
+    await recordSet({ held: await recordTrim(older.concat({ at: Date.now(), rows: rows.filter(recordFits) })), why, off: false, ...recordKept(record.reason) });
     return why;
   } catch (e) {
-    await printNote((rows[0] || {}).platform || 'meesho', rows.length + ' order(s) could not be kept for your order record (' + (e && e.message || e) + '): crop their labels again on the Label Cropper page to write them.').catch(() => {});
+    if (!record.saved) await printNote((rows[0] || {}).platform || 'meesho', rows.length + ' order(s) could not be kept for your order record (' + (e && e.message || e) + '): crop their labels again on the Label Cropper page to write them.').catch(() => {});
     return '';
   }
 }
@@ -86,7 +89,7 @@ async function recordSend() {
   } });
   if (!r.ok && r.reason === BRIDGE_BUSY) return;
   const bad = refused || (r.ok ? null : r), why = bad ? recordWhy(bad.reason, (await recordGet()).used) : '';
-  await (bad && !why ? recordOff((st.held[0] ? st.held[0].rows[0] : kcOrdersSteps(kcOrders)[0]).platform) : recordSet({ why, ...(refused ? { used: true } : {}) }));
+  await (bad && !why ? recordOff((st.held[0] ? st.held[0].rows[0] : kcOrdersSteps(kcOrders)[0]).platform) : recordSet({ why, ...(refused ? recordKept(refused.reason) : {}) }));
 }
 const recordSoon = () => { printSerial(recordSend).catch(e => console.log('[Kartaan Dispatch] order record: ' + (e && e.message))); };
 
