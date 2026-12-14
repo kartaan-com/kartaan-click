@@ -79,5 +79,7 @@
   "An AI-driven run of the Flipkart flow.",
   "Silent print (R951, separate round)."
  ],
- "result": "PENDING (not a PASS for the round): Flipkart one-press print and Mark RTD PASS (13 Dec), AI switch PASS (11 Dec); Meesho bulk failed on 1.8.10.17 and its R981 fix waits for a real run. Released inside R981."
+ "result": "FAIL",
+ "result_in_words": "PENDING (not a PASS for the round): Flipkart one-press print and Mark RTD PASS (13 Dec), AI switch PASS (11 Dec); Meesho bulk failed on 1.8.10.17 and its R981 fix waits for a real run. Released inside R981.",
+ "result_note": "FAIL is for the code this record names (9af22e4): its Meesho bulk print failed on the HP. The fault was fixed inside R981; what was seen working afterwards is in WORKING_R981.json."
 }
