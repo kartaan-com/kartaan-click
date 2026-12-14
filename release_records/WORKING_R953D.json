@@ -1,0 +1,29 @@
+{
+ "record": "working",
+ "code": "R953D",
+ "commit": "b24e175",
+ "run_at": "2026-12-14",
+ "tool": "The HP laptop, the real Chrome the seller prints from, the live Label Cropper page (kartaan.com), Google's real answers and the seller's real order sheet (tab Orders, read back after each step with the Google Sheets connector). Two tries marked TEST CHROME ran in a test Chromium profile on the live Cropper page with a stand-in for Google only.",
+ "invoked_as": "Built Dispatch 1.8.11.1 to 1.8.11.3 copied into Downloads/kartaan-Dispatch (build-stamp.json last). Beside it, in those three builds only, a test file (probe-record.js, never packaged, taken off again) that handed real label files to the same crop and send functions a print uses; it printed nothing and pressed nothing on a seller page. He pressed the reload arrow and Allow.",
+ "ran_by": "R953D run 1 (Opus 5.5) built and read the sheet; Kartaan Control read it too at 13:05.",
+ "tried": [
+  { "what": "His reload press for the new Google permission, then Allow in the Order record line", "result": "1.8.11.1 ran at 13:01; click_status answered, so the AI switch was still on; allowed true.", "pass": true },
+  { "what": "Plan check A1: a pass Chrome made for Dispatch opens the sheet the Label Cropper made", "result": "First missed Meesho order written at 13:01: saved, 1 added. Row 1736 read back, right values.", "pass": true },
+  { "what": "The orders missing since 13 Dec 20:34, from their real label files", "result": "20 of 20 written: 12 Meesho (13 labels, one order has two parcels) and 8 Flipkart, rows 1736 to 1755. One row per order.", "pass": true },
+  { "what": "The same orders sent again (Meesho order 1 four times, every other order at least twice more)", "result": "0 added, rows updated. Still 20 rows.", "pass": true },
+  { "what": "Rows kept and sent later carry the time of the crop, not of the sending", "result": "All 20 rows show the label file's own time (20:34, 07:01, 07:31, 08:14, 09:14).", "pass": true },
+  { "what": "The printed step, from his earlier Yes", "result": "17 of 20 rows got it (13 Dec 21:07 x4, 14 Dec 07:10 x1, 07:33 x12). The other 3 have no Yes in Dispatch and stay empty.", "pass": true },
+  { "what": "The accepted step, first version (7db8e83's parent)", "result": "FAILED, caught before anything was sent: 21 orders waited with the time Dispatch first saw them, not when they were accepted. Fixed in 7db8e83: only an order Dispatch pressed Accept on is sent, with that time. After it 0 of the 21 wait; none had a press on record.", "pass": true },
+  { "what": "No pass for a crop", "result": "Labels still made; 1 order kept, 'Google is not allowed yet'. Written on the next send. The missing pass was made by the test file; with Chrome itself not allowed it was seen in TEST CHROME.", "pass": true },
+  { "what": "The Cropper page closed as soon as it connected", "result": "1 order still waiting, 'the cropper tab was closed before the labels were ready'. Written on the next send.", "pass": true },
+  { "what": "TEST CHROME: offline with one order waiting, then online", "result": "Kept while offline, written once online, one row.", "pass": true },
+  { "what": "TEST CHROME: Google answers 404 for the sheet (another account, or the sheet is gone)", "result": "Kept, reason in plain words. Found: the Allow button was gone, so the account could not be changed. Fixed in b24e175 (Allow comes back, Chrome forgets the account first); the fix is seen in the panel check with a stand-in only.", "pass": true },
+  { "what": "Self-reload of two later builds (1.8.11.3 and, without the test file, 1.8.11.4)", "result": "1.8.11.3 loaded by itself at 13:12 and Google stayed allowed. 1.8.11.4 is copied and still to be seen.", "pass": true }
+ ],
+ "not_tried": [
+  "A real print run writing its own orders at the moment of printing, with his Yes sending the printed time.",
+  "A real Accept by Dispatch on Meesho, and a real Mark RTD on Flipkart, reaching the sheet.",
+  "A real second Google account that does not own the sheet."
+ ],
+ "result": "PENDING (not a PASS for the round): everything tried passed after two fixes; the next real print on 1.8.11.4 is still to be seen."
+}
