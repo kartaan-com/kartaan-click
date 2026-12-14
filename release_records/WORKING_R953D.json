@@ -1,7 +1,7 @@
 {
  "record": "working",
  "code": "R953D",
- "commit": "cb7ed12720e418781752c7def32071677e3d28a9",
+ "commit": "dcfc61cfa493e064290ac396ce3b3cb5f84f9fe8",
  "run_at": "2026-12-14",
  "tool": "The HP laptop, the real Chrome the seller prints from, the live Label Cropper page (kartaan.com), Google's real answers and the seller's real order sheet (tab Orders, read back after each step with the Google Sheets connector). Two tries marked TEST CHROME ran in a test Chromium profile on the live Cropper page with a stand-in for Google only.",
  "invoked_as": "Built Dispatch 1.8.11.1 to 1.8.11.3 copied into Downloads/kartaan-Dispatch (build-stamp.json last). Beside it, in those three builds only, a test file (probe-record.js, never packaged, taken off again) that handed real label files to the same crop and send functions a print uses; it printed nothing and pressed nothing on a seller page. He pressed the reload arrow and Allow. the final code (118912f: only asks.json differs from the commit named here; build 1.8.11.7, no test file) ran from 14:35 and made the real prints of 17:33, 17:34 and 20:31 by itself.",
@@ -96,11 +96,59 @@
    "what": "FINAL CODE: a real Accept by Dispatch on Meesho reaches the sheet",
    "result": "The 3 Meesho rows say Accepted on 17:23 (1) and 19:45 (2), before their prints. Dispatch sends this only for an order whose number it read when it pressed Accept. Its Meesho log of the press itself was not read.",
    "pass": true
+  },
+  {
+   "what": "Last real print before the evening: 07:32, an earlier build of this round (commit 3fc42c6 loaded as 1.8.10.20, not 9ef12a4)",
+   "result": "13 Meesho labels for 12 new orders (one had two parcels), 8 printed by hand left out, he answered Yes",
+   "pass": true
+  },
+  {
+   "what": "Earlier build of this round (1.8.10.21): read the whole Ready to Ship list",
+   "result": "21 of 21 rows read at 07:52, nothing to print",
+   "pass": true
+  },
+  {
+   "what": "11:43 and 11:46 Meesho runs on 1.8.10.23",
+   "result": "list shows 4 orders, 4 already printed by Dispatch; nothing picked or printed twice; no short-read warning",
+   "pass": true
+  },
+  {
+   "what": "Orders that left the list",
+   "result": "15 named once at the first run, not repeated at 11:46",
+   "pass": true
+  },
+  {
+   "what": "11:43 Flipkart",
+   "result": "0 orders to pack",
+   "pass": true
+  },
+  {
+   "what": "17:33 Meesho print on 1.8.11.7",
+   "result": "Printed 1, labels made for 1 of 1 orders",
+   "pass": true
+  },
+  {
+   "what": "17:34 Flipkart print on 1.8.11.7, his Yes 17:45",
+   "result": "Printed 3, labels made for 3 of 3 orders; Mark RTD pressed on 3 of 3",
+   "pass": true
+  },
+  {
+   "what": "20:31 Meesho print on 1.8.11.7 (timed 20:30)",
+   "result": "Printed 2, labels made for 2 of 2 orders; the label file has 2 pages; neither order is in the 17:33 file. His Yes not given yet at 20:37",
+   "pass": true
+  },
+  {
+   "what": "20:31 Flipkart on 1.8.11.7",
+   "result": "0 orders to pack",
+   "pass": true
   }
  ],
  "not_tried": [
   "A real second Google account that does not own the sheet (seen with stand-ins only).",
-  "A record that was used and then reads as Off after the page's saved data is cleared; a CSV record Chrome has to allow again (checks only)."
+  "A record that was used and then reads as Off after the page's saved data is cleared; a CSV record Chrome has to allow again (checks only).",
+  "R981 parts no real print on this code is known to have exercised: an open \"Labels generated\" box, ticking rows further down the list, a label that did not come, the hand-print question, a second parcel.",
+  "That nothing was left after 20:31 rests on Dispatch's own count, not on a look at Meesho."
  ],
- "result": "PASS"
+ "result": "PASS",
+ "commit_note": "v1.8.11 is R981 with R943-F1 and R953D in one release. The program files of this commit equal 118912f (the build 1.8.11.7 on the HP differs in version number and stamp only)."
 }
