@@ -64,7 +64,7 @@ function kcOrdersSeen(lines, rows, whole, now) {
 function kcOrdersSteps(all) {
   const out = [], last = {};
   for (const platform of Object.keys(all || {})) for (const step of ['accepted', 'printed', 'rtd']) for (const [id, line] of Object.entries(all[platform])) {
-    const time = line[step], key = platform + step + time;
+    const time = step === 'accepted' ? line.accepted && line.pressed : line[step], key = platform + step + time;   // accepted = when it was first SEEN on Ready to Ship: only Dispatch's own press is a true time
     if (!time || (line.sent || {})[step] || !/^[A-Za-z0-9][\w-]{0,63}$/.test(id)) continue;
     if (!last[key] || last[key].orderIds.length === 500) out.push(last[key] = { platform, step, time, orderIds: [] });   // 500: the page's most in one message
     last[key].orderIds.push(id);

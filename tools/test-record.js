@@ -43,7 +43,7 @@ let n = 0; const check = async (name, fn) => { reset(); try { await fn(); n++; c
   });
   await check('rows first, then accepted, printed, rtd, each time its own message; sent once', async () => {
     await recordAnswer(ranOut, [row('11'), row('12')]);
-    mem.kcOrders = { meesho: { 11: { accepted: T0, printed: T0 + 5 }, 12: { accepted: T0 + 1, printed: T0 + 5 } }, flipkart: { OD3: { printed: T0, rtd: T0 + 9, made: T0 } } };
+    mem.kcOrders = { meesho: { 11: { pressed: T0, accepted: T0 + 3, printed: T0 + 5 }, 12: { pressed: T0 + 1, accepted: T0 + 3, printed: T0 + 5 }, 13: { accepted: T0 }, 14: { pressed: T0 } }, flipkart: { OD3: { printed: T0, rtd: T0 + 9, made: T0 } } };
     assert.strictEqual(view().waiting, 3);
     await recordSend();
     assert.deepStrictEqual(types(), ['record', 'accepted', 'accepted', 'printed', 'printed', 'rtd']);
