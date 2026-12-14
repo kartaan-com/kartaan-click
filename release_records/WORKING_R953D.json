@@ -1,11 +1,11 @@
 {
  "record": "working",
  "code": "R953D",
- "commit": "b24e175",
+ "commit": "cb7ed12720e418781752c7def32071677e3d28a9",
  "run_at": "2026-12-14",
  "tool": "The HP laptop, the real Chrome the seller prints from, the live Label Cropper page (kartaan.com), Google's real answers and the seller's real order sheet (tab Orders, read back after each step with the Google Sheets connector). Two tries marked TEST CHROME ran in a test Chromium profile on the live Cropper page with a stand-in for Google only.",
- "invoked_as": "Built Dispatch 1.8.11.1 to 1.8.11.3 copied into Downloads/kartaan-Dispatch (build-stamp.json last). Beside it, in those three builds only, a test file (probe-record.js, never packaged, taken off again) that handed real label files to the same crop and send functions a print uses; it printed nothing and pressed nothing on a seller page. He pressed the reload arrow and Allow.",
- "ran_by": "R953D run 1 (Opus 5.5) built and read the sheet; Kartaan Control read it too at 13:05.",
+ "invoked_as": "Built Dispatch 1.8.11.1 to 1.8.11.3 copied into Downloads/kartaan-Dispatch (build-stamp.json last). Beside it, in those three builds only, a test file (probe-record.js, never packaged, taken off again) that handed real label files to the same crop and send functions a print uses; it printed nothing and pressed nothing on a seller page. He pressed the reload arrow and Allow. the final code (118912f: only asks.json differs from the commit named here; build 1.8.11.7, no test file) ran from 14:35 and made the real prints of 17:33, 17:34 and 20:31 by itself.",
+ "ran_by": "R953D run 1 (Opus 5.5) built and read the sheet; Kartaan Control read it too at 13:05; session R981 read Dispatch on the HP at 20:35.",
  "tried": [
   {
    "what": "His reload press for the new Google permission, then Allow in the Order record line",
@@ -18,7 +18,7 @@
    "pass": true
   },
   {
-   "what": "The orders missing since 13 Dec 20:34, from their real label files",
+   "what": "The orders missing since 13 Dec 20:34, from their real label files [on an earlier build; put right, see the result]",
    "result": "20 written, one row per order; 17 were right. FAILED on 3: their label files (08:14 and 09:14) were another business's, taken by the test from the Downloads folder that all Chrome profiles on the HP share. The test chose the files, not Dispatch. The 3 rows were taken out on his yes the same day; the sheet ends at row 1752.",
    "pass": false
   },
@@ -38,7 +38,7 @@
    "pass": true
   },
   {
-   "what": "The accepted step, as first built",
+   "what": "The accepted step, as first built [on an earlier build; put right, see the result]",
    "result": "FAILED, caught before anything was sent: 21 orders waited with the time Dispatch first saw them. Fixed in 7db8e83: only an order Dispatch pressed Accept on is sent, with the time of the press. Dispatch HAD pressed Accept at 07:01:54 for 13 parcels (its Meesho log), on 1.8.10.17, before the order list existed, so the list did not know. Those 13 match the 12 orders of rows 1736 and 1738-1748 SKU by SKU; the time was put on their lines once (HP-only file, 1.8.11.5) and the normal accepted step wrote 2026-12-14 07:01 on all 12 at 13:23, read back. The other 9 have no known time and stay empty.",
    "pass": false
   },
@@ -68,7 +68,7 @@
    "pass": true
   },
   {
-   "what": "His list of print runs on the panel during these tries (R1044)",
+   "what": "His list of print runs on the panel during these tries (R1044) [on an earlier build; put right, see the result]",
    "result": "FAILED: the test file wrote its answers there and pushed his own lines out; he saw them as errors. His 19 real lines were put back and read (13:23), no test line is left. tools/make-stamp.js now refuses an HP build whose test file writes into a list he sees.",
    "pass": false
   },
@@ -76,13 +76,31 @@
    "what": "Can Dispatch itself write another business's order (asked after the 3 wrong rows)?",
    "result": "Read in the code and in its own records. A label file comes only from the seller tab the run itself uses, in its own Chrome profile: bytes from that tab, or the download that tab started. No code opens the Downloads folder, and the order list, kept rows and kept labels are per profile. Live: its download notes of 13-14 Dec list this profile's own label files and neither of the other business's two. On the HP one profile runs this build. STILL OPEN: if a second seller account signs in inside the SAME Chrome profile, its orders go to the same sheet; nothing compares the seller's name on the label.",
    "pass": true
+  },
+  {
+   "what": "FINAL CODE: real Meesho and Flipkart prints write their own orders, nobody signed in on the Cropper page",
+   "result": "17:33 1 Meesho, 17:34 3 Flipkart, 20:31 2 Meesho: 6 new rows (1753-1758), one per order, crop times 17:33, 17:34 and 20:31, his own two seller accounts only. Dispatch said 1 of 1, 3 of 3 and 2 of 2; 0 waiting at 20:35.",
+   "pass": true
+  },
+  {
+   "what": "FINAL CODE: the printed time is when the labels went to paper",
+   "result": "He answered Yes at 17:45; the sheet says printed 17:33 (1) and 17:34 (3). The two of 20:31 had no Yes yet at 20:37, so their printed time is rightly empty.",
+   "pass": true
+  },
+  {
+   "what": "FINAL CODE: a real Mark RTD reaches the sheet",
+   "result": "Dispatch said Mark RTD pressed on 3 of 3 at 17:45; the 3 Flipkart rows say RTD 17:45.",
+   "pass": true
+  },
+  {
+   "what": "FINAL CODE: a real Accept by Dispatch on Meesho reaches the sheet",
+   "result": "The 3 Meesho rows say Accepted on 17:23 (1) and 19:45 (2), before their prints. Dispatch sends this only for an order whose number it read when it pressed Accept. Its Meesho log of the press itself was not read.",
+   "pass": true
   }
  ],
  "not_tried": [
-  "A real print run writing its own orders at the moment of printing, with his Yes sending the printed time.",
-  "A real Accept by Dispatch on Meesho reaching the sheet: the order number has never been seen read on the Pending page (Meesho's Ready to Ship page shows it in two places; both are now looked for, and a press whose number cannot be read is said in the Meesho log).",
-  "A real Mark RTD on Flipkart reaching the sheet.",
-  "A real second Google account that does not own the sheet."
+  "A real second Google account that does not own the sheet (seen with stand-ins only).",
+  "A record that was used and then reads as Off after the page's saved data is cleared; a CSV record Chrome has to allow again (checks only)."
  ],
- "result": "PENDING (not a PASS for the round): the FAILs above are fixed or were the test's own; a real Accept and a real print are still to be seen."
+ "result": "PASS"
 }
