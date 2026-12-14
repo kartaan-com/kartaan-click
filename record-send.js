@@ -78,4 +78,5 @@ if (typeof module !== 'undefined') module.exports = { recordPass, recordAnswer, 
 else {
   chrome.alarms.get(RECORD_ALARM).then(a => { if (!a) chrome.alarms.create(RECORD_ALARM, { periodInMinutes: RECORD_EVERY_MIN }); });
   chrome.alarms.onAlarm.addListener(async a => { if (a.name === RECORD_ALARM && !(await computerInUse())) recordSoon(); });
+  chrome.runtime.onMessage.addListener((msg, sender) => { if (msg && msg.type === 'KC_RECORD_SEND' && sender.url === chrome.runtime.getURL('panel.html')) recordSoon(); });   // he pressed Allow
 }

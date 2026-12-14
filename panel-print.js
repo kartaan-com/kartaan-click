@@ -53,7 +53,15 @@ function reloadView(res, version) {
   return r && r.at && r.version === version ? 'Updated by itself to ' + r.version + ' at ' + new Date(r.at).toLocaleString() : 'No self-update since this build was loaded';
 }
 
+// The order record line (his D1800), from order-list.js's recordView; null for a seller with no order record. `allow`: the Allow button goes with it.
+function recordLine({ waiting, why, off, allowed }, used) {
+  if (off || (!waiting && !used)) return null;
+  if (!waiting) return { ok: true, text: 'Every printed order is written.' };
+  const n = waiting + (waiting === 1 ? ' order waits' : ' orders wait') + ' to be written', allow = !allowed && !/CSV/.test(why);   // a CSV record needs no Google
+  return { ok: false, allow, text: allow ? n + '. Allow Google once, and Dispatch writes them.' : n + (why ? ': ' + why : '') + '. Dispatch tries again by itself.' };
+}
+
 // The runs list, newest first, as table rows: marked when the Label Cropper did not answer.
 const logRows = log => (log || []).filter(e => e && e.text).map(e => ({ ts: e.ts, platform: e.p.charAt(0).toUpperCase() + e.p.slice(1), text: e.text, bad: !!e.bridge && e.bridge !== 'ok' }));
 
-if (typeof module !== 'undefined') module.exports = { cutoffWith, platformView, addTime, removeTime, cropperView, reloadView, logRows, PRINT_MODE_LABELS };
+if (typeof module !== 'undefined') module.exports = { cutoffWith, platformView, addTime, removeTime, cropperView, reloadView, recordLine, logRows, PRINT_MODE_LABELS };
