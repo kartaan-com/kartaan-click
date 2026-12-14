@@ -10,8 +10,8 @@
    "id": "1",
    "ask": "\"It has to work\": accept, print and RTD from one list, nothing left without being named",
    "expected": "\"It has to work\": accept, print and RTD from one list, nothing left without being named",
-   "status": "built, not seen live",
-   "seen_how": "14 Dec HP: the earlier build of this round printed 13 Meesho labels for 12 orders (07:32); build 1.8.10.21 read 21 of 21 rows with nothing to print (07:52). The order list, extra tries, the hand-print question and ticking rows further down were checked on made-up and saved pages only. Flipkart has no order check after Accept: its pages show no order number. RTD is not on the list for Meesho"
+   "status": "partly",
+   "seen_how": "14 Dec HP: the earlier build of this round printed 13 Meesho labels for 12 orders (07:32); build 1.8.10.21 read 21 of 21 rows with nothing to print (07:52). The order list, extra tries, the hand-print question and ticking rows further down were checked on made-up and saved pages only. Flipkart has no order check after Accept: its pages show no order number. RTD is not on the list for Meesho. 14 Dec 11:43 and 11:46, build 1.8.10.23: 4 orders, all already printed, none printed twice, 15 gone orders named once; no real print yet. 14 Dec on build 1.8.11.7 (contains 9ef12a4): Meesho 1 of 1 at 17:33 and 2 of 2 at 20:31, Flipkart 3 of 3 at 17:34 with Mark RTD 3 of 3, no order printed twice in the Meesho files. Accept not seen; Meesho RTD is not on the list"
   },
   {
    "id": "2",

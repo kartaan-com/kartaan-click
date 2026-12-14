@@ -1,0 +1,53 @@
+{
+ "record": "working",
+ "code": "R981",
+ "commit": "9ef12a45314ce3f67f0f2fca34303306b6475eee",
+ "run_at": "2026-12-14",
+ "tool": "His HP, signed in to Meesho and Flipkart, read through the Kartaan Bridge. Real prints: build 1.8.11.7 (commit 118912f, branch r953d), which has 9ef12a4 unchanged inside it plus R953D order-record lines in 12 program files. Earlier reads: 1.8.10.23 (commit c2db358; 9ef12a4 differs from it only in two test files).",
+ "invoked_as": "The timed print runs of 14 December",
+ "ran_by": "Kartaan Control (morning reads); R981 run 2 (20:35 read)",
+ "result": "PASS",
+ "tried": [
+  {
+   "what": "Earlier build of this round (1.8.10.21): read the whole Ready to Ship list",
+   "result": "21 of 21 rows read at 07:52, nothing to print",
+   "pass": true
+  },
+  {
+   "what": "11:43 and 11:46 Meesho runs on 1.8.10.23",
+   "result": "list shows 4 orders, 4 already printed by Dispatch; nothing picked or printed twice; no short-read warning",
+   "pass": true
+  },
+  {
+   "what": "Orders that left the list",
+   "result": "15 named once at the first run, not repeated at 11:46",
+   "pass": true
+  },
+  {
+   "what": "11:43 Flipkart",
+   "result": "0 orders to pack",
+   "pass": true
+  },
+  {
+   "what": "17:33 Meesho print on 1.8.11.7",
+   "result": "Printed 1, labels made for 1 of 1 orders",
+   "pass": true
+  },
+  {
+   "what": "17:34 Flipkart print on 1.8.11.7, his Yes 17:45",
+   "result": "Printed 3, labels made for 3 of 3 orders; Mark RTD pressed on 3 of 3",
+   "pass": true
+  },
+  {
+   "what": "20:31 Meesho print on 1.8.11.7 (timed 20:30)",
+   "result": "Printed 2, labels made for 2 of 2 orders; the label file has 2 pages; neither order is in the 17:33 file. His Yes not given yet at 20:37",
+   "pass": true
+  },
+  {
+   "what": "20:31 Flipkart on 1.8.11.7",
+   "result": "0 orders to pack",
+   "pass": true
+  }
+ ],
+ "not_tried_here": "A print on 1.8.10 itself (the prints ran on 118912f, which contains 9ef12a4). That nothing was left after 20:31 rests on Dispatch's own count, not on a look at Meesho. Ticking rows further down the list is not known to have happened. The hand-print question, a second parcel and an open label box."
+}
