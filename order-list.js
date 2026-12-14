@@ -73,12 +73,12 @@ function kcOrdersSteps(all) {
 }
 
 // Why an order is not in his order record, in plain words; '' = this seller keeps no order record.
-const RECORD_NOT_ALLOWED = 'Google is not allowed yet';
+const RECORD_NOT_ALLOWED = 'Google is not allowed yet', RECORD_OTHER_ACCOUNT = 'the Google account Chrome uses cannot open your order sheet, or the sheet is gone';
 function recordWhy(reason) {
   const r = String(reason || 'no reason given');
   if (/set to Off|connect your Google Sheet first/.test(r)) return '';
   if (/sign-in has run out/.test(r)) return RECORD_NOT_ALLOWED;
-  if (/Google answered 40[34]/.test(r)) return 'the Google account Chrome uses cannot open your order sheet, or the sheet is gone';
+  if (/Google answered 40[34]/.test(r)) return RECORD_OTHER_ACCOUNT;
   if (/Failed to fetch/.test(r)) return 'the computer is offline';
   return /ya29\./.test(r) ? 'no reason given' : r.slice(0, 160);   // a pass is never saved or shown
 }
@@ -89,7 +89,7 @@ function recordView({ kcRecord, kcOrders }) {
   if (off) return { waiting: 0, why: '', off };
   for (const r of held.flatMap(b => b.rows)) ids.add(r.platform + r.orderId);
   for (const s of kcOrdersSteps(kcOrders)) for (const id of s.orderIds) ids.add(s.platform + id);
-  return { waiting: ids.size, why, off, allowed: !!allowed };
+  return { waiting: ids.size, why, off, allowed: !!allowed, other: why === RECORD_OTHER_ACCOUNT };
 }
 
 if (typeof module !== 'undefined') module.exports = { kcOrdersChange, kcOrdersNote, kcOrdersMade, kcOrdersWaiting, kcOrdersSeen, kcOrdersSteps, recordWhy, recordView, RECORD_NOT_ALLOWED };

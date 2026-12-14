@@ -57,6 +57,7 @@ ok('order record line: hidden, all written, waiting before and after Allow, a CS
   assert.deepStrictEqual(v({ waiting: 1, allowed: true, why: 'the computer is offline' }), { ok: false, allow: false, text: '1 order waits to be written: the computer is offline. Dispatch tries again by itself.' });
   assert.strictEqual(v({ waiting: 2, allowed: true }).text, '2 orders wait to be written. Dispatch tries again by itself.');
   assert.strictEqual(v({ waiting: 2, why: 'choose the CSV file first' }).allow, false);
+  const other = v({ waiting: 2, allowed: true, other: true, why: 'W' }); assert.strictEqual(other.allow, true); assert.match(other.text, /written: W\. Press Allow and choose the Google account that owns the sheet/);
 });
 console.log(n + ' checks passed in all');
 assert.strictEqual(n, 35);

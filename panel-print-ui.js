@@ -73,6 +73,7 @@ function recordRow(saved, said) {
   const allow = button('Allow', 'k-button--main k-button--small', async () => {
     allow.disabled = true;
     try {
+      if (v.other) await chrome.identity.clearAllCachedAuthTokens();   // Chrome forgets the account it used, so Google asks which one
       await chrome.identity.getAuthToken({ interactive: true });
       chrome.runtime.sendMessage({ type: 'KC_RECORD_SEND' }, () => void chrome.runtime.lastError);
       said.textContent = 'Google is allowed. Dispatch writes the waiting orders now.';

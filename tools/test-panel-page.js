@@ -16,7 +16,7 @@ async function page(saved, level = 'granted', ai = {}, grant = true, clipFails =
   Object.defineProperty(dom.window.navigator, 'clipboard', { value: { writeText: async t => { if (clipFails) throw new Error('no'); copied.push(t); } } });
   dom.window.chrome = {
     runtime: { getManifest: () => ({ version: '9' }), sendMessage(m, done) { sent.push(m.type); msgs.push(m); if (done) done({ ok: true }); } },
-    identity: { getAuthToken: async o => { me.google.push(o); if (me.refuse) throw new Error('The user did not approve access.'); return { token: 'T' }; } },
+    identity: { getAuthToken: async o => { me.google.push(o); if (me.refuse) throw new Error('The user did not approve access.'); return { token: 'T' }; }, clearAllCachedAuthTokens: async () => { me.google.push('forget'); } },
     permissions: { request: async p => { asked.push(p); return grant; } },
     notifications: { getPermissionLevel: async () => level },
     storage: { onChanged: { addListener: f => heard.push(f) }, local: {
@@ -53,6 +53,9 @@ async function orderRecordLine() {
   assert.match(p.said(), /Google was not allowed: .*not approve/); assert.ok(!allow().disabled); assert.strictEqual(told(), 0);
   p.refuse = false; allow().click(); await wait();
   assert.strictEqual(JSON.stringify(p.google), '[{"interactive":true},{"interactive":true}]'); assert.strictEqual(told(), 1); assert.match(p.said(), /Google is allowed/);
+  // The account Chrome used does not own the sheet: Allow is back, and Chrome forgets that account before it asks again.
+  p.set({ kcRecord: { held: [], why: require('../order-list.js').recordWhy('Google answered 404'), allowed: true } }); await wait();
+  assert.match(line().textContent, /choose the Google account that owns the sheet/); allow().click(); await wait(); assert.strictEqual(JSON.stringify(p.google.slice(2)), '["forget",{"interactive":true}]');
   p.set({ kcRecord: { held: [], why: '', allowed: true }, kcOrders: {} }); await wait();
   assert.strictEqual(line().textContent, 'Every printed order is written.'); assert.ok(line().classList.contains('p-state--yes')); assert.ok(!allow());
 }
