@@ -72,11 +72,14 @@ function bridgeCount(answer) {
   const out = Number(report.ordersOut) || 0;
   const read = Number(report.ordersIn) || 0;
   const filesLeftOut = leftOut.length;
+  // The page counts labels; an order with two parcels has two (live 14 Dec: 13 labels, 12 orders).
+  const orders = new Set((Array.isArray(answer.rows) ? answer.rows : []).map(r => r && r.orderId).filter(Boolean)).size;
+  const parcels = orders > 0 && orders < out;
   return {
     ordersIn: read, ordersOut: out, unread, problems, filesLeftOut,
     // Every order the page read must have come out, and nothing may have been left out unsaid.
     matches: read === out && unread === 0 && problems === 0 && filesLeftOut === 0,
-    text: 'Labels made for ' + out + ' of ' + read + ' orders'
+    text: (parcels ? out + (read === out ? '' : ' of ' + read) + ' labels for ' + orders + ' orders' : 'Labels made for ' + out + ' of ' + read + ' orders')
       + (unread ? '; ' + unread + ' could not be read' : '')
       + (problems ? '; ' + problems + ' need a look' : '')
       + (filesLeftOut ? '; ' + filesLeftOut + ' file(s) left out' : '') + '.',

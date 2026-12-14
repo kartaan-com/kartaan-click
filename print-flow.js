@@ -91,6 +91,13 @@ const printList = async (p, ids, fields) => {
   if (typeof kcOrdersNote !== 'function' || !ids.length) return;
   await kcOrdersNote(p, ids, fields).catch(e => printNote(p, 'The order list could not be written: ' + (e && e.message || e)));
 };
+// He downloaded a Meesho label file himself: were those orders printed? The ids wait in storage for his answer.
+const PRINT_HAND = 'kcPrintHand';
+async function printAskHand(ids) {
+  await chrome.storage.local.set({ [PRINT_HAND]: ids });
+  return printSay('Meesho', 'You downloaded a Meesho label file yourself. Dispatch made labels for ' + ids.length + (ids.length === 1 ? ' order' : ' orders')
+    + ' (' + ids.join(', ') + ') and has no Yes for ' + (ids.length === 1 ? 'it' : 'them') + '. Did you print ' + (ids.length === 1 ? 'it' : 'them') + ' yourself?', ['Yes, printed', 'No'], PRINT_HAND);
+}
 // One line of what a run did, kept for the panel. `bridge` is 'ok' or the cropper's own reason, when the run got as far as asking it.
 async function printNote(p, text, bridge) {
   const log = (await chrome.storage.local.get(PRINT_LOG))[PRINT_LOG] || [];
@@ -237,7 +244,7 @@ async function printStart(p, at, since = Date.now(), byHand = false, only = 0) {
     const heldKey = 'kcPrintHeld_' + p, box = p === 'flipkart' ? chrome.storage.local : chrome.storage.session, held = ((await box.get(heldKey))[heldKey]) || null;
     const stash = held && !only && Date.now() - held.ts < (p === 'flipkart' ? 48 : 6) * 3600000 ? held : null, reuse = stash && (p !== 'flipkart' || stash.at === at);
     const hold = async g => {
-      if (!g || Array.isArray(g) || !g.files || !g.files.length || !(p === 'flipkart' || (g.orderIds && g.orderIds.length))) return false;
+      if (!g || Array.isArray(g) || !g.files || !g.files.length || !(p === 'flipkart' || g.openBox || (g.orderIds && g.orderIds.length))) return false;
       try { await box.set({ [heldKey]: { ts: stash && p === 'flipkart' ? stash.ts : Date.now(), at, got: g } }); }
       catch (e) { console.log('[Kartaan Click] could not keep the labels: ' + e); return false; }   // too big to keep: the real reason is still said
       left = p === 'meesho' ? PRINT_MEESHO_KEPT : PRINT_FLIPKART_KEPT;
@@ -252,7 +259,7 @@ async function printStart(p, at, since = Date.now(), byHand = false, only = 0) {
     if (p === 'flipkart' && got && got.markJob && !got.afterPrint && typeof fkwIo !== 'undefined') got.afterPrint = fkwIo.after();   // a function is not kept with the labels
     const files = Array.isArray(got) ? got : got && got.files, fetched = got && !Array.isArray(got) && Array.isArray(got.orderIds) ? got.orderIds : null;
     if (!files || files.length === 0) return await stop('Nothing to print.' + (got && got.note ? ' ' + got.note : ''));
-    if (p === 'meesho' && fetched && fetched.length) left = PRINT_MEESHO_LEFT;
+    if (p === 'meesho' && fetched && (fetched.length || got.openBox)) left = PRINT_MEESHO_LEFT;
     let r = await bridgeRun({ platform: p, files }).catch(async e => { await hold(got); throw e; });
     const stored = r.ok || await hold(got);   // whatever the reason (busy, page broke)
     const flipkartLost = p === 'flipkart' && !stored;
@@ -328,6 +335,13 @@ const printFired = (alarm, firedAt) => printSerial(async () => {
 
 // The seller's tap on a pop-up. It acts only on the run whose print time is in its id, and only in the state that pop-up is for.
 const printClick = (id, button) => printSerial(async () => {
+  if (id === PRINT_HAND) {
+    const ids = (await chrome.storage.local.get(PRINT_HAND))[PRINT_HAND] || [];
+    if (button === 0) { await printedMark('meesho', ids); await printList('meesho', ids, { printed: Date.now() }); }
+    if (ids.length) await printNote('meesho', button === 0 ? 'You printed ' + ids.join(', ') + ' yourself: Dispatch will not print them.' : 'Not printed by hand: Dispatch prints ' + ids.join(', ') + ' at the next print.');
+    await chrome.storage.local.remove(PRINT_HAND);
+    return chrome.notifications.clear(id);
+  }
   const m = /^kcPrint(Go|Ask)_([a-z]+)_(\d+)$/.exec(id);
   if (!m) return;
   const [, kind, p, at] = m, rec = await runGet(p);
@@ -404,4 +418,4 @@ if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage)
   });
 }
 
-if (typeof module !== 'undefined') module.exports = { printTimesClean, printNextTime, printShipBy, printSources };
+if (typeof module !== 'undefined') module.exports = { printAskHand, printTimesClean, printNextTime, printShipBy, printSources };

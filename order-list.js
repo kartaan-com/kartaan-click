@@ -30,6 +30,11 @@ function kcOrdersMade(platform, ids) {
   return kcOrdersChange(platform, lines => ids.filter(id => kcOrderId(id) && lines[id] && lines[id].made));
 }
 
+// Ids whose label Dispatch made that are still open: no Yes yet, and still on the to-print tab.
+function kcOrdersWaiting(platform) {
+  return kcOrdersChange(platform, lines => Object.keys(lines).filter(id => lines[id].made && !lines[id].printed && !lines[id].closed));
+}
+
 // The list against the platform's to-print tab (rows = [{ orderId, due, notDownloaded }]). Changes `lines`; says what left the tab (gone)
 // and what Accept was pressed on but never arrived (lost). `whole` = every order of the tab was read: only then can one be missing.
 function kcOrdersSeen(lines, rows, whole, now) {
@@ -55,4 +60,4 @@ function kcOrdersSeen(lines, rows, whole, now) {
   return { gone, lost };
 }
 
-if (typeof module !== 'undefined') module.exports = { kcOrdersChange, kcOrdersNote, kcOrdersMade, kcOrdersSeen };
+if (typeof module !== 'undefined') module.exports = { kcOrdersChange, kcOrdersNote, kcOrdersMade, kcOrdersWaiting, kcOrdersSeen };

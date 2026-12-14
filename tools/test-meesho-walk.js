@@ -167,6 +167,15 @@ const bulkAnswer = a => m => m.type === 'KC_LABEL_BULK' ? a : (m.type === 'KC_LA
   send = load(html); window.document.querySelector('table').remove(); setTimeout(() => window.document.body.appendChild(Object.assign(window.document.createElement('p'), { textContent: 'x' })), 100);
   const t1 = Date.now(); const rowsLate = await send({ type: 'KC_LABEL_ROWS', waitMs: 500 }); assert.strictEqual(rowsLate.ok, false); assert.ok(Date.now() - t1 >= 450); ok('page: reading the rows waits for the table too');
 
+  // 14 Dec, live: the labels of an earlier run wait in their box at page load, over an empty list or a full one.
+  const openBox = n => window.document.body.insertAdjacentHTML('beforeend', '<div role="dialog"><h3>Labels generated successfully for ' + n + ' orders</h3><button>Label</button></div>');
+  for (const table of [false, true]) {
+    send = load(html); if (!table) window.document.querySelector('table').remove(); openBox(21);
+    const t2 = Date.now(), c = await send({ type: 'KC_LABEL_CHECK', waitMs: 3000 }), r2 = await send({ type: 'KC_LABEL_ROWS', waitMs: 3000 });
+    assert.deepStrictEqual([c.ok, c.openBox, r2.openBox], [false, 21, 21]); assert.ok(Date.now() - t2 < 1500, 'an open box is not waited for');
+  }
+  ok('page: a box open at page load is said at once, with or without the list behind it');
+
   // The dialog, as watched on 18 Nov, opened by the "Label" button above the list that shows once rows are ticked (his saved page of 10 Dec).
   const sub0 = got[0].sub, sub1 = got[1].sub;
   const dialogPage = (gen, after) => {
@@ -297,6 +306,44 @@ const bulkAnswer = a => m => m.type === 'KC_LABEL_BULK' ? a : (m.type === 'KC_LA
   { let reads = 0; global.chrome = { tabs: { get: async () => (++reads < 2 ? { id: 3, status: 'loading' } : { id: 3, status: 'complete', url: 'https://supplier.meesho.com/panel/v3/new/fulfillment/abc/orders/ready-to-ship' }), update: async () => { throw new Error('moved a page that was already right'); } } };
     const t = await W.mlwIo.toReady({ id: 3 }); assert.ok(/ready-to-ship/.test(t.url)); delete global.chrome; }
   ok('a window just opened: waits for the tab to have its address');
+  // 14 Dec, live: the box is taken before anything is picked; an empty list is waited for and loaded once more, no more than once.
+  { const t = io({ reload: async () => { t.calls.push('RELOAD'); }, answer: m => m.type === 'KC_LABEL_CHECK' ? { ok: false, openBox: 21, reason: 'labels made before are waiting in an open box' } : { ok: true } });
+    const got = await W.meeshoLabelWalk(day(18, 12), t);
+    assert.deepStrictEqual(t.calls, ['KC_LABEL_CHECK', 'KC_LABEL_SAVE', 'STOP']); assert.deepStrictEqual([got.openBox, got.orderIds, got.files.length], [21, [], 1]); }
+  ok('a box already open is taken and nothing is ticked');
+  { let checks = 0; const t = io({ reload: async () => { t.calls.push('RELOAD'); }, answer: m => m.type === 'KC_LABEL_CHECK' && ++checks === 1 ? { ok: false, reason: 'the orders table is missing' } : m.type === 'KC_LABEL_ROWS' ? { ok: true, rows } : { ok: true } });
+    const got = await W.meeshoLabelWalk(day(18, 12), t); assert.deepStrictEqual(t.calls.slice(0, 4), ['KC_LABEL_CHECK', 'RELOAD', 'KC_LABEL_CHECK', 'KC_LABEL_CHECK']); assert.deepStrictEqual(got.orderIds, ['A', 'B', 'E']);
+    const u = io({ reload: async () => { u.calls.push('RELOAD'); }, answer: () => ({ ok: false, reason: 'the orders table is missing' }) });
+    await assert.rejects(W.meeshoLabelWalk(day(18, 12), u), /orders table is missing/); assert.strictEqual(u.calls.filter(c => c === 'RELOAD').length, 1); }
+  ok('a list that stays empty is loaded once more, only once, with nothing pressed');
+  { const row = (orderId, page) => ({ orderId, page }), made = []; let cut;
+    const got = { files: [{ name: 'Meesho_labels.pdf', base64: 'ALL' }], orderIds: [], openBox: 4 };
+    const out = await W.mlwCheckFile(got, { rows: [row('NEW', 1), row('NEW', 2), row('PRINTED', 3), row('HAND', 4)], alreadyPrinted: ['PRINTED'] },
+      async () => ({ ok: true, second: true }), async i => { made.push(...i); }, (b, pages) => { cut = pages; return 'CUT'; }, async () => ['NEW', 'PRINTED']);
+    assert.deepStrictEqual([out.orderIds, cut, made, out.missing], [['NEW'], [3, 4], ['NEW'], []]); assert.match(out.note, /waiting on Meesho \(4 in its box\)/); assert.match(out.note, /taken out of the file: PRINTED, HAND/); }
+  ok('from an open box only the orders Dispatch made and has not printed go to paper, both parcels of one');
+  { const row = (orderId, page) => ({ orderId, page }), cuts = [];
+    const came = { r: { outputs: ['one'], rows: [], leftOut: [], alreadyPrinted: [], count: { ordersOut: 1 } }, orderIds: ['A'], missing: ['B'], none: false, note: '' };
+    const out = await W.mlwRetry(came, async () => ({ files: ['f'], orderIds: ['B'] }),
+      async req => req.files[0] === 'f' ? { ok: false } : { ok: true, outputs: ['only B'], rows: [row('B', 2)], leftOut: [], alreadyPrinted: [], count: { ordersOut: 1 } }, async () => {}, () => null);
+    assert.ok(out.missing.length);
+    const two = await W.mlwRetry(came, async () => ({ files: [{ name: 'f', base64: 'ALL' }], orderIds: ['B'] }),
+      async req => req.files[0].base64 === 'ALL' ? { ok: true, outputs: ['A and B'], rows: [row('A', 1), row('B', 2)], leftOut: [], alreadyPrinted: [], count: { ordersOut: 2 } } : { ok: true, outputs: ['only B'], rows: [row('B', 2)], leftOut: [], alreadyPrinted: [], count: { ordersOut: 1 } },
+      async () => {}, (b, pages) => { cuts.push(pages); return 'CUT'; });
+    assert.deepStrictEqual([cuts, two.r.outputs, two.r.count.ordersOut, two.orderIds], [[[1]], ['one', 'only B'], 2, ['A', 'B']]); }
+  ok('another try never prints again what is already in hand');
+  { const kept = {}; let item = { id: 7, filename: 'C:\\Downloads\\Sub_Order_Labels_x.pdf', url: 'https://storage.googleapis.com/b/x.pdf', referrer: 'https://supplier.meesho.com/' };
+    global.chrome = { storage: { local: { get: async k => (k in kept ? { [k]: kept[k] } : {}), set: async o => Object.assign(kept, o) } }, downloads: { search: async () => [item], onCreated: { addListener: f => { kept.on = f; }, removeListener() {} } } };
+    Object.assign(global, require('../order-list.js'), { printedAmong: async (p, ids) => ids.filter(id => id === 'DONE') });
+    await W.mlwIo.markMade(['OPEN', 'DONE']); const asked = [], done = id => W.mlwHandDownload({ id, state: { current: 'complete' } }, async ids => asked.push(ids));
+    await done(7); assert.deepStrictEqual(asked, [['OPEN']]);
+    await W.mlwHandDownload({ id: 7, state: { current: 'interrupted' } }, async () => asked.push('no')); assert.strictEqual(asked.length, 1);
+    item = { ...item, filename: 'C:\\Downloads\\invoice.pdf' }; await done(8); item = { ...item, filename: 'a/Sub_Order_Labels_y.pdf', referrer: 'https://evil.example/' }; await done(9); assert.strictEqual(asked.length, 1);
+    item = { ...item, referrer: '' }; const cap = W.mlwIo.capture(1); await done(10); cap.stop(); cap.stop(); assert.strictEqual(asked.length, 1, 'not while Dispatch is taking a file');
+    await done(11); assert.strictEqual(asked.length, 2);
+    const cap2 = W.mlwIo.capture(1); kept.on({ id: 12, url: 'data:application/pdf;base64,JVBERg==' }); await cap2.done; cap2.stop(); await done(12); assert.strictEqual(asked.length, 2, 'the file Dispatch took itself is not asked about');
+    delete global.chrome; delete global.printedAmong; }
+  ok('a label file he downloads himself asks about the orders Dispatch made and has no Yes for, and only then');
   finished = true;
   console.log(n + ' checks passed');
 })().catch(e => { console.error('FAILED', e); process.exit(1); });

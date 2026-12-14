@@ -659,6 +659,17 @@ async function check(name, fn) {
     asked.length = 0; await setup(); P.printSources.meesho = source; setNow(T(15, 10, 0)); await new Promise(r => { handlers.msg({ type: 'KC_PRINT_NOW', platform: 'meesho', only: 1 }, { id: 'self', url: 'chrome-extension://self/panel.html' }, r); }); assert.deepStrictEqual([asked.length, asked[0].only, asked[1].ids], [2, 1, ['B']]);
     for (const k of ['openInOwnWindow', 'closeOwnWindow', 'meeshoOrdersUrl', 'mlwIo', 'kcDropPages', 'mlwCheckFile', 'mlwRetry']) delete global[k];
   });
+  await check('R981: orders he says he printed by hand are marked; No leaves them for the next print', async () => {
+    const list = []; global.kcOrdersNote = async (p, ids, f) => { list.push([ids.join(), Object.keys(f)[0]]); };
+    await setup(); await P.printAskHand(['H1', 'H2']); assert.match(live.kcPrintHand.message, /labels for 2 orders \(H1, H2\)/);
+    await click('kcPrintHand', 1); assert.deepStrictEqual([await marked('meesho', ['H1', 'H2']), list, store.kcPrintHand, live.kcPrintHand], [[], [], undefined, undefined]);
+    await P.printAskHand(['H1']); await click('kcPrintHand', 0); assert.deepStrictEqual([await marked('meesho', ['H1']), list], [['H1'], [['H1', 'printed']]]);
+    assert.match(store.kcPrintLog[0].text, /You printed H1 yourself/); delete global.kcOrdersNote;
+  });
+  await check('R981: a file taken from an open box is kept when the cropper fails it', async () => {
+    await setup(); P.printSources.meesho = async () => ({ files: [{ name: 'l.pdf', base64: 'JVBERg==' }], orderIds: [], openBox: 3 }); bridgeImpl = async () => ({ ok: false, reason: 'the page broke' });
+    await main('meesho', T(15, 18, 0)); assert.strictEqual(sess.kcPrintHeld_meesho.got.openBox, 3); assert.match(store.kcPrintLog[0].text, /Labels were not made/);
+  });
   if (failed) { console.log(failed + ' check(s) failed'); process.exit(1); }
   console.log('print checks: all passed');
 })().catch(e => { console.error(e); process.exit(1); });

@@ -66,7 +66,9 @@
   // Only a missing table is waited for: a page that is not Ready to Ship at all, or a table with a wrong heading, is final at once.
   async function ready(waitMs) {
     for (const t0 = Date.now(); ; await sleep(300)) {
-      const c = check();
+      const c = check(), d = doneDialog();
+      // 14 Dec: the labels of an earlier run wait in their box, over an empty list, until the box's Label is pressed.
+      if (d) return { ok: false, openBox: Number(DONE.exec(txt(d.line))[1]), reason: 'labels made before are waiting in an open box' };
       if (c.ok || !/orders table/.test(c.reason) || Date.now() - t0 >= waitMs) return c;
     }
   }

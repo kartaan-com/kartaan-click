@@ -163,7 +163,11 @@ Here is exactly what each of the things it asks for is used for.
 
 The `downloads` permission is used **only** in the seconds after you press Print
 Labels, and only for the label file itself. Downloads you start yourself are never
-touched, renamed, moved, cancelled, or read.
+touched, renamed, moved, cancelled, or read. One exception: when a download
+finishes, Dispatch looks at its file name and the site it came from, and nothing
+more. If it is a Meesho label file (`Sub_Order_Labels`) that you downloaded
+yourself, it asks whether you printed the labels it had made. The file itself is
+not opened.
 
 Access to `supplier.meesho.com` and `sellercentral.amazon.in` is used for the
 portal check-in described above. On a page that is not part of a round the

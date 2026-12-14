@@ -93,7 +93,10 @@ user's disk. `downloads` is used to file each label into a "Kartaan Dispatch Lab
 folder inside the user's own Downloads folder and to report whether it saved
 successfully. It is armed by the extension only in the seconds after the user
 presses Print Labels, and is completely inert at all other times: downloads the
-user starts themselves are never touched, renamed, moved, or cancelled.
+user starts themselves are never touched, renamed, moved, or cancelled. The one exception:
+for a finished download, the file name and originating site are checked, so that a
+Meesho label file the user downloaded by hand is not printed a second time; the
+file is not opened.
 
 *notifications* — shows the cutoff reminder you set in the panel, one small
 notice at the time you chose. It reads no page, and the times stay on your computer.
@@ -171,7 +174,8 @@ source, which is small:
   `XMLHttpRequest`.
 - `background.js` — three jobs: saving a shipping label, the once-a-day version
   check, and the scheduling half of the portal check-ins. Every download path in it
-  returns immediately unless the panel armed it within the last 60 seconds.
+  returns immediately unless the panel armed it within the last 60 seconds. (The Meesho print
+  run also notices a finished `Sub_Order_Labels` download, by name and site only.)
 - `content/checkin.js` — the portal check-in. It asks the background worker on
   every page load whether this tab is part of a round, and on almost every tab the
   answer is no and it does nothing for the life of the page. The answer is yes for
