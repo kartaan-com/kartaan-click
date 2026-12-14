@@ -176,6 +176,38 @@ const bulkAnswer = a => m => m.type === 'KC_LABEL_BULK' ? a : (m.type === 'KC_LA
   }
   ok('page: a box open at page load is said at once, with or without the list behind it');
 
+  // 14 Dec, live: the tab said 21, the page held 16 rows. The list scrolls in its own box; rows are added, or swapped, as it goes.
+  const longList = (mode, total, tabSays = total) => {
+    send = load(html); global.getComputedStyle = window.getComputedStyle.bind(window);
+    const d = window.document, t = d.querySelector('table'), body = t.querySelector('tbody'), tmpl = [...body.querySelectorAll('tr')].find(r => r.querySelectorAll('td').length > 5);
+    const subOf = i => '9000000' + i + '_1', ticked = new Set();
+    const rowAt = i => { const tr = tmpl.cloneNode(true), cells = tr.querySelectorAll('td'), cols = [...t.querySelectorAll('thead th')].map(h => h.textContent.trim());
+      cells[cols.findIndex(h => /product details/i.test(h))].textContent = 'Order ID: 9000000' + i; cells[cols.findIndex(h => /sub-order/i.test(h))].textContent = subOf(i);
+      const box = tr.querySelector('input[type=checkbox]'); box.checked = ticked.has(subOf(i)); box.addEventListener('change', () => (box.checked ? ticked.add(subOf(i)) : ticked.delete(subOf(i)))); return tr; };
+    let top = 0, loaded = 8;
+    const draw = () => { const from = mode === 'swapped' ? Math.floor(top / 100) : 0, to = mode === 'swapped' ? Math.min(total, from + 6) : loaded; body.replaceChildren(); for (let i = from; i < to; i++) body.appendChild(rowAt(i)); };
+    const box = t.parentElement; box.style.overflowY = 'auto';
+    Object.defineProperty(box, 'clientHeight', { get: () => 500 });
+    Object.defineProperty(box, 'scrollHeight', { get: () => 100 * (mode === 'swapped' ? total : loaded) });
+    Object.defineProperty(box, 'scrollTop', { get: () => top, set: v => { top = Math.max(0, Math.min(v, box.scrollHeight - 500)); if (mode === 'added' && top >= box.scrollHeight - 504) loaded = Math.min(total, loaded + 5); draw(); } });
+    for (const x of d.querySelectorAll('[role=tab], button[id^="tab-"]')) if (/^\s*ready to ship/i.test(x.textContent)) x.textContent = 'Ready to Ship (' + tabSays + ')';
+    draw(); return { d, ticked, subOf };
+  };
+  for (const mode of ['added', 'swapped']) {
+    const l = longList(mode, 21), got21 = await send({ type: 'KC_LABEL_ROWS', waitMs: 300 });
+    assert.deepStrictEqual([got21.tab, got21.rows.length, got21.foot], [21, 21, undefined], mode);
+    const want = [l.subOf(1), l.subOf(18)];
+    l.d.querySelector('table').insertAdjacentHTML('beforebegin', '<div><button id="bulk">Label</button></div>');
+    l.d.getElementById('bulk').addEventListener('click', () => l.d.body.insertAdjacentHTML('beforeend', '<div role="dialog"><h3>Labels generated successfully for 2 orders</h3><button>Label</button></div>'));
+    l.ticked.add(l.subOf(12));
+    const res = await send({ type: 'KC_LABEL_BULK', subs: want, waitMs: 3000 });
+    assert.deepStrictEqual([res.ok, res.said, [...l.ticked].sort()], [true, 2, want.slice().sort()], mode);
+  }
+  ok('page: a list that fills or swaps rows as it scrolls is read to its end, and exactly the asked rows are ticked, a tick further down cleared');
+  { longList('added', 16, 21); const short = await send({ type: 'KC_LABEL_ROWS', waitMs: 300 }); assert.strictEqual(short.rows.length, 16);
+    assert.match(short.foot, /^Foot of the list: 16 of 21 rows met; scrolled to 1600 of 1600; buttons below: /); assert.ok(!/9000000/.test(short.foot)); }
+  ok('page: a list that stays short of its tab says what stands at its foot, counts and button words only');
+
   // The dialog, as watched on 18 Nov, opened by the "Label" button above the list that shows once rows are ticked (his saved page of 10 Dec).
   const sub0 = got[0].sub, sub1 = got[1].sub;
   const dialogPage = (gen, after) => {

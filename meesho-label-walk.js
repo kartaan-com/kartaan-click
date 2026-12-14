@@ -98,7 +98,7 @@ async function meeshoWalkRun(shipBy, io, byHand, only, ownTab, ids) {
   let read = await ask(tab.id, { type: 'KC_LABEL_ROWS' });
   for (let again = 0; again < 2 && read.tab > (read.rows || []).length; again++) { await (io.wait || (ms => new Promise(r => setTimeout(r, ms))))(3000); read = await ask(tab.id, { type: 'KC_LABEL_ROWS' }); }
   const rows = read.rows || [];
-  const unread = read.tab > rows.length ? 'Meesho shows ' + read.tab + ' on Ready to Ship but Dispatch could read only ' + rows.length + ': look for the rest yourself.' : '';
+  const unread = read.tab > rows.length ? 'Meesho shows ' + read.tab + ' on Ready to Ship but Dispatch could read only ' + rows.length + ': look for the rest yourself.' + (read.foot ? ' ' + read.foot : '') : '';
   const all = rows.map(r => r.orderId), printed = await io.printed(all), made = await io.made(all);
   // An order Dispatch printed before counts as not made by hand, also one printed before the list existed.
   const listed = io.seen ? await io.seen(rows.map(x => ({ orderId: x.orderId, due: mlwDueDay(x.due, Date.now()), notDownloaded: x.notDownloaded || printed.includes(x.orderId) })), read.tab != null && rows.length >= read.tab) : [];
