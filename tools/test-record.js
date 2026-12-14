@@ -34,7 +34,7 @@ let n = 0; const check = async (name, fn) => { reset(); try { await fn(); n++; c
     page = m => ({ type: 'result', outputs: [], rows: [row('11')], report: {}, record: ranOut });
     const r = await bridgeRun({ platform: 'meesho', files: [{ name: 'a.pdf', base64: 'AA==' }] });
     assert.ok(r.ok); assert.strictEqual(seen[0].pass, 'P1'); assert.deepStrictEqual(mem.kcRecord.held[0].rows, [row('11')]);
-    assert.deepStrictEqual(view(), { waiting: 1, why: 'Google is not allowed yet', off: false, allowed: true, other: false });
+    assert.deepStrictEqual(view(), { waiting: 1, why: RECORD_NOT_ALLOWED, off: false, allowed: true, other: false });
   });
   await check('no pass, or Google not answering: the crop still goes, without one', async () => {
     for (const how of ['none', 'hang']) { reset(); if (how === 'none') pass = null; else hang = true;

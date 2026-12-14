@@ -73,7 +73,7 @@ function kcOrdersSteps(all) {
 }
 
 // Why an order is not in his order record, in plain words; '' = this seller keeps no order record.
-const RECORD_NOT_ALLOWED = 'Google is not allowed yet', RECORD_OTHER_ACCOUNT = 'the Google account Chrome uses cannot open your order sheet, or the sheet is gone';
+const RECORD_NOT_ALLOWED = 'press Allow in the Order record line on the Printing tab (Google is not allowed yet)', RECORD_OTHER_ACCOUNT = 'the Google account Chrome uses cannot open your order sheet, or the sheet is gone';
 function recordWhy(reason) {
   const r = String(reason || 'no reason given');
   if (/set to Off|connect your Google Sheet first/.test(r)) return '';

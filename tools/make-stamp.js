@@ -23,11 +23,18 @@ function makeStamp(dir, names) {
   return { version, id, files };
 }
 
+// A test file put beside an HP build never writes into a list or a notice the seller sees: 20 test lines pushed his own print runs
+// out of the panel (R1044, 14 Dec 2026). Returns the files that would.
+const HIS_LISTS = /\b(printNote|printSay|PRINT_LOG|ACCEPT_LOG|CHECKIN_LOG|kcPrintLog|kcAcceptLog|kcCheckinLog|kcOrdersLog|kcMeeshoLog)\b|notifications\.create/;
+const writesHisLists = (dir, names) => fs.readdirSync(dir).filter(n => n.endsWith('.js') && !names.includes(n) && HIS_LISTS.test(fs.readFileSync(path.join(dir, n), 'utf8')));
+
 module.exports = { packagedFiles, makeStamp };
 if (require.main === module) {
   const dir = process.argv[2];
   if (!dir) { console.error('usage: node tools/make-stamp.js <folder>'); process.exit(1); }
-  const s = makeStamp(dir, packagedFiles(path.join(__dirname, '..')));
+  const names = packagedFiles(path.join(__dirname, '..')), bad = writesHisLists(dir, names);
+  if (bad.length) { console.error('no stamp: ' + bad.join(', ') + ' writes where the seller reads. A test keeps its notes under its own key (kcTest...).'); process.exit(1); }
+  const s = makeStamp(dir, names);
   fs.writeFileSync(path.join(dir, 'build-stamp.json'), JSON.stringify(s, null, 1));
   console.log(`stamp written: version ${s.version}, ${Object.keys(s.files).length} files`);
 }

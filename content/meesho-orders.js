@@ -168,7 +168,8 @@ function cellAt(tr, index) {
 }
 
 // The order number written on a row or card, for Dispatch's order list (R981); '' when the page does not show one.
-const orderIdOf = el => (/order\s*(?:id|no)\.?\s*:?\s*(\d{6,})/i.exec(txt(el)) || [])[1] || '';
+// Or its sub-order id, 123_1.
+const orderIdOf = el => { const t = txt(el); return (/order\s*(?:id|no)\.?\s*:?\s*(\d{6,})/i.exec(t) || /\b(\d{15,})_\d+\b/.exec(t) || [])[1] || ''; };
 
 function readTableRows(table) {
   const cols = columnIndexes(table);
@@ -641,6 +642,7 @@ async function runBatch(s, read, picks, ctx) {
   await humanClick(yes, true);
   // On Dispatch's order list as pressed; the next print looks for them on Ready to Ship (R981).
   if (ids.length) chrome.runtime.sendMessage({ type: 'KC_ORDERS_PRESSED', ids }).catch(e => log('the order list could not be told: ' + e.message));
+  if (ids.length < batch.length) await log((batch.length - ids.length) + ' order number(s) could not be read on the page, so their accepted time is not kept.');
 
   await sleep(rand(1000, 1500));
   await dumpOverlays('1.5s after the press');

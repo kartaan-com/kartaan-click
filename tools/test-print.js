@@ -295,7 +295,7 @@ async function check(name, fn) {
   });
   await check('R943: a crop the Cropper could not write to the order record is said in the "did you get N?" line', async () => {
     sends = []; await setup(); bridgeImpl = async () => ({ ...answer(['A', 'B']), record: { saved: false, reason: 'your Google sign-in has run out' } }); await main('meesho', T(15, 18, 0));
-    assert.match(store.kcPrintRun_meesho.msg, /NOT in your order record yet: Google is not allowed yet\. Dispatch sends it again by itself\./);
+    assert.match(store.kcPrintRun_meesho.msg, /NOT in your order record yet: press Allow in the Order record line on the Printing tab \(Google is not allowed yet\)\. Dispatch sends it again by itself\./);
     assert.deepStrictEqual(sends.splice(0), [1], 'sent once, after the labels are on paper');
     await click(idOf('meesho'), 0); assert.strictEqual(sends.splice(0).length, 1, 'sent again after his Yes');
     await setup(); bridgeImpl = async () => ({ ...answer(['A']), record: { saved: false, reason: 'the order record is set to Off' } }); await main('meesho', T(15, 18, 0)); assert.doesNotMatch(store.kcPrintRun_meesho.msg, /order record/, 'a seller with no order record hears nothing');
