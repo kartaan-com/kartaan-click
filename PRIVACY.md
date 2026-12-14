@@ -117,7 +117,9 @@ and the dispatch-by date**, and on Meesho also **the order number**. On Flipkart
 the date is read from the group heading above the list; on Meesho it is read from
 the Dispatch Date column. It does not
 read customer names, addresses, phone numbers, order values or payment details, and
-**nothing from those pages leaves your computer** — there is nowhere for it to go.
+**nothing from those pages leaves your computer**, with one exception: if you keep an order
+record and pressed **Allow**, the Meesho order number and the time it was accepted go to your
+own Google Sheet.
 
 The only thing it presses to accept an order is **Accept**. It does not press
 Cancel. It does also open a row, move to another page of the list, or open a
@@ -133,7 +135,8 @@ anywhere: which SKUs you ticked, the daily number you set against each, how many
 each SKU have been accepted so far today, and a list of the orders it accepted.
 You can clear the list from the Accepting tab at any time.
 
-Dispatch also keeps its own order list, in your browser only: each order number with
+Dispatch also keeps its own order list, in your browser (if you keep an order record and pressed
+**Allow**, the accepted, printed and Ready to Dispatch times go from it to your own Google Sheet): each order number with
 whether Accept was pressed on it, when its label was made and printed, and why it
 was closed. It is what stops an order being left out of a print. A line that is
 printed or closed is deleted after 14 days.
@@ -165,7 +168,7 @@ Here is exactly what each of the things it asks for is used for.
 | `idle` | Asking the browser one yes-or-no question before a timed check-in: has anybody used this computer in the last 3 minutes? If so, the round waits until the computer has been left alone. The browser only answers "in use", "left alone" or "locked" — nothing about what you were doing. Nothing is stored or sent. |
 | `activeTab` and `scripting` | Copy product details. When you choose it on the right-click menu, the browser lets the extension read the one tab you are looking at, for that one press, and the extension runs a small reader on it. It reads the product's public details (title, price, description, specifications, rating, image links; on Meesho and Flipkart, the text that product page shows) and puts them on your clipboard. Nothing is stored and nothing is sent anywhere; where you paste it is your choice. It only works on the shop pages of Amazon.in, Meesho and Flipkart (not their seller portals), and never on a page you did not have in front of you when you chose it. It does not get past robot checks. |
 | `contextMenus` | Puts one line, "Kartaan Dispatch: Copy product details", on the right-click menu of Amazon.in, Meesho and Flipkart shop pages. It reads nothing by itself. |
-| `identity` | Your order record, only if you keep one in the Label Cropper. Chrome is asked for a Google pass only after you press **Allow**. It gives Dispatch a short Google pass that opens only files Kartaan made in your Drive. Dispatch hands it to the Label Cropper tab it opened, which writes your printed orders to your own sheet, and the times they were accepted, printed and marked Ready to Dispatch. Dispatch never saves the pass. Orders that could not be written yet, also before you press Allow, wait in your browser's own storage: what the label says (order number, tracking number, courier, SKU, quantity, payment, price and total, seller name, ship-by date, and the buyer's name and address). At most 500 of them wait, for at most 7 days, and they are deleted once written. You can take the permission back at any time in your Google account. |
+| `identity` | Your order record, only if you keep one in the Label Cropper. Only after you press **Allow** does Chrome give Dispatch a short Google pass. From then on it is asked for at each print, also while the record is switched off, until you take the permission back. It opens only files Kartaan made in your Drive. Dispatch hands it to the Label Cropper tab it opened, which writes your printed orders to your own sheet, and the times they were accepted, printed and marked Ready to Dispatch. Dispatch never saves the pass. Orders that could not be written yet, also before you press Allow, wait in your browser's own storage: what the label says (order number, tracking number, courier, SKU, quantity, payment, price and total, seller name, label file name, and the buyer's name and address). At most 500 of them wait, for at most 7 days, and they are deleted once written. You can take the permission back at any time in your Google account. |
 | `clipboardWrite` | Putting those product details on your clipboard when you choose that line. It only writes; it never reads your clipboard. |
 | access to `seller.flipkart.com`, `supplier.meesho.com`, `sellercentral.amazon.in` | Two things, both about your own seller portals: running the tools described above on those pages, and — before a check-in opens a new tab — asking the browser whether you already have that portal open, so it can use your tab instead of adding another. Tabs on any other site are never looked at. |
 | access to `storage.googleapis.com` | One thing: after Dispatch makes a Meesho label for you, Meesho hands Chrome the label file from its own Google storage link. Dispatch reads that one file back so it can give it to the Label Cropper tab you already use. It is read without cookies, only for the label Chrome is saving in that moment, and sent nowhere else. Tabs on that site are never looked at. |

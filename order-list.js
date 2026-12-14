@@ -73,14 +73,15 @@ function kcOrdersSteps(all) {
 }
 
 // Why an order is not in his order record, in plain words; '' = this seller keeps no order record. `used`: he does, it was written before.
-const RECORD_NOT_ALLOWED = 'press Allow in the Order record line on the Printing tab (Google is not allowed yet)', RECORD_OTHER_ACCOUNT = 'the Google account Chrome uses cannot open your order sheet, or the sheet is gone';
+const RECORD_NOT_ALLOWED = 'press Allow in the Order record line on the Printing tab (Google is not allowed yet)', RECORD_OTHER_ACCOUNT = 'the Google account Chrome uses cannot open your order sheet, or the sheet is gone',
+  RECORD_IS_OFF = 'The order record is switched off on the Label Cropper page, so orders are not written.';
 function recordWhy(reason, used) {
   const r = String(reason || 'no reason given');
   if (/connect your Google Sheet first/.test(r)) return used ? 'the Label Cropper page has lost your order sheet: open it and connect your Google Sheet again' : '';
   if (/set to Off/.test(r)) return '';
   if (/sign-in has run out/.test(r)) return navigator.onLine === false ? 'the computer is offline' : RECORD_NOT_ALLOWED;
   if (/pass (was not accepted|refused)/.test(r)) return 'Google did not accept the sign-in just now';
-  if (/user agent|user activation/i.test(r)) return 'Chrome has to be allowed to write your CSV file again: press Crop labels once on the Label Cropper page';
+  if (/user agent|user activation/i.test(r)) return 'Chrome has to be allowed to write your CSV file again: press Crop labels once on the Label Cropper page and keep that page open';
   if (/Google answered 40[34]/.test(r)) return RECORD_OTHER_ACCOUNT;
   if (/Failed to fetch/.test(r)) return 'the computer is offline';
   return /ya29\./.test(r) ? 'no reason given' : r.slice(0, 160);   // a pass is never saved or shown
@@ -88,11 +89,11 @@ function recordWhy(reason, used) {
 
 // What the panel and the AI are told: how many orders wait to be written, and why.
 function recordView({ kcRecord, kcOrders }) {
-  const { held = [], why = '', off = false, allowed } = kcRecord || {}, ids = new Set();
-  if (off) return { waiting: 0, why: '', off };
+  const { held = [], why = '', off = false, allowed, used } = kcRecord || {}, ids = new Set();
+  if (off) return { waiting: 0, why: used ? RECORD_IS_OFF : '', off };   // one that was used is never silent: cleared site data also reads as Off
   for (const r of held.flatMap(b => b.rows)) ids.add(r.platform + r.orderId);
   for (const s of kcOrdersSteps(kcOrders)) for (const id of s.orderIds) ids.add(s.platform + id);
   return { waiting: ids.size, why, off, allowed: !!allowed, other: why === RECORD_OTHER_ACCOUNT };
 }
 
-if (typeof module !== 'undefined') module.exports = { kcOrdersChange, kcOrdersNote, kcOrdersMade, kcOrdersWaiting, kcOrdersSeen, kcOrdersSteps, recordWhy, recordView, RECORD_NOT_ALLOWED };
+if (typeof module !== 'undefined') module.exports = { kcOrdersChange, kcOrdersNote, kcOrdersMade, kcOrdersWaiting, kcOrdersSeen, kcOrdersSteps, recordWhy, recordView, RECORD_NOT_ALLOWED, RECORD_IS_OFF };

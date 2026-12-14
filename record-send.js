@@ -1,7 +1,7 @@
 // ─── Kartaan Dispatch — sends what still has to be written to the seller's order record (R953) ───
 // The Label Cropper page is the only writer. Dispatch hands it a Google pass from Chrome with each message (never kept here) and keeps
 // what was not written: order rows in kcRecord = { held: [{ at, rows }], why, off, asked, allowed, used }, steps as unsent times on its order list.
-// asked = he pressed Allow; allowed = Chrome gave a pass the last time; used = something was written once, so he keeps a record.
+// asked = he pressed Allow; allowed = Chrome gave a pass the last time; used = the page once wrote to his record, or tried to, so he keeps one.
 // Loaded by background.js with importScripts, after print-flow.js.
 'use strict';
 
@@ -29,28 +29,32 @@ async function recordTrim(held) {
   return kept.filter(b => b.rows.length);
 }
 
-// He keeps no order record (set to Off, or never connected): nothing waits, and what did is said.
-async function recordOff() {
-  const rows = (await recordGet()).held.flatMap(b => b.rows);
+// The page keeps no order record (set to Off, or never connected): nothing waits any more. Said once to a seller who had one.
+async function recordOff(platform) {
+  const st = await recordGet(), n = st.held.reduce((sum, b) => sum + b.rows.length, 0);
   await recordSet({ held: [], why: '', off: true });
-  if (rows.length) await printNote(rows[0].platform, rows.length + ' order(s) waiting for your order record were dropped: the record is switched off on the Label Cropper page.');
+  if (st.used && !st.off) await printNote(platform, RECORD_IS_OFF + (n ? ' Waiting orders dropped: ' + n + '.' : ''));
 }
+
+// The page refuses a whole message for one row it cannot take, so such a row is left out and named.
+const recordFits = r => /^[A-Za-z0-9][A-Za-z0-9_./-]{0,63}$/.test(r.orderId) && Number.isSafeInteger(r.qty) && r.qty >= 1 && r.qty <= 100000;
 
 // The page's word after a crop: rows it did not write are kept, and why is given back ('' = written, or no record). Never stops the print.
 async function recordAnswer(record, rows) {
   try {
     if (!record) return '';
-    const st = await recordGet(), now = new Set(rows.map(r => r.platform + r.orderId));
+    const st = await recordGet(), now = new Set(rows.filter(r => record.saved || recordFits(r)).map(r => r.platform + r.orderId));
     const older = st.held.map(b => ({ ...b, rows: b.rows.filter(r => !now.has(r.platform + r.orderId)) })).filter(b => b.rows.length);   // this crop is the newer one
     if (record.saved) { await recordSet({ held: older, off: false, used: true }); return ''; }
     const why = recordWhy(record.reason, st.used);
-    if (!why) { await recordOff(); return ''; }
-    // The page refuses a whole message for one row it cannot take, so such a row is left out and named.
-    const fits = r => /^[A-Za-z0-9][A-Za-z0-9_./-]{0,63}$/.test(r.orderId) && Number.isSafeInteger(r.qty) && r.qty >= 1 && r.qty <= 100000;
-    for (const r of rows) if (!fits(r)) await printNote(r.platform, 'Order ' + r.orderId + ' could not be kept for your order record: its label was not read in full.');
-    await recordSet({ held: await recordTrim(older.concat({ at: Date.now(), rows: rows.filter(fits) })), why, off: false });
+    if (!why) { await recordOff((rows[0] || {}).platform || 'meesho'); return ''; }
+    for (const r of rows) if (!recordFits(r)) await printNote(r.platform, 'Order ' + r.orderId + ' could not be kept for your order record: its label was not read in full.');
+    await recordSet({ held: await recordTrim(older.concat({ at: Date.now(), rows: rows.filter(recordFits) })), why, off: false, used: true });
     return why;
-  } catch (e) { console.log('[Kartaan Dispatch] order record: ' + (e && e.message)); return ''; }
+  } catch (e) {
+    await printNote((rows[0] || {}).platform || 'meesho', rows.length + ' order(s) could not be kept for your order record (' + (e && e.message || e) + '): crop their labels again on the Label Cropper page to write them.').catch(() => {});
+    return '';
+  }
 }
 
 // Everything that waits, in one Cropper tab: rows first, then each step. Stops at the first refusal and keeps the rest.
@@ -82,7 +86,7 @@ async function recordSend() {
   } });
   if (!r.ok && r.reason === BRIDGE_BUSY) return;
   const bad = refused || (r.ok ? null : r), why = bad ? recordWhy(bad.reason, (await recordGet()).used) : '';
-  await (bad && !why ? recordOff() : recordSet({ why }));
+  await (bad && !why ? recordOff((st.held[0] ? st.held[0].rows[0] : kcOrdersSteps(kcOrders)[0]).platform) : recordSet({ why, ...(refused ? { used: true } : {}) }));
 }
 const recordSoon = () => { printSerial(recordSend).catch(e => console.log('[Kartaan Dispatch] order record: ' + (e && e.message))); };
 
@@ -90,5 +94,5 @@ if (typeof module !== 'undefined') module.exports = { recordPass, recordAnswer, 
 else {
   chrome.alarms.get(RECORD_ALARM).then(a => { if (!a) chrome.alarms.create(RECORD_ALARM, { periodInMinutes: RECORD_EVERY_MIN }); });
   chrome.alarms.onAlarm.addListener(async a => { if (a.name === RECORD_ALARM && !(await computerInUse())) recordSoon(); });
-  chrome.runtime.onMessage.addListener((msg, sender) => { if (msg && msg.type === 'KC_RECORD_SEND' && sender.url === chrome.runtime.getURL('panel.html')) recordSet({ asked: true }).then(recordSoon); });   // he pressed Allow
+  chrome.runtime.onMessage.addListener((msg, sender) => { if (msg && msg.type === 'KC_RECORD_SEND' && sender.url === chrome.runtime.getURL('panel.html')) printSerial(() => recordSet({ asked: true })).then(recordSoon); });   // he pressed Allow; in the queue, so no save of a print is written over
 }

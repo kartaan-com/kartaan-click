@@ -3,6 +3,7 @@
 // Run: node tools/test-record.js
 'use strict';
 const assert = require('assert');
+if (typeof navigator === 'undefined') global.navigator = { onLine: true };   // Node 20 has none
 const mem = {}, dropped = [], notes = []; let tab = 1, pass = 'P1', page, seen = [], opened = 0, hang = false;
 const clone = v => v === undefined ? v : JSON.parse(JSON.stringify(v));
 const realTimeout = setTimeout; global.setTimeout = (f, ms) => realTimeout(f, ms === 10000 ? 100 : ms > 1000 ? 4000 : ms);
@@ -79,14 +80,27 @@ let n = 0; const check = async (name, fn) => { reset(); try { await fn(); n++; c
       await recordAnswer({ saved: true }, []); assert.strictEqual(view().waiting, 1);
     }
     reset(); await recordAnswer(ranOut, [row('11')]); page = () => ({ saved: false, reason: 'the order record is set to Off' }); await recordSend(); assert.ok(view().off);
-    assert.match(notes.join(), /^1 order\(s\) waiting for your order record were dropped/);
+    assert.deepStrictEqual(notes, [RECORD_IS_OFF + ' Waiting orders dropped: 1.']);
+  });
+  await check('a record that was used and is off now (cleared site data reads the same): said once in the runs list, and on the panel as long as it is off', async () => {
+    const off = { saved: false, reason: 'the order record is set to Off' }; await recordAnswer({ saved: true }, [row('10')]);
+    await recordAnswer(off, [row('11')]); await recordAnswer(off, [row('12')]); assert.deepStrictEqual([notes, view().why, view().waiting], [[RECORD_IS_OFF], RECORD_IS_OFF, 0]);
+    reset(); mem.kcRecord.used = true; mem.kcOrders = { flipkart: { OD1: { printed: T0 } } }; page = () => ({ written: false, reason: off.reason }); await recordSend(); assert.deepStrictEqual(notes, [RECORD_IS_OFF]);
+    await recordAnswer({ saved: true }, [row('13')]); assert.deepStrictEqual([view().why, view().waiting], ['', 1]);
+  });
+  await check('cropped again but not read in full: the older good row stays; rows that cannot be saved are named', async () => {
+    await recordAnswer(ranOut, [row('11')]); await recordAnswer(ranOut, [row('11', { qty: NaN })]); assert.strictEqual(view().waiting, 1);
+    const set = chrome.storage.local.set; notes.length = 0; chrome.storage.local.set = async () => { throw new Error('storage full'); };
+    try { assert.strictEqual(await recordAnswer(ranOut, [row('12')]), ''); } finally { chrome.storage.local.set = set; }
+    assert.match(notes.join(), /^1 order\(s\) could not be kept .*storage full/);
   });
   await check('a record that worked once and lost its sheet: orders are kept and it is said, never switched off by itself', async () => {
     assert.strictEqual(await recordAnswer({ saved: true }, [row('10')]), '');
     assert.match(await recordAnswer({ saved: false, reason: 'connect your Google Sheet first' }, [row('11')]), /lost your order sheet/);
     assert.deepStrictEqual([view().waiting, view().off], [1, false]); page = () => ({ saved: false, reason: 'connect your Google Sheet first' });
     await recordSend(); assert.deepStrictEqual([view().waiting, view().off], [1, false]); assert.match(view().why, /connect your Google Sheet again/);
-    reset(); await recordAnswer(ranOut, [row('11')]); await recordSend(); assert.strictEqual(mem.kcRecord.used, true, 'a send that wrote counts too');
+    reset(); mem.kcOrders = { meesho: { 11: { printed: T0 } } }; page = good; await recordSend(); assert.strictEqual(mem.kcRecord.used, undefined); page = () => ({ saved: false, ...ranOut });
+    await recordAnswer(ranOut, [row('11')]); assert.strictEqual(mem.kcRecord.used, true, 'asking to sign in means there is a sheet');
   });
   await check('cropped again: the older row goes, written or not; nothing is called dropped', async () => {
     const many = Array.from({ length: 400 }, (_, i) => row('a' + i)); await recordAnswer(ranOut, many); await recordAnswer(ranOut, many);
@@ -109,12 +123,12 @@ let n = 0; const check = async (name, fn) => { reset(); try { await fn(); n++; c
   await check('the worker: a clock every 30 minutes, not while the computer is used, and his Allow from the panel only', async () => {
     const on = {}, made = [], runs = []; let inUse = true, alarm = null;
     const c = { ...chrome, alarms: { get: async () => alarm, create: (name, o) => { made.push([name, o.periodInMinutes]); }, onAlarm: { addListener: f => { on.alarm = f; } } }, runtime: { ...chrome.runtime, onMessage: { addListener: f => { on.msg = f; } } } };
-    const start = () => require('vm').runInNewContext(require('fs').readFileSync(__dirname + '/../record-send.js', 'utf8'), { chrome: c, navigator: {}, console, setTimeout, Promise, printSerial: async f => { runs.push(f.name); }, computerInUse: async () => inUse });
+    const start = () => require('vm').runInNewContext(require('fs').readFileSync(__dirname + '/../record-send.js', 'utf8'), { chrome: c, navigator: {}, console, setTimeout, Promise, printSerial: async f => { if (f.name) runs.push(f.name); else { runs.push('saved in the queue'); await f(); } }, computerInUse: async () => inUse });
     const rest = () => new Promise(r => realTimeout(r, 5));
     start(); await rest(); assert.deepStrictEqual(made, [['kcRecord', 30]]); alarm = {}; start(); await rest(); assert.strictEqual(made.length, 1, 'a clock that runs is left alone');
     await on.alarm({ name: 'kcRecord' }); assert.deepStrictEqual(runs, []); inUse = false; await on.alarm({ name: 'other' }); assert.deepStrictEqual(runs, []); await on.alarm({ name: 'kcRecord' }); assert.deepStrictEqual(runs, ['recordSend']);
     mem.kcRecord = { held: [] }; on.msg({ type: 'KC_RECORD_SEND' }, { url: 'https://kartaan.com/' }); await rest(); assert.deepStrictEqual([runs.length, mem.kcRecord.asked], [1, undefined]);
-    on.msg({ type: 'KC_RECORD_SEND' }, { url: 'chrome-extension://self/panel.html' }); await rest(); assert.deepStrictEqual([runs.length, mem.kcRecord.asked], [2, true]);
+    on.msg({ type: 'KC_RECORD_SEND' }, { url: 'chrome-extension://self/panel.html' }); await rest(); assert.deepStrictEqual([runs.slice(1), mem.kcRecord.asked], [['saved in the queue', 'recordSend'], true]);
   });
   await check('Allow not pressed: no tab is opened for nothing; after Allow it goes', async () => {
     pass = null; await recordAnswer(ranOut, [row('11')]); await recordSend(); assert.strictEqual(opened, 0); assert.strictEqual(view().allowed, false);

@@ -51,7 +51,7 @@ ok('what the panel saves is a cutoff the reminder accepts', () => assert.ok(requ
 ok('platform view carries the saved minutes', () => { assert.strictEqual(pr.platformView(saved, 'meesho', f).remindMin, 30); assert.strictEqual(pr.platformView(saved, 'amazon', f).remindMin, ''); });
 ok('order record line: hidden, all written, waiting before and after Allow, a CSV record', () => {
   const v = (o, used = true) => pr.recordLine({ waiting: 0, why: '', off: false, allowed: false, ...o }, used);
-  assert.strictEqual(v({ off: true, waiting: 3 }), null); assert.strictEqual(v({}, false), null);
+  assert.strictEqual(v({ off: true, waiting: 3 }), null); assert.deepStrictEqual(v({ off: true, why: 'W' }), { ok: false, text: 'W' }); assert.strictEqual(v({}, false), null);
   assert.deepStrictEqual(v({}), { ok: true, text: 'Nothing waits to be written.' });
   assert.deepStrictEqual(v({ waiting: 13 }, false), { ok: false, allow: true, text: '13 orders wait to be written. Allow Google once, and Dispatch writes them.' });
   assert.deepStrictEqual(v({ waiting: 1, allowed: true, why: 'the computer is offline' }), { ok: false, allow: false, text: '1 order waits to be written: the computer is offline. Dispatch tries again by itself.' });

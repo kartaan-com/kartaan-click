@@ -55,7 +55,8 @@ function reloadView(res, version) {
 
 // The order record line (his D1800), from order-list.js's recordView; null for a seller with no order record. `allow`: the Allow button goes with it.
 function recordLine({ waiting, why, off, allowed, other }, used) {
-  if (off || (!waiting && !used)) return null;
+  if (off) return why ? { ok: false, text: why } : null;   // he had one, and it is off now
+  if (!waiting && !used) return null;
   if (!waiting) return { ok: true, text: 'Nothing waits to be written.' };
   const n = waiting + (waiting === 1 ? ' order waits' : ' orders wait') + ' to be written', allow = /^press Allow/.test(why) || (!why && !allowed);   // any other reason needs no Allow, so it is shown
   if (other) return { ok: false, allow: true, other, text: n + ': ' + why + '. Press Allow and choose the Google account that owns the sheet.' };

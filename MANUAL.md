@@ -741,7 +741,7 @@ Nothing installs itself and nothing is forced on you.
 
 ## What it does with your information
 
-Nothing leaves your computer, with one exception, described below.
+Nothing leaves your computer, with two exceptions, described below.
 
 - No account, no login, no analytics, no tracking.
 - What it remembers — how far a run has got, which SKUs you ticked, where you
@@ -761,7 +761,12 @@ Nothing leaves your computer, with one exception, described below.
   order record after you press Allow; and `clipboardWrite`, which only lets it put the
   copied product details on your clipboard.
 
-**The one exception:** once a day it reads a small public file on
+**Your order record:** if you keep one in the Label Cropper and press **Allow** on the Printing
+tab, your printed orders, with the buyer's name and address from the label, are written to your
+own Google Sheet. Nothing goes to Kartaan. Orders that still have to be written wait in your
+browser for at most 7 days.
+
+**The update check:** once a day it reads a small public file on
 `raw.githubusercontent.com` — in this extension's own public repository, the same
 place the download comes from — to find out the newest version number, so it can
 tell you. Nothing about you is sent; it is the same kind of request as opening a
