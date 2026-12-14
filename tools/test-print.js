@@ -670,6 +670,25 @@ async function check(name, fn) {
     await setup(); P.printSources.meesho = async () => ({ files: [{ name: 'l.pdf', base64: 'JVBERg==' }], orderIds: [], openBox: 3 }); bridgeImpl = async () => ({ ok: false, reason: 'the page broke' });
     await main('meesho', T(15, 18, 0)); assert.strictEqual(sess.kcPrintHeld_meesho.got.openBox, 3); assert.match(store.kcPrintLog[0].text, /Labels were not made/);
   });
+  await check('R981 review: the one-order test never drops or writes over kept Flipkart labels; ones over 2 days old are said', async () => {
+    const src = async () => ({ files: [{ name: 't.pdf', base64: 'JVBERg==' }], orderIds: ['T'] });
+    for (const ok of [true, false]) {
+      await setup(['18:00'], ['flipkart']); P.printSources.flipkart = src; bridgeImpl = async () => (ok ? answer(['T']) : { ok: false, reason: 'broke' });
+      store.kcPrintHeld_flipkart = { ts: T(15, 9, 0), at: 1, got: { files: [{ name: 'KEPT.pdf', base64: 'K' }] } }; setNow(T(15, 10, 0));
+      await new Promise(r => { handlers.msg({ type: 'KC_PRINT_NOW', platform: 'flipkart', only: 1 }, { id: 'self', url: 'chrome-extension://self/panel.html' }, r); }); await settle();
+      assert.strictEqual(store.kcPrintHeld_flipkart.got.files[0].name, 'KEPT.pdf', 'ok=' + ok);
+    }
+    await setup(['18:00'], ['flipkart']); P.printSources.flipkart = src; bridgeImpl = async () => answer(['T']);
+    store.kcPrintHeld_flipkart = { ts: T(12, 9, 0), at: 1, got: { files: [{ name: 'OLD.pdf', base64: 'K' }] } };
+    await main('flipkart', T(15, 18, 0)); assert.ok(!store.kcPrintHeld_flipkart); assert.ok(store.kcPrintLog.some(e => /over 2 days old/.test(e.text)));
+  });
+  await check('R981 review: after an open box the list is read in the same run; the one-order test is not', async () => {
+    const asked = []; global.mlwIo = { markMade: 'M' }; global.kcDropPages = 'D'; global.mlwCheckFile = async (g, r) => ({ r, orderIds: ['A'], missing: [], note: '' });
+    global.mlwRetry = async (came, walk, c, m, d, older) => { asked.push(older); return came; };
+    await setup(); P.printSources.meesho = async () => ({ files: [{ name: 'l.pdf', base64: 'JVBERg==' }], orderIds: [], openBox: 3 }); await main('meesho', T(15, 18, 0));
+    assert.deepStrictEqual(asked, [true]);
+    for (const k of ['mlwIo', 'kcDropPages', 'mlwCheckFile', 'mlwRetry']) delete global[k];
+  });
   if (failed) { console.log(failed + ' check(s) failed'); process.exit(1); }
   console.log('print checks: all passed');
 })().catch(e => { console.error(e); process.exit(1); });

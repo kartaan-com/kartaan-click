@@ -1607,7 +1607,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
 // Accept was pressed on these Meesho orders (R981): they go on the order list.
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-  if (!msg || msg.type !== 'KC_ORDERS_PRESSED' || !sender.tab || !Array.isArray(msg.ids) || typeof kcOrdersNote !== 'function') return;
+  if (!msg || msg.type !== 'KC_ORDERS_PRESSED' || !sender.tab || !String(sender.url || '').startsWith('https://supplier.meesho.com/') || !Array.isArray(msg.ids) || typeof kcOrdersNote !== 'function') return;
   kcOrdersNote('meesho', msg.ids, { by: 'dispatch', pressed: Date.now() })
     .then(() => sendResponse({ ok: true }), e => sendResponse({ ok: false, reason: String(e && e.message || e) }));
   return true;

@@ -62,9 +62,9 @@ const mlwIsPdf = base64 => typeof base64 === 'string' && /^JVBER/.test(base64); 
 //   made(ids) -> those whose label Dispatch itself made;  markMade(ids);  alive() -> keeps Chrome from stopping the worker, returns its own stop
 //   seen(rows, whole) -> Dispatch's order list against the rows of the tab; returns the sentences to say;  `ids`: only these orders (another try)
 //   only: 1 = the test print (his D1734): exactly the first order of the pick is taken; the rest stay "Not Downloaded".
-async function meeshoLabelWalk(shipBy, io, byHand = false, only = 0, ownTab = null, ids = null) {
+async function meeshoLabelWalk(shipBy, io, byHand = false, only = 0, ownTab = null, ids = null, skip = []) {
   const done = io.alive ? io.alive() : () => {};
-  try { return await meeshoWalkRun(shipBy, io, byHand, only, ownTab, ids); } finally { done(); }
+  try { return await meeshoWalkRun(shipBy, io, byHand, only, ownTab, ids, skip); } finally { done(); }
 }
 // Press Label in the open "Labels generated" box and take the file Chrome saves.
 async function mlwTake(tabId, io, ask) {
@@ -73,7 +73,7 @@ async function mlwTake(tabId, io, ask) {
   catch (e) { throw new Error('The labels were made on Meesho but Dispatch could not take the file (' + (e && e.message || e) + '). Dispatch takes them at the next print.'); }
   finally { cap.stop(); }
 }
-async function meeshoWalkRun(shipBy, io, byHand, only, ownTab, ids) {
+async function meeshoWalkRun(shipBy, io, byHand, only, ownTab, ids, skip) {
   const stopIfUsed = async () => { if (!byHand && !(await io.idle())) throw Object.assign(new Error('you came back to the computer, so Dispatch stopped.'), { used: true }); };
   const ask = async (tabId, msg, afterPress = false) => {   // afterPress: the labels are already made, so the dialog's Label goes on even if he came back (else the box stays open and they are lost)
     if (!afterPress) await stopIfUsed();
@@ -98,11 +98,13 @@ async function meeshoWalkRun(shipBy, io, byHand, only, ownTab, ids) {
   let read = await ask(tab.id, { type: 'KC_LABEL_ROWS' });
   for (let again = 0; again < 2 && read.tab > (read.rows || []).length; again++) { await (io.wait || (ms => new Promise(r => setTimeout(r, ms))))(3000); read = await ask(tab.id, { type: 'KC_LABEL_ROWS' }); }
   const rows = read.rows || [];
-  const unread = read.tab > rows.length ? 'Meesho shows ' + read.tab + ' on Ready to Ship but Dispatch could read only ' + rows.length + ': look for the rest yourself.' + (read.foot ? ' ' + read.foot : '') : '';
+  const seenOrders = new Set(rows.map(x => x.orderId)).size;
+  const unread = read.tab > rows.length ? 'Meesho shows ' + read.tab + ' on Ready to Ship but Dispatch could read only ' + rows.length + ': look for the rest yourself.' + (read.foot ? ' ' + read.foot : '')
+    : read.tab > seenOrders ? 'Meesho shows ' + read.tab + ' on Ready to Ship; Dispatch read ' + rows.length + ' rows for ' + seenOrders + ' orders: check that none is left.' : '';
   const all = rows.map(r => r.orderId), printed = await io.printed(all), made = await io.made(all);
   // An order Dispatch printed before counts as not made by hand, also one printed before the list existed.
-  const listed = io.seen ? await io.seen(rows.map(x => ({ orderId: x.orderId, due: mlwDueDay(x.due, Date.now()), notDownloaded: x.notDownloaded || printed.includes(x.orderId) })), read.tab != null && rows.length >= read.tab) : [];
-  const picked = mlwPick(rows, shipBy, printed, Date.now(), made).filter(x => !ids || ids.includes(x.orderId)), take = only === 1 ? picked.slice(0, 1) : picked;
+  const listed = io.seen ? await io.seen(rows.map(x => ({ orderId: x.orderId, due: mlwDueDay(x.due, Date.now()), notDownloaded: x.notDownloaded || printed.includes(x.orderId) })), read.tab != null && seenOrders >= read.tab) : [];
+  const picked = mlwPick(rows, shipBy, printed, Date.now(), made).filter(x => (!ids || ids.includes(x.orderId)) && !skip.includes(x.orderId)), take = only === 1 ? picked.filter(x => x.orderId === picked[0].orderId) : picked;
   if (!take.length) return { files: [], orderIds: [], note: [mlwWhy(rows, shipBy, printed, Date.now(), made), unread, ...listed].filter(Boolean).join(' ') };
   const orderIds = [...new Set(take.map(r => r.orderId))];
   await stopIfUsed();
@@ -121,7 +123,9 @@ async function meeshoWalkRun(shipBy, io, byHand, only, ownTab, ids) {
   if (r.said !== undefined && (r.said < orderIds.length || r.said > take.length)) notes.push('Meesho said it made ' + r.said + ' labels for the ' + orderIds.length + ' orders ticked' + (r.selected === undefined ? '' : ' (its page showed ' + r.selected + ' selected)') + '.');
   if (unread) notes.push(unread);
   notes.push(...listed);
-  return { files: [file], orderIds, ...(handIds.length ? { handMade: handIds } : {}), ...(notes.length ? { note: notes.join(' ') } : {}) };
+  const parcels = {};
+  for (const x of take) parcels[x.orderId] = (parcels[x.orderId] || 0) + 1;
+  return { files: [file], orderIds, parcels, ...(handIds.length ? { handMade: handIds } : {}), ...(notes.length ? { note: notes.join(' ') } : {}) };
 }
 
 // Meesho's one file can hold more, or fewer, labels than were ticked (R982, R983). What came is read from the file (the Label Cropper's
@@ -135,7 +139,10 @@ async function mlwCheckFile(got, r, crop, markMade, drop, made = mlwIo.made) {
   const extra = keep.filter(id => !got.orderIds.includes(id));
   await markMade(keep);
   const note = [];
-  if (got.openBox) note.push('These labels were made earlier and were waiting on Meesho (' + got.openBox + ' in its box). Press Print now once more for newer orders.');
+  // An order with two parcels and only one label: it is not counted printed, so it is not lost.
+  const short = keep.filter(id => r.rows.filter(x => x && x.orderId === id).length < ((got.parcels || {})[id] || 0));
+  if (short.length) note.push('Not every parcel\'s label came for ' + short.join(', ') + ': not counted printed, all its parcels are taken again at the next print (or print the missing one from Meesho by hand).');
+  if (got.openBox) note.push('These labels were made earlier and were waiting on Meesho (' + got.openBox + ' in its box).');
   else if (extra.length) note.push('Meesho\'s file also had ' + extra.join(', ') + ', printed too.');
   if (bad.length && !keep.length) return { r, orderIds: [], missing, none: true, note: 'Every label Meesho made was printed or made by hand before (' + bad.join(', ') + ').' };
   if (bad.length) {
@@ -144,28 +151,44 @@ async function mlwCheckFile(got, r, crop, markMade, drop, made = mlwIo.made) {
     if (again && again.ok) { r = again; note.push('Not printed twice, taken out of the file: ' + bad.join(', ') + '.'); }
     else note.push(bad.join(', ') + ' were printed before and are in this print again: throw those labels away.');
   }
-  return { r, orderIds: keep, missing, note: note.join(' ') };
+  return { r, orderIds: keep.filter(id => !short.includes(id)), missing, note: note.join(' ') };
 }
 
-// Labels that did not come are asked for again, twice at most (R981): `walk` takes only those orders. Returns `came` with what the tries brought added;
-// what is still missing is named. A try that goes wrong never loses the labels already in hand.
-async function mlwRetry(came, walk, crop, markMade, drop) {
+// Labels that did not come are asked for again, twice at most (R981): `walk(ids)` takes only those orders. `older` = what is in hand was made
+// earlier (an open box, or kept from a failed print): first `walk(null, inHand)` reads the list for everything else. Returns `came` with what was
+// added; what is still missing is named. A try that goes wrong never loses the labels already in hand.
+async function mlwRetry(came, walk, crop, markMade, drop, older = false) {
   let { r, orderIds, missing, none } = came, why = '';
   const notes = came.note ? [came.note] : [];
+  const add = async got => {
+    const answer = await crop({ platform: 'meesho', files: got.files });
+    if (!answer.ok) return answer.reason;
+    // Meesho adds earlier orders to a file: whatever is in hand already is cut out, so it is never printed twice.
+    const more = await mlwCheckFile({ ...got, handMade: (got.handMade || []).concat(orderIds) }, answer, crop, markMade, drop);
+    missing = missing.filter(id => !answer.rows.some(x => x && x.orderId === id));
+    if (more.none) return '';
+    const outputs = (none ? [] : r.outputs).concat(more.r.outputs), n = (none ? 0 : r.count.ordersOut) + more.r.count.ordersOut;
+    const warns = [none ? '' : r.count.text, more.r.count.text].filter(t => String(t).includes(';'));   // what the cropper could not read is still said
+    r = { ...more.r, outputs, leftOut: (none ? [] : r.leftOut || []).concat(more.r.leftOut || []), count: { ...more.r.count, ordersOut: n, text: [n + ' labels made in more than one go.', ...warns].join(' ') } };
+    orderIds = [...new Set(orderIds.concat(more.orderIds))]; none = false;
+    if (more.note) notes.push(more.note);
+    return '';
+  };
+  if (older) {
+    try {
+      const got = await walk(null, orderIds);
+      if (got.files.length) {
+        const bad = await add(got);
+        if (bad) notes.push('The newer orders were not printed (' + bad + '): press Print now once more.');
+        missing = missing.concat(got.orderIds.filter(id => !orderIds.includes(id) && !missing.includes(id)));
+      } else if (got.note) notes.push(got.note);
+    } catch (e) { notes.push('The newer orders were not looked at (' + (e && e.message || e) + '): press Print now once more.'); }
+  }
   for (let t = 0; t < MLW_RETRIES && missing.length && !why; t++) {
     try {
       const got = await walk(missing);
       if (!got.files.length) { why = got.note || 'Meesho gave no label file'; break; }
-      const answer = await crop({ platform: 'meesho', files: got.files });
-      if (!answer.ok) { why = answer.reason; break; }
-      // Meesho adds earlier orders to a file: whatever is in hand already is cut out, so it is never printed twice.
-      const more = await mlwCheckFile({ ...got, handMade: (got.handMade || []).concat(orderIds) }, answer, crop, markMade, drop);
-      missing = missing.filter(id => !answer.rows.some(x => x && x.orderId === id));
-      if (more.none) continue;
-      const outputs = (none ? [] : r.outputs).concat(more.r.outputs), n = (none ? 0 : r.count.ordersOut) + more.r.count.ordersOut;
-      r = { ...more.r, outputs, leftOut: (none ? [] : r.leftOut || []).concat(more.r.leftOut || []), count: { ...more.r.count, ordersOut: n, text: n + ' labels made, some on another try.' } };
-      orderIds = [...new Set(orderIds.concat(more.orderIds))]; none = false;
-      if (more.note) notes.push(more.note);
+      why = await add(got);
     } catch (e) { why = String(e && e.message || e); }
   }
   if (missing.length) notes.push('No label came for ' + missing.join(', ') + (why ? ' (another try stopped: ' + why + ')' : ' after ' + MLW_RETRIES + ' more tries') + ': Dispatch tries again at the next print.');
@@ -179,7 +202,7 @@ const mlwTaken = new Set();   // download ids Dispatch took itself
 async function mlwHandDownload(delta, ask) {
   if (!delta.state || delta.state.current !== 'complete' || mlwTaking || mlwTaken.has(delta.id)) return;
   const [item] = await chrome.downloads.search({ id: delta.id });
-  if (!item || !mlwMine(item) || !/Sub_Order_Labels/i.test(item.filename || '')) return;
+  if (!item || !String(item.referrer || '').startsWith('https://supplier.meesho.com/') || !/Sub_Order_Labels/i.test(item.filename || '')) return;
   const open = await kcOrdersWaiting('meesho'), done = await printedAmong('meesho', open);
   const ids = open.filter(id => !done.includes(id));
   if (ids.length) await ask(ids);
@@ -266,6 +289,6 @@ const mlwIo = {
 };
 if (typeof chrome !== 'undefined' && chrome.downloads && chrome.downloads.onChanged && typeof printAskHand === 'function')
   chrome.downloads.onChanged.addListener(delta => { mlwHandDownload(delta, printAskHand).catch(e => console.log('[Kartaan Click] could not look at the download: ' + e)); });
-if (typeof printSources !== 'undefined') printSources.meesho = (shipBy, opts) => meeshoLabelWalk(shipBy, mlwIo, !!(opts && opts.byHand), opts && opts.only === 1 ? 1 : 0, opts && opts.tab, opts && opts.ids);
+if (typeof printSources !== 'undefined') printSources.meesho = (shipBy, opts) => meeshoLabelWalk(shipBy, mlwIo, !!(opts && opts.byHand), opts && opts.only === 1 ? 1 : 0, opts && opts.tab, opts && opts.ids, opts && opts.skip);
 
 if (typeof module !== 'undefined') module.exports = { mlwHandDownload, mlwRetry, mlwCheckFile, mlwMine, mlwKind, meeshoLabelWalk, mlwWhy, mlwPick, mlwDueDay, mlwReadyUrl, mlwDataUrlBase64, mlwIsPdf, mlwFileFrom, mlwIo };

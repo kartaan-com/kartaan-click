@@ -243,9 +243,11 @@ async function printStart(p, at, since = Date.now(), byHand = false, only = 0) {
     // a later print walks again and prints them too. Flipkart's are kept in storage that outlives a Chrome restart, for 2 days (one print a day must still find them).
     const heldKey = 'kcPrintHeld_' + p, box = p === 'flipkart' ? chrome.storage.local : chrome.storage.session, held = ((await box.get(heldKey))[heldKey]) || null;
     const stash = held && !only && Date.now() - held.ts < (p === 'flipkart' ? 48 : 6) * 3600000 ? held : null, reuse = stash && (p !== 'flipkart' || stash.at === at);
+    const spare = only && held;   // the one-order test never writes over, or drops, labels that are being kept
+    if (p === 'flipkart' && held && !stash && !only) { await box.remove(heldKey); await printNote(p, 'Flipkart labels kept from an earlier print are over 2 days old and are dropped: print them from Downloads, then press Mark RTD yourself.'); }
     const hold = async g => {
-      if (!g || Array.isArray(g) || !g.files || !g.files.length || !(p === 'flipkart' || g.openBox || (g.orderIds && g.orderIds.length))) return false;
-      try { await box.set({ [heldKey]: { ts: stash && p === 'flipkart' ? stash.ts : Date.now(), at, got: g } }); }
+      if (spare || !g || Array.isArray(g) || !g.files || !g.files.length || !(p === 'flipkart' || g.openBox || (g.orderIds && g.orderIds.length))) return false;
+      try { await box.set({ [heldKey]: { ts: reuse ? stash.ts : Date.now(), at, got: g } }); }
       catch (e) { console.log('[Kartaan Click] could not keep the labels: ' + e); return false; }   // too big to keep: the real reason is still said
       left = p === 'meesho' ? PRINT_MEESHO_KEPT : PRINT_FLIPKART_KEPT;
       return true;
@@ -268,14 +270,15 @@ async function printStart(p, at, since = Date.now(), byHand = false, only = 0) {
       await runPut(p, { at, state: 'waiting', since, msg: PRINT_WAIT_MSG });
       return chrome.alarms.create(PRINT_WAIT + p, { delayInMinutes: 1 });
     }
-    if (r.ok) await box.remove(heldKey);
+    if (r.ok && !spare) await box.remove(heldKey);
     if (!r.ok && flipkartLost) left = ' The Flipkart order(s) already moved to Pending RTD (Flipkart does that when Print Labels is pressed); their label file(s) are in your Downloads folder. Nothing was marked.';
     if (!r.ok) return await stop('Labels were not made: ' + r.reason + ' Nothing was printed.' + left, r.reason);
     // Meesho's file may not hold exactly what was ticked: what came is read from it, and only what was not printed before goes to paper.
     let came = p === 'meesho' && fetched && r.rows.length && typeof mlwCheckFile === 'function' ? await mlwCheckFile(got, r, bridgeRun, mlwIo.markMade, kcDropPages) : null;
-    if (came && came.missing && came.missing.length) {   // another try for the labels that did not come, each in a window of its own (R981)
-      const again = async ids => { const w = await printOwn(p); try { return await source(shipBy, { byHand, ids, ...(w ? { tab: w } : {}) }); } finally { if (w) await printOwnClose(p); } };
-      came = await mlwRetry(came, again, bridgeRun, mlwIo.markMade, kcDropPages);
+    const older = !!came && !only && !!(got.openBox || reuse);   // these labels were made earlier: the list itself is not read yet
+    if (came && (older || came.missing && came.missing.length)) {   // another try for the labels that did not come, each in a window of its own (R981)
+      const again = async (ids, skip) => { const w = await printOwn(p); try { return await source(shipBy, { byHand, ...(ids ? { ids } : {}), ...(skip ? { skip } : {}), ...(w ? { tab: w } : {}) }); } finally { if (w) await printOwnClose(p); } };
+      came = await mlwRetry(came, again, bridgeRun, mlwIo.markMade, kcDropPages, older);
     }
     if (came) r = came.r;
     if (came && came.none) return await stop('Nothing to print. ' + came.note);

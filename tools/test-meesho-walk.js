@@ -371,11 +371,29 @@ const bulkAnswer = a => m => m.type === 'KC_LABEL_BULK' ? a : (m.type === 'KC_LA
     await done(7); assert.deepStrictEqual(asked, [['OPEN']]);
     await W.mlwHandDownload({ id: 7, state: { current: 'interrupted' } }, async () => asked.push('no')); assert.strictEqual(asked.length, 1);
     item = { ...item, filename: 'C:\\Downloads\\invoice.pdf' }; await done(8); item = { ...item, filename: 'a/Sub_Order_Labels_y.pdf', referrer: 'https://evil.example/' }; await done(9); assert.strictEqual(asked.length, 1);
-    item = { ...item, referrer: '' }; const cap = W.mlwIo.capture(1); await done(10); cap.stop(); cap.stop(); assert.strictEqual(asked.length, 1, 'not while Dispatch is taking a file');
+    item = { ...item, referrer: '' }; await done(13); assert.strictEqual(asked.length, 1, 'a file from nowhere is not asked about'); item = { ...item, referrer: 'https://supplier.meesho.com/' }; const cap = W.mlwIo.capture(1); await done(10); cap.stop(); cap.stop(); assert.strictEqual(asked.length, 1, 'not while Dispatch is taking a file');
     await done(11); assert.strictEqual(asked.length, 2);
     const cap2 = W.mlwIo.capture(1); kept.on({ id: 12, url: 'data:application/pdf;base64,JVBERg==' }); await cap2.done; cap2.stop(); await done(12); assert.strictEqual(asked.length, 2, 'the file Dispatch took itself is not asked about');
     delete global.chrome; delete global.printedAmong; }
   ok('a label file he downloads himself asks about the orders Dispatch made and has no Yes for, and only then');
+  // Review, 14 Dec: two parcels, one label; the tab counting orders; the list read after a box.
+  { const two = rows.concat([{ orderId: 'A', sub: 'A_2', due: '17 Nov', notDownloaded: true }]);
+    const t = io({ answer: m => m.type === 'KC_LABEL_ROWS' ? { ok: true, tab: 7, rows: two } : { ok: true }, seen: async (r, whole) => { t.whole = whole; return []; }, wait: async () => {} });
+    const got = await W.meeshoLabelWalk(day(18, 12), t, true, 1); assert.deepStrictEqual([got.orderIds, got.parcels], [['A'], { A: 2 }]);
+    assert.strictEqual(t.whole, false, 'seven rows, six orders: an order may be unread'); assert.match(got.note, /7 rows for 6 orders/);
+    const out = await W.mlwCheckFile(got, { rows: [{ orderId: 'A', page: 1 }], alreadyPrinted: [] }, async () => ({ ok: true }), async () => {}, () => null);
+    assert.deepStrictEqual(out.orderIds, []); assert.match(out.note, /Not every parcel's label came for A/);
+    const skipped = await W.meeshoLabelWalk(day(18, 12), io(), true, 0, null, null, ['A']); assert.deepStrictEqual(skipped.orderIds, ['B', 'E']); }
+  ok('both parcels are ticked and both labels asked for; rows are not mistaken for orders');
+  { const row = (orderId, page) => ({ orderId, page }), asked = [];
+    const came = { r: { outputs: ['box'], rows: [], leftOut: [], alreadyPrinted: [], count: { ordersOut: 1, text: 'Labels made for 1 of 2 orders; 1 could not be read.' } }, orderIds: ['A'], missing: [], none: false, note: '' };
+    const walk = async (ids, skip) => { asked.push([ids, skip]); return { files: [{ name: 'f', base64: 'x' }], orderIds: ['B'] }; };
+    const crop = async () => ({ ok: true, outputs: ['list'], rows: [row('B', 1)], leftOut: [], alreadyPrinted: [], count: { ordersOut: 1, text: 'Labels made for 1 of 1 orders.' } });
+    let out = await W.mlwRetry(came, walk, crop, async () => {}, () => null, true);
+    assert.deepStrictEqual([asked, out.orderIds, out.r.outputs, out.missing], [[[null, ['A']]], ['A', 'B'], ['box', 'list'], []]); assert.match(out.r.count.text, /2 labels made.*could not be read/);
+    out = await W.mlwRetry(came, async () => { throw new Error('you came back'); }, crop, async () => {}, () => null, true);
+    assert.deepStrictEqual(out.r.outputs, ['box']); assert.match(out.note, /newer orders were not looked at \(you came back\)/); }
+  ok('after labels made earlier the list is read for the rest, in the same run, and a failed read is said');
   finished = true;
   console.log(n + ' checks passed');
 })().catch(e => { console.error('FAILED', e); process.exit(1); });

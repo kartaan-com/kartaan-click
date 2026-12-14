@@ -124,11 +124,11 @@ async function flipkartWalkRun(shipBy, io, byHand, only, ownTab) {
       if (!left) throw new Error('the pressed orders did not leave Pending Label, so Dispatch stopped before pressing again.');
     } catch (e) {
       if (!files.length) throw e;
-      return { files, afterPrint: io.after(tab, files.length), markJob: { before, labels: files.length }, note: 'Stopped after ' + files.length + ' label file(s): ' + (e && e.message || e) };
+      return { files, afterPrint: io.after(), markJob: { before, labels: files.length }, note: 'Stopped after ' + files.length + ' label file(s): ' + (e && e.message || e) };
     } finally { await cap.stop(); }
     if (only !== 1) await io.pause();
   }
-  return { files, afterPrint: io.after(tab, files.length), markJob: { before, labels: files.length }, ...(bulkWhy ? { note: 'Printed row by row, not in one press (' + bulkWhy + ').' } : {}) };
+  return { files, afterPrint: io.after(), markJob: { before, labels: files.length }, ...(bulkWhy ? { note: 'Printed row by row, not in one press (' + bulkWhy + ').' } : {}) };
 }
 
 // The real Chrome behind `io`.
