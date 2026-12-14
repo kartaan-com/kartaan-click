@@ -22,7 +22,8 @@ leaves it.
 Once a day, the extension reads a single small file at
 `https://raw.githubusercontent.com/kartaan-com/kartaan-click/main/version.json` to
 find out whether a newer version has been released, so it can tell you. That is the
-only network request it ever makes. It is the same public repository the extension
+only network request it makes itself. (If you press **Allow** for your order record,
+Chrome asks Google for a pass on its behalf: see `identity` below.) It is the same public repository the extension
 itself is downloaded from.
 
 It is a plain read of a public file. **Nothing about you is sent** — not your
@@ -160,6 +161,7 @@ Here is exactly what each of the things it asks for is used for.
 | `idle` | Asking the browser one yes-or-no question before a timed check-in: has anybody used this computer in the last 3 minutes? If so, the round waits until the computer has been left alone. The browser only answers "in use", "left alone" or "locked" — nothing about what you were doing. Nothing is stored or sent. |
 | `activeTab` and `scripting` | Copy product details. When you choose it on the right-click menu, the browser lets the extension read the one tab you are looking at, for that one press, and the extension runs a small reader on it. It reads the product's public details (title, price, description, specifications, rating, image links; on Meesho and Flipkart, the text that product page shows) and puts them on your clipboard. Nothing is stored and nothing is sent anywhere; where you paste it is your choice. It only works on the shop pages of Amazon.in, Meesho and Flipkart (not their seller portals), and never on a page you did not have in front of you when you chose it. It does not get past robot checks. |
 | `contextMenus` | Puts one line, "Kartaan Dispatch: Copy product details", on the right-click menu of Amazon.in, Meesho and Flipkart shop pages. It reads nothing by itself. |
+| `identity` | Your order record, only if you keep one in the Label Cropper and only after you press **Allow**. Chrome gives Dispatch a short Google pass that opens only files Kartaan made in your Drive. Dispatch hands it to the Label Cropper tab it opened, which writes your printed orders to your own sheet. Dispatch never saves the pass. Orders that could not be written yet (order number, SKU, price, and the buyer's name and address from the label) wait in your browser's own storage, at most 500 of them for at most 7 days, and are deleted once written. You can take the permission back at any time in your Google account. |
 | `clipboardWrite` | Putting those product details on your clipboard when you choose that line. It only writes; it never reads your clipboard. |
 | access to `seller.flipkart.com`, `supplier.meesho.com`, `sellercentral.amazon.in` | Two things, both about your own seller portals: running the tools described above on those pages, and — before a check-in opens a new tab — asking the browser whether you already have that portal open, so it can use your tab instead of adding another. Tabs on any other site are never looked at. |
 | access to `storage.googleapis.com` | One thing: after Dispatch makes a Meesho label for you, Meesho hands Chrome the label file from its own Google storage link. Dispatch reads that one file back so it can give it to the Label Cropper tab you already use. It is read without cookies, only for the label Chrome is saving in that moment, and sent nowhere else. Tabs on that site are never looked at. |

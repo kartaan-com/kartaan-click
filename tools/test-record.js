@@ -1,0 +1,109 @@
+// Checks for record-send.js: what waits for the order record is kept, sent with a fresh pass, and never sent twice for nothing.
+// Dispatch's own bridge and order list run for real; Chrome, Google and the Cropper page are stand-ins that answer as the page's bridge.js does.
+// Run: node tools/test-record.js
+'use strict';
+const assert = require('assert');
+const mem = {}, dropped = [], notes = []; let tab = 1, pass = 'P1', page, seen = [], opened = 0, hang = false;
+const clone = v => v === undefined ? v : JSON.parse(JSON.stringify(v));
+const realTimeout = setTimeout; global.setTimeout = (f, ms) => realTimeout(f, ms === 10000 ? 100 : ms > 1000 ? 4000 : ms);
+global.chrome = {
+  runtime: { id: 'self', getURL: p => 'chrome-extension://self/' + p, getPlatformInfo: () => {}, onConnectExternal: { addListener() {} }, onMessage: { addListener() {} } },
+  storage: { local: { get: async ks => Object.fromEntries([].concat(ks).filter(k => k in mem).map(k => [k, clone(mem[k])])), set: async o => Object.assign(mem, clone(o)) },
+    session: { get: async () => ({}), set: async () => {}, remove: async () => {} } },
+  tabs: { create: async () => { opened++; const id = ++tab; realTimeout(() => connect(id), 1); return { id }; }, remove: async () => {}, onRemoved: { addListener() {}, removeListener() {} } },
+  identity: { getAuthToken: async o => { assert.strictEqual(o.interactive, false, 'never asks him from the background'); if (hang) return new Promise(() => {}); if (!pass) throw new Error('OAuth2 not granted or revoked.'); return { token: pass }; },
+    removeCachedAuthToken: async o => { dropped.push(o.token); pass = 'P2'; } },
+};
+Object.assign(global, require('../cropper-bridge.js'), require('../order-list.js'), { printSerial: f => f(), printNote: async (p, t) => { notes.push(t); } });
+const R = require('../record-send.js'); Object.assign(global, R);
+// The page: opens its port, hands every message to `page`, sends back what it says. null = it never answers; 'close' = it goes away.
+function connect(id) {
+  const on = {}, port = { sender: { tab: { id }, frameId: 0, url: 'https://kartaan.com/label-cropper/#from-click' }, disconnect() {}, onMessage: { addListener: f => { on.msg = f; } }, onDisconnect: { addListener: f => { on.gone = f; } },
+    postMessage: m => { seen.push(clone(m)); const a = page(m); if (a === 'close') realTimeout(on.gone, 1); else if (a) realTimeout(() => on.msg({ v: 1, id: m.id, ...a }), 1); } };
+  bridgeOnConnect(port);
+}
+const row = (orderId, over) => ({ platform: 'meesho', orderId, qty: 1, name: 'N', price: '120', ...over });
+const good = m => m.type === 'record' ? { type: 'record-result', saved: true, added: m.rows.length, updated: 0 } : { type: 'step-result', written: true, count: m.orderIds.length, missing: [] };
+const ranOut = { saved: false, reason: 'your Google sign-in has run out; press Crop labels again to sign in' };
+const T0 = Date.now() - 3600000, reset = () => { for (const k of Object.keys(mem)) delete mem[k]; seen = []; dropped.length = notes.length = 0; pass = 'P1'; page = good; opened = 0; hang = false; };
+const view = () => recordView(mem), types = () => seen.map(m => m.step || m.type);
+let n = 0; const check = async (name, fn) => { reset(); try { await fn(); n++; console.log('ok ' + name); } catch (e) { console.error('FAIL ' + name + '\n', e); process.exitCode = 1; } };
+
+(async () => {
+  await check('a crop carries a fresh pass; what was not written is kept, whole', async () => {
+    page = m => ({ type: 'result', outputs: [], rows: [row('11')], report: {}, record: ranOut });
+    const r = await bridgeRun({ platform: 'meesho', files: [{ name: 'a.pdf', base64: 'AA==' }] });
+    assert.ok(r.ok); assert.strictEqual(seen[0].pass, 'P1'); assert.deepStrictEqual(mem.kcRecord.held[0].rows, [row('11')]);
+    assert.deepStrictEqual(view(), { waiting: 1, why: 'Google is not allowed yet', off: false, allowed: true });
+  });
+  await check('no pass, or Google not answering: the crop still goes, without one', async () => {
+    for (const how of ['none', 'hang']) { reset(); if (how === 'none') pass = null; else hang = true;
+      page = () => ({ type: 'result', outputs: [], rows: [], report: {} });
+      assert.ok((await bridgeRun({ platform: 'meesho', files: [{ name: 'a.pdf', base64: 'AA==' }] })).ok); assert.ok(!('pass' in seen[0])); assert.strictEqual(view().allowed, false); }
+  });
+  await check('rows first, then accepted, printed, rtd, each time its own message; sent once', async () => {
+    await recordAnswer(ranOut, [row('11'), row('12')]);
+    mem.kcOrders = { meesho: { 11: { accepted: T0, printed: T0 + 5 }, 12: { accepted: T0 + 1, printed: T0 + 5 } }, flipkart: { OD3: { printed: T0, rtd: T0 + 9, made: T0 } } };
+    assert.strictEqual(view().waiting, 3);
+    await recordSend();
+    assert.deepStrictEqual(types(), ['record', 'accepted', 'accepted', 'printed', 'printed', 'rtd']);
+    assert.deepStrictEqual([seen[0].rows.length, seen[0].v, seen[3].orderIds, seen[3].time, seen[5].platform], [2, 1, ['11', '12'], T0 + 5, 'flipkart']);
+    assert.ok(seen.every(m => m.pass === 'P1')); assert.strictEqual(opened, 1, 'one tab for all');
+    assert.deepStrictEqual([view().waiting, view().why, mem.kcRecord.held], [0, '', []]);
+    await recordSend(); assert.strictEqual(opened, 1, 'nothing waits: no tab is opened');
+    mem.kcOrders.meesho[11].rtd = T0 + 20; await recordSend(); assert.deepStrictEqual([types()[6], seen.length], ['rtd', 7]);
+  });
+  await check('a refused pass is dropped and asked for once more, then everything is kept', async () => {
+    for (const reason of ['pass refused', 'the pass was not accepted']) {
+      reset(); await recordAnswer(ranOut, [row('11')]); page = m => m.pass === 'P1' ? { saved: false, reason } : good(m);
+      await recordSend(); assert.deepStrictEqual([dropped, seen.map(m => m.pass), view().waiting], [['P1'], ['P1', 'P2'], 0]);
+      reset(); await recordAnswer(ranOut, [row('11')]); page = () => ({ saved: false, reason });
+      await recordSend(); assert.deepStrictEqual([seen.length, view().waiting, view().why], [2, 1, reason]);
+    }
+  });
+  await check('the page goes away or never answers: nothing counts as written', async () => {
+    for (const bad of ['close', null]) {
+      reset(); await recordAnswer(ranOut, [row('11')]); mem.kcOrders = { meesho: { 11: { printed: T0 } } }; page = m => m.type === 'record' ? good(m) : bad;
+      await recordSend(); assert.strictEqual(view().waiting, 1); assert.deepStrictEqual(mem.kcRecord.held, []); assert.ok(view().why);
+      page = good; await recordSend(); assert.strictEqual(view().waiting, 0);
+    }
+  });
+  await check('another account, or the sheet is gone: kept, with the reason in plain words', async () => {
+    await recordAnswer(ranOut, [row('11')]); page = () => ({ saved: false, reason: 'Google answered 404' });
+    await recordSend(); assert.match(view().why, /cannot open your order sheet/); assert.strictEqual(view().waiting, 1);
+  });
+  await check('no order record at all: nothing kept, nothing sent; it starts again when he sets one up', async () => {
+    for (const reason of ['the order record is set to Off', 'connect your Google Sheet first']) {
+      reset(); mem.kcOrders = { meesho: { 11: { printed: T0 } } }; await recordAnswer({ saved: false, reason }, [row('11')]);
+      assert.deepStrictEqual([view().waiting, mem.kcRecord.held], [0, []]); await recordSend(); assert.strictEqual(opened, 0);
+      await recordAnswer({ saved: true }, []); assert.strictEqual(view().waiting, 1);
+    }
+    reset(); await recordAnswer(ranOut, [row('11')]); page = () => ({ saved: false, reason: 'the order record is set to Off' }); await recordSend(); assert.ok(view().off);
+  });
+  await check('Allow not pressed: no tab is opened for nothing; after Allow it goes', async () => {
+    pass = null; await recordAnswer(ranOut, [row('11')]); await recordSend(); assert.strictEqual(opened, 0); assert.strictEqual(view().allowed, false);
+    pass = 'P1'; await recordSend(); assert.strictEqual(view().waiting, 0);
+  });
+  await check('an order with no row is named once and not tried again; the others are written', async () => {
+    mem.kcOrders = { flipkart: { OD1: { printed: T0 }, OD2: { printed: T0 } } }; page = () => ({ written: false, count: 1, missing: ['OD2'], reason: 'some orders are not in the record' });
+    await recordSend(); assert.match(notes.join(), /1 order.*"printed".*OD2/); assert.strictEqual(view().waiting, 0);
+  });
+  await check('a row the page would refuse is left out and named, the rest are kept', async () => {
+    await recordAnswer(ranOut, [row('11'), row('12', { qty: NaN }), row('')]);
+    assert.deepStrictEqual(mem.kcRecord.held[0].rows.map(r => r.orderId), ['11']); assert.strictEqual(notes.length, 2); assert.match(notes[0], /12 could not be kept/);
+  });
+  await check('500 rows and 7 days at most; the oldest go and the number is said', async () => {
+    mem.kcRecord = { held: [{ at: Date.now() - 8 * 86400000, rows: [row('1')] }, { at: T0, rows: Array.from({ length: 499 }, (_, i) => row('a' + i)) }] };
+    await recordAnswer(ranOut, [row('x'), row('y')]);
+    assert.strictEqual(view().waiting, 500); assert.ok(!JSON.stringify(mem.kcRecord).includes('"a0"')); assert.match(notes.join(), /^2 order\(s\) waited too long/);
+  });
+  await check('more than 500 orders of one step go in two messages', async () => {
+    mem.kcOrders = { meesho: Object.fromEntries(Array.from({ length: 501 }, (_, i) => ['b' + i, { printed: T0 }])) };
+    await recordSend(); assert.deepStrictEqual(seen.map(m => m.orderIds.length), [500, 1]);
+  });
+  await check('a pass is never saved or said', async () => {
+    pass = 'ya29.secret'; await recordAnswer(ranOut, [row('11')]); page = () => ({ saved: false, reason: 'bad ya29.secret' }); await recordSend();
+    assert.ok(!/ya29|P1/.test(JSON.stringify(mem) + notes)); assert.strictEqual(view().why, 'no reason given');
+  });
+  console.log(n + ' checks passed');
+})();

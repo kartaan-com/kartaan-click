@@ -43,6 +43,7 @@ const B = require('../cropper-bridge.js');
 markImpl = B.printedMark;
 global.printedMark = (...a) => markImpl(...a);
 global.BRIDGE_BUSY = B.BRIDGE_BUSY;
+let sends = []; global.recordWhy = require('../order-list.js').recordWhy; global.recordSoon = () => sends.push(tabs.length);
 global.computerInUse = async () => idleActive;
 global.bridgeRun = async req => { bridgeCalls.push(req); return bridgeImpl(req); };
 
@@ -293,8 +294,11 @@ async function check(name, fn) {
     assert.strictEqual(walks, 1); assert.strictEqual(store.kcPrintRun_flipkart.state, 'asked'); assert.ok(!store.kcPrintHeld_flipkart);
   });
   await check('R943: a crop the Cropper could not write to the order record is said in the "did you get N?" line', async () => {
-    await setup(); bridgeImpl = async () => ({ ...answer(['A', 'B']), record: { saved: false, reason: 'your Google sign-in has run out' } }); await main('meesho', T(15, 18, 0));
-    assert.match(store.kcPrintRun_meesho.msg, /NOT written to your order record: your Google sign-in has run out/);
+    sends = []; await setup(); bridgeImpl = async () => ({ ...answer(['A', 'B']), record: { saved: false, reason: 'your Google sign-in has run out' } }); await main('meesho', T(15, 18, 0));
+    assert.match(store.kcPrintRun_meesho.msg, /NOT in your order record yet: Google is not allowed yet\. Dispatch sends it again by itself\./);
+    assert.deepStrictEqual(sends.splice(0), [1], 'sent once, after the labels are on paper');
+    await click(idOf('meesho'), 0); assert.strictEqual(sends.splice(0).length, 1, 'sent again after his Yes');
+    await setup(); bridgeImpl = async () => ({ ...answer(['A']), record: { saved: false, reason: 'the order record is set to Off' } }); await main('meesho', T(15, 18, 0)); assert.doesNotMatch(store.kcPrintRun_meesho.msg, /order record/, 'a seller with no order record hears nothing');
     await setup(); bridgeImpl = async () => ({ ...answer(['A']), record: { saved: true } }); await main('meesho', T(15, 18, 0)); assert.doesNotMatch(store.kcPrintRun_meesho.msg, /order record/);
   });
   await check('R480W review: an order whose file the cropper left out is not marked printed by a Yes', async () => {

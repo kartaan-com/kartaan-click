@@ -1,5 +1,5 @@
 // ─── Kartaan Dispatch — the order list (R981) ───
-// One line per order id and platform, Dispatch's own: { by: 'dispatch'|'hand', due, pressed, accepted, made, printed, rtd, why, closed } (times in ms).
+// One line per order id and platform, Dispatch's own: { by: 'dispatch'|'hand', due, pressed, accepted, made, printed, rtd, sent, why, closed } (times in ms; sent = { step: when it reached the order record }).
 // `by` and `due` are kept for the retries and the Drive log still to come (R1004, R1018 B). The "did you get N?" record (kcPrinted) stays what stops a second print.
 'use strict';
 
@@ -60,4 +60,36 @@ function kcOrdersSeen(lines, rows, whole, now) {
   return { gone, lost };
 }
 
-if (typeof module !== 'undefined') module.exports = { kcOrdersChange, kcOrdersNote, kcOrdersMade, kcOrdersWaiting, kcOrdersSeen };
+// The steps not in his order record yet, one entry per platform, step and time, accepted first (it makes the row the later ones need).
+function kcOrdersSteps(all) {
+  const out = [], last = {};
+  for (const platform of Object.keys(all || {})) for (const step of ['accepted', 'printed', 'rtd']) for (const [id, line] of Object.entries(all[platform])) {
+    const time = line[step], key = platform + step + time;
+    if (!time || (line.sent || {})[step] || !/^[A-Za-z0-9][\w-]{0,63}$/.test(id)) continue;
+    if (!last[key] || last[key].orderIds.length === 500) out.push(last[key] = { platform, step, time, orderIds: [] });   // 500: the page's most in one message
+    last[key].orderIds.push(id);
+  }
+  return out;
+}
+
+// Why an order is not in his order record, in plain words; '' = this seller keeps no order record.
+const RECORD_NOT_ALLOWED = 'Google is not allowed yet';
+function recordWhy(reason) {
+  const r = String(reason || 'no reason given');
+  if (/set to Off|connect your Google Sheet first/.test(r)) return '';
+  if (/sign-in has run out/.test(r)) return RECORD_NOT_ALLOWED;
+  if (/Google answered 40[34]/.test(r)) return 'the Google account Chrome uses cannot open your order sheet, or the sheet is gone';
+  if (/Failed to fetch/.test(r)) return 'the computer is offline';
+  return /ya29\./.test(r) ? 'no reason given' : r.slice(0, 160);   // a pass is never saved or shown
+}
+
+// What the panel and the AI are told: how many orders wait to be written, and why.
+function recordView({ kcRecord, kcOrders }) {
+  const { held = [], why = '', off = false, allowed } = kcRecord || {}, ids = new Set();
+  if (off) return { waiting: 0, why: '', off };
+  for (const r of held.flatMap(b => b.rows)) ids.add(r.platform + r.orderId);
+  for (const s of kcOrdersSteps(kcOrders)) for (const id of s.orderIds) ids.add(s.platform + id);
+  return { waiting: ids.size, why, off, allowed: !!allowed };
+}
+
+if (typeof module !== 'undefined') module.exports = { kcOrdersChange, kcOrdersNote, kcOrdersMade, kcOrdersWaiting, kcOrdersSeen, kcOrdersSteps, recordWhy, recordView, RECORD_NOT_ALLOWED };

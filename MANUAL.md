@@ -757,7 +757,8 @@ Nothing leaves your computer, with one exception, described below.
   `idle`, which only answers whether the computer was used in the last 3 minutes; and
   `activeTab` with `scripting`, used only when you choose Copy product details, to read the
   one product page you are looking at; and `contextMenus`, which puts that one line on the
-  right-click menu of those shop pages; and `clipboardWrite`, which only lets it put the
+  right-click menu of those shop pages; `identity`, which gets the Google pass for your
+  order record after you press Allow; and `clipboardWrite`, which only lets it put the
   copied product details on your clipboard.
 
 **The one exception:** once a day it reads a small public file on

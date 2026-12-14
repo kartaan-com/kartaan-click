@@ -9,7 +9,7 @@ unless you want to reword it.
    your Microsoft account, and choose the **Microsoft Edge** program.
    There is no fee for Edge — unlike Chrome, which charges $5.
 2. Build the upload file: `node tools/make-zip.js`, which produces
-   `kartaan-dispatch-1.8.10.zip` with `manifest.json` at the top level.
+   `kartaan-dispatch-1.8.11.zip` with `manifest.json` at the top level.
 
 ## Listing fields
 
@@ -115,6 +115,10 @@ read; nothing is stored or sent.
 
 *contextMenus* — one right-click menu line, "Kartaan Dispatch: Copy product details", shown
 only on Amazon.in, Meesho and Flipkart shop pages. It reads nothing by itself.
+
+*identity* — asks Chrome for a Google access token with one scope, `drive.file`, after the user presses Allow. The token is handed to the
+user's own Label Cropper tab (kartaan.com/label-cropper), which writes the printed orders to the user's own order sheet with it. The
+extension never stores the token and reads nothing else from the Google account.
 
 *clipboardWrite* — puts those product details on the clipboard when the user chooses that line.
 It only writes; the clipboard is never read.

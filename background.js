@@ -1648,6 +1648,13 @@ try {
   console.log('[Kartaan Click] print flow did not load: ' + e);   // must never stop the rest of this file
 }
 
+// What still has to be written to the seller's order record (its own file; after print-flow.js, whose queue it shares).
+try {
+  importScripts('record-send.js');
+} catch (e) {
+  console.log('[Kartaan Dispatch] order record did not load: ' + e);   // must never stop the rest of this file
+}
+
 // The Meesho label walk: the source behind Meesho's print (its own file; after print-flow.js, which holds printSources).
 try {
   importScripts('pdf-drop.js', 'meesho-label-walk.js');

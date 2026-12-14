@@ -102,7 +102,7 @@ function boot(options = {}) {
   const fakeConsole = { log: (...args) => { logs.push(args); } };
 
   // The service worker's other files share one scope with this one; a check stands in for what the test needs of them.
-  const globals = options.globals || {};
+  const globals = { recordView: require('../order-list.js').recordView, ...options.globals };
   new Function('chrome', 'setTimeout', 'clearTimeout', 'console', ...Object.keys(globals), source)(chrome, setTimeoutFake, clearTimeoutFake, fakeConsole, ...Object.values(globals));
 
   return {
@@ -196,7 +196,9 @@ function boot(options = {}) {
       kcPrintLog: printLog,
       kcCheckin: { enabled: true },
       kcCheckinNext: 5000,
-      kcCheckinLog: checkinEntries
+      kcCheckinLog: checkinEntries,
+      kcRecord: { held: [{ at: 1, rows: [{ platform: 'meesho', orderId: '11' }] }], why: 'the computer is offline' },
+      kcOrders: { meesho: { 11: { printed: 5 }, 12: { printed: 5 } } }
     };
     const expectedRuns = printLog.slice(0, 20).map(e => ({ at: iso(e.ts), platform: e.p, what: e.text }));
     const expectedRounds = checkinEntries.slice(0, 30).map(e => {
@@ -234,6 +236,7 @@ function boot(options = {}) {
           flipkart: { cutoff: { time: '11:00', remindMin: 10 }, print_times: [], next_print: iso(2000) },
           amazon: { cutoff: null, print_times: ['12:00'], next_print: iso(3000) }
         },
+        order_record: { orders_waiting_to_be_written: 2, why: 'the computer is offline' },
         checkins: { on: true, next_round: iso(5000) }
       };
       assert.deepStrictEqual(await aiCall(deps, 'click_status', { ignored: true }), { ok: true, result: expected });
@@ -301,7 +304,7 @@ function boot(options = {}) {
           flipkart: { cutoff: null, print_times: [], next_print: null },
           amazon: { cutoff: null, print_times: [], next_print: null }
         },
-        checkins: { on: false, next_round: null }
+        order_record: { orders_waiting_to_be_written: 0, why: null }, checkins: { on: false, next_round: null }
       };
       assert.deepStrictEqual(await aiCall(deps, 'click_status', {}), { ok: true, result: expected });
       assert.deepStrictEqual(await aiCall(deps, 'click_last_runs', {}), { ok: true, result: { runs: [] } });

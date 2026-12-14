@@ -91,6 +91,8 @@ const printList = async (p, ids, fields) => {
   if (typeof kcOrdersNote !== 'function' || !ids.length) return;
   await kcOrdersNote(p, ids, fields).catch(e => printNote(p, 'The order list could not be written: ' + (e && e.message || e)));
 };
+// What waits for his order record is sent (record-send.js), queued behind this print. It never stops a print.
+const printRecord = () => { if (typeof recordSoon === 'function') recordSoon(); };
 // He downloaded a Meesho label file himself: were those orders printed? The ids wait in storage for his answer.
 const PRINT_HAND = 'kcPrintHand';
 async function printAskHand(ids) {
@@ -291,10 +293,11 @@ async function printStart(p, at, since = Date.now(), byHand = false, only = 0) {
     const out = new Set((r.leftOut || []).map(x => x && x.file)), kept = fetched && fetched.length === files.length ? fetched.filter((id, i) => !out.has(files[i].name)) : fetched;
     const orderIds = came ? came.orderIds : fetched ? kept.filter(id => typeof id === 'string' && !r.alreadyPrinted.includes(id))
       : r.rows.filter(o => o && typeof o.orderId === 'string' && !r.alreadyPrinted.includes(o.orderId)).map(o => o.orderId);
-    const rec = { at, state: 'asked', orderIds, n: r.count.ordersOut, ...(got && !Array.isArray(got) && got.markJob ? { mark: { ...got.markJob, ordersOut: r.count.ordersOut, leftOut: (r.leftOut || []).length } } : {}), msg: 'Printed ' + r.count.ordersOut + ' — did you get ' + r.count.ordersOut + '? ' + r.count.text + (got && !Array.isArray(got) && got.note ? ' ' + got.note : '') + (came && came.note ? ' ' + came.note : '') + (after ? ' ' + after : '') + (r.record && r.record.saved === false ? ' NOT written to your order record: ' + String(r.record.reason || 'no reason given').slice(0, 160) + '.' : '') };
+    const rec = { at, state: 'asked', orderIds, n: r.count.ordersOut, ...(got && !Array.isArray(got) && got.markJob ? { mark: { ...got.markJob, ordersOut: r.count.ordersOut, leftOut: (r.leftOut || []).length } } : {}), msg: 'Printed ' + r.count.ordersOut + ' — did you get ' + r.count.ordersOut + '? ' + r.count.text + (got && !Array.isArray(got) && got.note ? ' ' + got.note : '') + (came && came.note ? ' ' + came.note : '') + (after ? ' ' + after : '') + (r.record && r.record.saved === false && recordWhy(r.record.reason) ? ' NOT in your order record yet: ' + recordWhy(r.record.reason) + '. Dispatch sends it again by itself.' : '') };
     await runPut(p, rec);
     await printList(p, orderIds, { made: Date.now() });
     await printNote(p, rec.msg, 'ok');
+    printRecord();   // after the labels are on paper, never before
     return printShow(p, rec);
   } catch (e) {
     if (e && e.used) return printWait(p, at, since);   // he came back before any label was made: wait for 3 idle minutes again (N063)
@@ -363,6 +366,7 @@ const printClick = (id, button) => printSerial(async () => {
   await printNote(p, button === 0 ? 'Answered: got them. Marked as printed.' + (marked ? ' ' + marked : '') : 'Answered: no. Not marked as printed.' + (rec.mark ? ' Mark RTD was not pressed.' : ''));
   const all = /^Mark RTD pressed on (\d+) of \1 order/.exec(marked);   // RTD goes on the list only when every printed order was pressed
   if (all && Number(all[1]) === rec.orderIds.length) await printList(p, rec.orderIds, { rtd: Date.now() });
+  printRecord();
   if (marked) await printSay(printName(p), marked);
   if (button !== 0) await printSay(printName(p), 'Not marked as printed.' + (p === 'meesho' ? PRINT_MEESHO_LEFT : rec.mark ? ' Mark RTD was not pressed: the order(s) wait on Flipkart > Pending RTD.' : ' They will be offered again at the next print time.'));
   if (rec.pendingAt && printPlan(await chrome.storage.local.get([PRINT_KEY, 'kcCutoff']), p).due !== null) await printOffer(p, rec.pendingAt, 'Time to print. Print now?');   // the print time that came while this question was open

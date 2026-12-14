@@ -20,6 +20,7 @@ const BRIDGE_TAB      = 'kcBridgeTab';      // session storage: the tab of a run
 const BRIDGE_PRINTED  = 'kcPrinted';        // { platform: { orderId: time } }  D652: never twice
 const BRIDGE_CONNECT_MS = 20 * 1000;        // the page must connect within this
 const BRIDGE_RUN_MS   = 10 * 60 * 1000;     // and answer within this
+const BRIDGE_TALK_MS  = 2 * 60 * 1000;      // order record messages, which a print may be queued behind, are done within this
 const BRIDGE_PLATFORMS = ['meesho', 'flipkart', 'amazon'];
 const BRIDGE_BUSY     = 'a print run is already going';
 
@@ -99,11 +100,12 @@ async function bridgeOpenTab() {
 // ── one run ──
 // Resolves to { ok:true, outputs, rows, report, leftOut, ignored, count, alreadyPrinted } or { ok:false, reason }.
 // It never marks an order printed: printing, and the seller's word on the count, come after.
+// With req.talk (record-send.js) no file is cropped: talk(ask) sends its own messages, one after another, on the same one port.
 async function bridgeRun(req) {
   const platform = req && req.platform;
-  const files = req && Array.isArray(req.files) ? req.files : [];
-  if (!BRIDGE_PLATFORMS.includes(platform)) return { ok: false, reason: 'no platform named' };
-  if (files.length === 0) return { ok: false, reason: 'nothing to print' };
+  const files = req && Array.isArray(req.files) ? req.files : [], talk = req && req.talk;
+  if (!talk && !BRIDGE_PLATFORMS.includes(platform)) return { ok: false, reason: 'no platform named' };
+  if (!talk && files.length === 0) return { ok: false, reason: 'nothing to print' };
   // Taken before the first wait, so two requests at once cannot both pass.
   if (bridgeRunning) return { ok: false, reason: BRIDGE_BUSY };
   const run = bridgeRunning = { tabId: null, port: null };
@@ -126,21 +128,30 @@ async function bridgeRun(req) {
     // Chrome stops an idle worker; the page sends nothing while it crops, so an
     // extension call every 20 s keeps this one alive for the whole run.
     keepAlive = setInterval(() => { chrome.runtime.getPlatformInfo(() => void chrome.runtime.lastError); }, 20 * 1000);
+    const pass = !talk && typeof recordPass === 'function' ? await recordPass().catch(() => undefined) : undefined;
     const tab = await bridgeOpenTab();
     run.tabId = tab.id;
     await chrome.storage.session.set({ [BRIDGE_TAB]: tab.id });
     onRemoved = (tabId) => { if (tabId === run.tabId) run.finish({ ok: false, reason: 'the cropper tab was closed before the labels were ready' }); };
     chrome.tabs.onRemoved.addListener(onRemoved);
     connectTimer = setTimeout(() => run.finish({ ok: false, reason: 'the cropper page did not connect in 20 seconds (a slow connection, or Dispatch is not allowed on that page)' }), BRIDGE_CONNECT_MS);
-    runTimer = setTimeout(() => run.finish({ ok: false, reason: 'the cropper did not answer in 10 minutes' }), BRIDGE_RUN_MS);
-    run.request = { v: BRIDGE_V, type: 'crop', id, files: files.map(f => ({ name: String(f.name), base64: String(f.base64) })) };
+    runTimer = setTimeout(() => run.finish({ ok: false, reason: 'the cropper did not answer in ' + (talk ? 2 : 10) + ' minutes' }), talk ? BRIDGE_TALK_MS : BRIDGE_RUN_MS);
+    run.request = { v: BRIDGE_V, type: 'crop', id, files: files.map(f => ({ name: String(f.name), base64: String(f.base64) })), ...(pass ? { pass } : {}) };
     if (req.settings && typeof req.settings === 'object') run.request.settings = req.settings;
     run.connected = () => clearTimeout(connectTimer);
+    if (talk) {
+      let wait = {};
+      run.talk = () => talk(body => new Promise(got => { wait = { id: id + '-' + Math.random().toString(36).slice(2, 8), got }; run.port.postMessage({ v: BRIDGE_V, id: wait.id, ...body }); }))
+        .then(() => run.finish({ ok: true }), e => run.finish({ ok: false, reason: String(e && e.message || e) }));
+      run.answer = async msg => { if (msg && msg.v === BRIDGE_V && msg.id === wait.id) wait.got(msg); };
+      return await done;
+    }
     run.answer = async (msg) => {
       if (!msg || msg.v !== BRIDGE_V || msg.id !== id) return;
       if (msg.type === 'error') return run.finish({ ok: false, reason: String(msg.reason || 'the cropper refused'), leftOut: Array.isArray(msg.leftOut) ? msg.leftOut : [] });
       if (msg.type !== 'result') return;
       const rows = Array.isArray(msg.rows) ? msg.rows : [];
+      if (typeof recordAnswer === 'function') await recordAnswer(msg.record, rows);
       run.finish({
         ok: true, outputs: Array.isArray(msg.outputs) ? msg.outputs : [], rows, report: msg.report || {},
         leftOut: Array.isArray(msg.leftOut) ? msg.leftOut : [], ignored: Array.isArray(msg.ignored) ? msg.ignored : [],
@@ -174,7 +185,7 @@ function bridgeOnConnect(port) {
   run.connected();
   port.onMessage.addListener(msg => { Promise.resolve(run.answer(msg)).catch(e => run.finish({ ok: false, reason: String(e) })); });
   port.onDisconnect.addListener(() => run.finish({ ok: false, reason: 'the cropper page closed before the labels were ready' }));
-  port.postMessage(run.request);
+  if (run.talk) run.talk(); else port.postMessage(run.request);
 }
 
 // Click's own extension pages only (not its scripts inside seller pages, which carry the page's address).
