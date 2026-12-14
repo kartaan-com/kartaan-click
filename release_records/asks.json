@@ -10,8 +10,8 @@
    "id": "1",
    "ask": "Every order Dispatch prints is written to his order record by itself, with nobody signed in on the Label Cropper page",
    "expected": "Every order Dispatch prints is written to his order record by itself, with nobody signed in on the Label Cropper page",
-   "status": "built; the writing is seen live, the print run itself not yet",
-   "seen_how": "14 Dec HP: real label files handed to the same crop and send functions wrote their rows into his real sheet, read back. The next real print is still to be read"
+   "status": "built, seen live",
+   "seen_how": "14 Dec HP, the final code: the real prints of 17:33, 17:34 and 20:31 wrote their 6 orders by themselves, one row each, read in the sheet"
   },
   {
    "id": "2",
@@ -24,8 +24,8 @@
    "id": "3",
    "ask": "The Accepted, Printed and RTD times are sent too, only true ones",
    "expected": "The Accepted, Printed and RTD times are sent too, only true ones",
-   "status": "partly seen live",
-   "seen_how": "14 Dec HP: 17 printed times and 12 accepted times read back in the sheet. Not seen: a new Accept by Dispatch reaching the sheet, and an RTD time"
+   "status": "built, seen live",
+   "seen_how": "14 Dec HP, the final code: accepted 17:23 and 19:45, printed 17:33 and 17:34 (the print, not his answer at 17:45), RTD 17:45, read in the sheet"
   },
   {
    "id": "4",
