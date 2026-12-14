@@ -394,6 +394,14 @@ const bulkAnswer = a => m => m.type === 'KC_LABEL_BULK' ? a : (m.type === 'KC_LA
     out = await W.mlwRetry(came, async () => { throw new Error('you came back'); }, crop, async () => {}, () => null, true);
     assert.deepStrictEqual(out.r.outputs, ['box']); assert.match(out.note, /newer orders were not looked at \(you came back\)/); }
   ok('after labels made earlier the list is read for the rest, in the same run, and a failed read is said');
+  // Second read of the fixes: a short order is on paper already, so nothing in this run prints it again.
+  { const row = (orderId, page) => ({ orderId, page }), asked = [], cuts = [];
+    const came = { r: { outputs: ['box'], rows: [], leftOut: [], alreadyPrinted: [], count: { ordersOut: 1, text: 't.' } }, orderIds: ['A'], short: ['S'], missing: [], none: false, note: '' };
+    const walk = async (ids, skip) => { asked.push([ids, skip]); return { files: [{ name: 'f', base64: 'ALL' }], orderIds: ['K'], parcels: { K: 1 } }; };
+    const crop = async req => ({ ok: true, outputs: [req.files[0].base64], rows: req.files[0].base64 === 'ALL' ? [row('K', 1), row('S', 2)] : [row('K', 1)], leftOut: [], alreadyPrinted: [], count: { ordersOut: 1, text: 't.' } });
+    const out = await W.mlwRetry(came, walk, crop, async () => {}, (b, pages) => { cuts.push(pages); return 'CUT'; }, true);
+    assert.deepStrictEqual([asked, cuts, out.r.outputs, out.orderIds, out.missing], [[[null, ['A', 'S']]], [[2]], ['box', 'CUT'], ['A', 'K'], []]); }
+  ok('an order counted short is not fetched or printed again in the same run');
   finished = true;
   console.log(n + ' checks passed');
 })().catch(e => { console.error('FAILED', e); process.exit(1); });

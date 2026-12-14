@@ -141,7 +141,7 @@ async function mlwCheckFile(got, r, crop, markMade, drop, made = mlwIo.made) {
   const note = [];
   // An order with two parcels and only one label: it is not counted printed, so it is not lost.
   const short = keep.filter(id => r.rows.filter(x => x && x.orderId === id).length < ((got.parcels || {})[id] || 0));
-  if (short.length) note.push('Not every parcel\'s label came for ' + short.join(', ') + ': not counted printed, all its parcels are taken again at the next print (or print the missing one from Meesho by hand).');
+  if (short.length) note.push('Not every parcel\'s label came for ' + short.join(', ') + ': not counted printed, all its parcels are taken again at the next print, so throw away the one that comes twice (or print the missing one from Meesho by hand).');
   if (got.openBox) note.push('These labels were made earlier and were waiting on Meesho (' + got.openBox + ' in its box).');
   else if (extra.length) note.push('Meesho\'s file also had ' + extra.join(', ') + ', printed too.');
   if (bad.length && !keep.length) return { r, orderIds: [], missing, none: true, note: 'Every label Meesho made was printed or made by hand before (' + bad.join(', ') + ').' };
@@ -151,7 +151,7 @@ async function mlwCheckFile(got, r, crop, markMade, drop, made = mlwIo.made) {
     if (again && again.ok) { r = again; note.push('Not printed twice, taken out of the file: ' + bad.join(', ') + '.'); }
     else note.push(bad.join(', ') + ' were printed before and are in this print again: throw those labels away.');
   }
-  return { r, orderIds: keep.filter(id => !short.includes(id)), missing, note: note.join(' ') };
+  return { r, orderIds: keep.filter(id => !short.includes(id)), short, missing, note: note.join(' ') };
 }
 
 // Labels that did not come are asked for again, twice at most (R981): `walk(ids)` takes only those orders. `older` = what is in hand was made
@@ -159,28 +159,28 @@ async function mlwCheckFile(got, r, crop, markMade, drop, made = mlwIo.made) {
 // added; what is still missing is named. A try that goes wrong never loses the labels already in hand.
 async function mlwRetry(came, walk, crop, markMade, drop, older = false) {
   let { r, orderIds, missing, none } = came, why = '';
+  let inHand = orderIds.concat(came.short || []);   // on paper in this run, the orders counted short too: none of it is printed again
   const notes = came.note ? [came.note] : [];
   const add = async got => {
     const answer = await crop({ platform: 'meesho', files: got.files });
     if (!answer.ok) return answer.reason;
     // Meesho adds earlier orders to a file: whatever is in hand already is cut out, so it is never printed twice.
-    const more = await mlwCheckFile({ ...got, handMade: (got.handMade || []).concat(orderIds) }, answer, crop, markMade, drop);
+    const more = await mlwCheckFile({ ...got, handMade: (got.handMade || []).concat(inHand) }, answer, crop, markMade, drop);
     missing = missing.filter(id => !answer.rows.some(x => x && x.orderId === id));
     if (more.none) return '';
     const outputs = (none ? [] : r.outputs).concat(more.r.outputs), n = (none ? 0 : r.count.ordersOut) + more.r.count.ordersOut;
     const warns = [none ? '' : r.count.text, more.r.count.text].filter(t => String(t).includes(';'));   // what the cropper could not read is still said
     r = { ...more.r, outputs, leftOut: (none ? [] : r.leftOut || []).concat(more.r.leftOut || []), count: { ...more.r.count, ordersOut: n, text: [n + ' labels made in more than one go.', ...warns].join(' ') } };
-    orderIds = [...new Set(orderIds.concat(more.orderIds))]; none = false;
+    orderIds = [...new Set(orderIds.concat(more.orderIds))]; inHand = [...new Set(inHand.concat(more.orderIds, more.short || []))]; none = false;
     if (more.note) notes.push(more.note);
     return '';
   };
   if (older) {
     try {
-      const got = await walk(null, orderIds);
+      const got = await walk(null, inHand);
       if (got.files.length) {
-        const bad = await add(got);
-        if (bad) notes.push('The newer orders were not printed (' + bad + '): press Print now once more.');
-        missing = missing.concat(got.orderIds.filter(id => !orderIds.includes(id) && !missing.includes(id)));
+        missing = missing.concat(got.orderIds.filter(id => !inHand.includes(id) && !missing.includes(id)));   // `add` takes out the ones that came
+        why = await add(got);
       } else if (got.note) notes.push(got.note);
     } catch (e) { notes.push('The newer orders were not looked at (' + (e && e.message || e) + '): press Print now once more.'); }
   }
