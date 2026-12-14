@@ -3,11 +3,16 @@
  "code": "R981",
  "commit": "9ef12a45314ce3f67f0f2fca34303306b6475eee",
  "run_at": "2026-12-14",
- "tool": "His HP, signed in to Meesho and Flipkart, read through the Kartaan Bridge. Real prints: build 1.8.11.7 (commit 118912f, branch r953d), which has 9ef12a4 unchanged inside it plus R953D order-record lines in 12 program files. Earlier reads: 1.8.10.23 (commit c2db358; 9ef12a4 differs from it only in two test files).",
+ "tool": "His HP, signed in to Meesho and Flipkart, read through the Kartaan Bridge. Real prints: build 1.8.11.7 (commit 118912f, branch r953d), which has 9ef12a4 unchanged inside it plus R953D order-record lines in 12 program files. Earlier reads: 1.8.10.23 (commit c2db358; 9ef12a4 differs from it only in two test files). No real print ran on 9ef12a4 itself: after the 07:32 print it was not loaded in a run that had anything to print. The real prints on it are inside 118912f (17:33, 17:34 and the 20:30 one at 20:31).",
  "invoked_as": "The timed print runs of 14 December",
  "ran_by": "Kartaan Control (morning reads); R981 run 2 (20:35 read)",
  "result": "PASS",
  "tried": [
+  {
+   "what": "Last real print before the evening: 07:32, an earlier build of this round (commit 3fc42c6 loaded as 1.8.10.20, not 9ef12a4)",
+   "result": "13 Meesho labels for 12 new orders (one had two parcels), 8 printed by hand left out, he answered Yes",
+   "pass": true
+  },
   {
    "what": "Earlier build of this round (1.8.10.21): read the whole Ready to Ship list",
    "result": "21 of 21 rows read at 07:52, nothing to print",
@@ -49,5 +54,6 @@
    "pass": true
   }
  ],
- "not_tried_here": "A print on 1.8.10 itself (the prints ran on 118912f, which contains 9ef12a4). That nothing was left after 20:31 rests on Dispatch's own count, not on a look at Meesho. Ticking rows further down the list is not known to have happened. The hand-print question, a second parcel and an open label box."
+ "not_tried_here": "A print on 1.8.10 itself (the prints ran on 118912f, which contains 9ef12a4). That nothing was left after 20:31 rests on Dispatch's own count, not on a look at Meesho. Ticking rows further down the list is not known to have happened. The hand-print question, a second parcel and an open label box.",
+ "only_covered_by_118912f": "Every program line added after the 07:32 build (3fc42c6..9ef12a4: 270 added, 56 removed in background.js, content/meesho-labels.js, content/meesho-orders.js, cropper-bridge.js, fk-label-walk.js, meesho-label-walk.js, order-list.js, print-flow.js, self-reload.js) has run in a real print only inside 118912f, and only as far as those prints went. 118912f also rewrites some of this round's own lines (order-list.js 2, 23, 25, 58, 63; print-flow.js 294, 359; content/meesho-orders.js 171; cropper-bridge.js 148; manifest.json 4), so those lines as released have not run in a real print at all."
 }
