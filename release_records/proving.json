@@ -1,6 +1,6 @@
 {
  "record": "proving",
- "commit": "90ce69dc58febbeb4100b4b89e905129ffd1847f",
+ "commit": "337aad94a99e86f269c25ff54086a4036e425036",
  "run_at": "2026-12-14",
  "tool": "A line-removal helper run through tools/proving_gate.py, base v1.8.9",
  "invoked_as": "proving_gate.py here R981 kartaan-click c2db358 (61 min), then 9ef12a4 with PROVE_ONLY (49 min)",
