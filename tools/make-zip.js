@@ -32,6 +32,7 @@ const include = [
   'print-flow.js',
   'meesho-label-walk.js',
   'pdf-drop.js',
+  'order-list.js',
   'fk-label-walk.js',
   'print.html',
   'print.js',
