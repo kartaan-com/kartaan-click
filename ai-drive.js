@@ -3,7 +3,10 @@
 // Loaded by the service worker and by the Node check.
 
 const AI_OFF = 'Dispatch\'s "Let my AI run Dispatch" switch is off. Ask the seller to turn it on in the Dispatch panel, Tools tab.', AI_IDLE_MS = 60 * 60 * 1000;
+// The alarm ticks every minute while awake, so a longer silence means the computer slept: that time is not idle time (R943, 11 Dec: off every morning).
+const aiSlept = (st, now) => { const seen = Math.max(st.tick || 0, st.lastCall || 0); return st.tick && now - seen > 3 * 60 * 1000 ? now - seen : 0; };
 const SHOPS = ['meesho', 'flipkart', 'amazon'], TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+const aiRecord = saved => (typeof module !== 'undefined' ? require('./order-list.js').recordView : recordView)(saved);
 const iso = v => v == null ? null : new Date(v).toISOString();
 
 function status(saved, version, state, now, waiting) {
@@ -12,8 +15,8 @@ function status(saved, version, state, now, waiting) {
     const c = saved.kcCutoff && saved.kcCutoff[p], t = saved.kcPrintTimes && saved.kcPrintTimes[p];
     platforms[p] = { cutoff: c || null, print_times: (t && t.times) || [], next_print: iso(saved.kcPrintNext && saved.kcPrintNext[p]) };
   }
-  const ci = saved.kcCheckin || {};
-  return { version, waiting_for_the_seller_to_leave_the_computer: waiting, minutes_left: Math.max(0, Math.ceil((AI_IDLE_MS - (now - (state.lastCall || 0))) / 60000)), platforms, checkins: { on: ci.enabled === true, next_round: ci.enabled === true ? iso(saved.kcCheckinNext) : null } };
+  const ci = saved.kcCheckin || {}, rec = aiRecord(saved);
+  return { version, waiting_for_the_seller_to_leave_the_computer: waiting, minutes_left: Math.max(0, Math.ceil((AI_IDLE_MS - (now - (state.lastCall || 0))) / 60000)), platforms, order_record: { orders_waiting_to_be_written: rec.waiting, why: rec.why || null }, checkins: { on: ci.enabled === true, next_round: ci.enabled === true ? iso(saved.kcCheckinNext) : null } };
 }
 
 const lastRuns = saved => (Array.isArray(saved.kcPrintLog) ? saved.kcPrintLog : []).slice(0, 20).map(e => ({ at: iso(e && e.ts), platform: e && e.p, what: e && e.text }));
@@ -44,7 +47,7 @@ async function aiCall(deps, tool, args) {
     const state = await deps.getState();
     if (!state || state.on !== true) return { ok: false, error: AI_OFF };
     const now = deps.now();
-    if (now - (state.lastCall || 0) > AI_IDLE_MS) {
+    if (now - (state.lastCall || 0) - aiSlept(state, now) > AI_IDLE_MS) {
       await deps.off('');
       return { ok: false, error: AI_OFF + ' (60 minutes with no request)' };
     }
@@ -69,7 +72,7 @@ async function aiCall(deps, tool, args) {
 if (typeof module !== 'undefined') module.exports = { aiCall };
 else {
   let port = null, helloTimer = null, queue = Promise.resolve();
-  const saved = () => chrome.storage.local.get(['kcCutoff','kcPrintTimes','kcPrintNext','kcPrintLog','kcCheckin','kcCheckinNext','kcCheckinLog']);
+  const saved = () => chrome.storage.local.get(['kcCutoff','kcPrintTimes','kcPrintNext','kcPrintLog','kcCheckin','kcCheckinNext','kcCheckinLog','kcRecord','kcOrders']);
   const AI_PRINTS = 'kcAiPrints', CI_ALARM = 'kcAiCheckin', CI_ASK = 'kcAiCheckinAsk', CI_MAX_MS = 30 * 60 * 1000;
   // Everything the AI asked for that is still waiting for the seller to leave the computer alone.
   async function waiting() {
@@ -122,8 +125,8 @@ else {
     if (!(await checkinSettings()).enabled) { await checkinLog({ site: '\u2014', done: [], idleNote: 'skipped \u2014 check-ins were switched off while your AI\'s round waited' }); return; }
     Promise.resolve(runCheckinRound(true, 'started by your AI')).catch(err => console.log(err));
   }
-  const getState = async () => (await chrome.storage.session.get('kcAiDrive')).kcAiDrive || null;
-  const setState = s => chrome.storage.session.set({ kcAiDrive: s });
+  const getState = async () => (await chrome.storage.local.get('kcAiDrive')).kcAiDrive || null;
+  const setState = s => chrome.storage.local.set({ kcAiDrive: s });   // local: the switch stays on through a reload or a Chrome restart (D1749)
   async function aiOff(problem) {
     const p = port; port = null; await ciDrop(''); await endAiPrints();
     if (helloTimer) { clearTimeout(helloTimer); helloTimer = null; }
@@ -131,7 +134,7 @@ else {
     await setState({ on: false, problem });
   }
   async function aiOn() {
-    await setState({ on: true, lastCall: Date.now(), problem: '' });
+    await setState({ on: true, lastCall: Date.now(), tick: Date.now(), problem: '' });
     chrome.alarms.create('kcAiTick', { periodInMinutes: 1 }); aiOpen();
   }
   async function aiOpen() {
@@ -161,11 +164,13 @@ else {
     if (a.name === CI_ALARM) { ciTick().catch(err => console.log(err)); return; }
     if (a.name !== 'kcAiTick') return;
     const st = await getState(); if (!st || !st.on) return;
-    if (Date.now() - (st.lastCall || 0) > AI_IDLE_MS) { await aiOff(''); return; }
+    const now = Date.now(), lastCall = (st.lastCall || 0) + aiSlept(st, now);
+    if (now - lastCall > AI_IDLE_MS) { await aiOff(''); return; }
+    await setState({ ...st, lastCall, tick: now });
     if (!port) aiOpen();
   });
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (!sender || sender.url !== chrome.runtime.getURL('panel.html') || msg.type !== 'KC_AI_SET') return;
     (msg.on === true ? aiOn() : aiOff('')).then(() => sendResponse({ ok: true }), err => sendResponse({ ok: false, reason: err && err.message ? err.message : String(err) })); return true;
   });
-  getState().then(async st => { if (st && st.on) { await setState({ ...st, version: undefined, apps: undefined }); aiOpen(); } }); }   // a restarted worker has not heard the Bridge yet: the old answer is not shown as current
+  getState().then(async st => { if (st && st.on) { chrome.alarms.get('kcAiTick', a => { if (!a) chrome.alarms.create('kcAiTick', { periodInMinutes: 1 }); }); await setState({ ...st, version: undefined, apps: undefined }); aiOpen(); } }); }   // a restarted worker has not heard the Bridge yet: the old answer is not shown as current

@@ -35,6 +35,8 @@ jobs:
         run: |
           node --check ai-drive.js
           node tools/test-ai-drive.js
+      - name: Order record checks
+        run: node tools/test-record.js
       - name: Zip checks
         run: node tools/test-zip.js
       - name: Release rules

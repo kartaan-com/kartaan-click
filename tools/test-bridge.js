@@ -51,6 +51,9 @@ const result = (id, over = {}) => ({ v: 1, id, type: 'result', outputs: [{ name:
   const left = B.bridgeCount(result('i', { leftOut: [{ file: 'b.pdf', reason: 'is empty' }] }));
   assert.strictEqual(left.matches, false); assert.ok(/1 file\(s\) left out/.test(left.text));   // a file left out is never lost from the count
   assert.strictEqual(B.bridgeCount({}).matches, true);                                           // nothing read, nothing out: nothing hidden
+  { const rows = n => Array.from({ length: n }, (_, i) => ({ orderId: 'o' + Math.min(i, 11) }));   // 14 Dec: 13 labels, one order with two parcels
+    assert.strictEqual(B.bridgeCount({ rows: rows(13), report: { ordersIn: 13, ordersOut: 13 } }).text, '13 labels for 12 orders.');
+    assert.strictEqual(B.bridgeCount({ rows: rows(12), report: { ordersIn: 12, ordersOut: 12 } }).text, 'Labels made for 12 of 12 orders.'); }
 
   // ── port check: only the tab Click opened, top frame, the cropper's own page ──
   const run = { tabId: 7 };
@@ -206,6 +209,17 @@ const result = (id, over = {}) => ({ v: 1, id, type: 'result', outputs: [{ name:
   f = await B.bridgeRun({ platform: 'meesho', files });
   assert.ok(!f.ok && /did not connect/.test(f.reason));
   assert.strictEqual(sess.kcBridgeTab, undefined);
+
+  // ── the cropper tab never goes into one of Dispatch's own windows ──
+  const made = [];
+  global.ownWindowIds = async () => [11, 12];
+  global.chrome.tabs.create = async o => { made.push(['tab', o.windowId]); return { id: nextTab++ }; };
+  global.chrome.windows = { getAll: async () => [{ id: 11 }, { id: 3 }, { id: 12 }], create: async () => { made.push(['window']); return { tabs: [{ id: nextTab++ }] }; } };
+  await B.bridgeRun({ platform: 'flipkart', files });
+  global.chrome.windows.getAll = async () => [{ id: 11 }];
+  await B.bridgeRun({ platform: 'flipkart', files });
+  assert.deepStrictEqual(made, [['tab', 3], ['window']]);
+  delete global.ownWindowIds;
 
   console.log('bridge checks: all passed');
 })().catch(e => { console.error(e); process.exit(1); });

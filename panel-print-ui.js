@@ -2,7 +2,7 @@
 // What each box shows comes from panel-print.js; the page helpers (el, button, tile, state, store) are panel.js's.
 'use strict';
 
-const PRINT_KEYS = ['kcPrintTimes', 'kcCutoff', 'kcPrintNext', 'kcPrintLog', 'kcReloadedTo'];
+const PRINT_KEYS = ['kcPrintTimes', 'kcCutoff', 'kcPrintNext', 'kcPrintLog', 'kcReloadedTo', 'kcRecord', 'kcOrders'];
 const nameOf = p => p.charAt(0).toUpperCase() + p.slice(1);
 const when = ms => new Date(ms).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const COLOUR = { meesho: '--meesho', flipkart: '--flipkart', amazon: '--amazon' };
@@ -52,18 +52,39 @@ function platformBox(p, saved, said) {
     });
   }); return b; };
   const now = printButton('Print now', 'k-button--main', 0);
-  const testOne = p === 'meesho' ? [printButton('Test: print one order', 'k-button--quiet', 1)] : [];
+  const testOne = p !== 'amazon' ? [printButton('Test: print one order', 'k-button--quiet', 1)] : [];
+  const markNow = p === 'flipkart' ? [button('Test: mark RTD now', 'k-button--quiet', () => {
+    said.textContent = 'Flipkart: marking RTD…';
+    chrome.runtime.sendMessage({ type: 'KC_FK_MARK_NOW' }, r => { void chrome.runtime.lastError; said.textContent = 'Flipkart: ' + (r && r.ok ? 'Mark RTD pressed on ' + r.marked + ' order (' + r.sku + ').' : ((r && r.reason) || 'Dispatch did not answer.')); });
+  })] : [];
   const box = el('div', 'p-platform', null, [el('div', 'p-platform-name', nameOf(p)),
     cutoffRow(p, v, said),
     el('div', 'p-row', null, [el('span', 'p-label', 'Print times'), ...chips, input, add]),
     el('div', 'p-kv', null, [el('span', '', 'Next print'), el('span', '', v.next), el('span', '', 'Last print run'), el('span', '', v.last)])].concat(
-      v.needsCutoff ? [state('Set the cutoff above first: without it nothing prints.', 'no')] : [], [el('div', 'p-actions', null, [now, ...testOne])]));
+      v.needsCutoff ? [state('Set the cutoff above first: without it nothing prints.', 'no')] : [], [el('div', 'p-actions', null, [now, ...testOne, ...markNow])]));
   box.style.borderLeft = '4px solid var(' + COLOUR[p] + ')';
   return box;
 }
 
+// Google's own window opens only from his press here; Dispatch then asks Chrome for a pass whenever it sends.
+function recordRow(saved, said) {
+  const v = recordLine(recordView(saved), !!saved.kcRecord);
+  if (!v) return [];
+  const allow = button('Allow', 'k-button--main k-button--small', async () => {
+    allow.disabled = true;
+    try {
+      if (v.other) await chrome.identity.clearAllCachedAuthTokens();   // Chrome forgets the account it used, so Google asks which one
+      await chrome.identity.getAuthToken({ interactive: true });
+      chrome.runtime.sendMessage({ type: 'KC_RECORD_SEND' }, () => void chrome.runtime.lastError);
+      said.textContent = 'Google is allowed. Dispatch writes the waiting orders now.';
+    } catch (e) { said.textContent = 'Google was not allowed: ' + (e && e.message || e); }
+    allow.disabled = false;   // a wrong account chosen again changes nothing on the line, so the button must stay usable
+  });
+  return [el('div', 'p-row', null, [el('span', 'p-label', 'Order record'), el('span', 'p-state p-record ' + (v.ok ? 'p-state--yes' : 'p-state--no'), v.text), ...(v.allow ? [allow] : [])])];
+}
+
 function printingCard(saved, said) {
-  return el('div', 'p-card', null, [el('h2', 'p-title', 'Printing, by platform'),
+  return el('div', 'p-card', null, [el('h2', 'p-title', 'Printing, by platform'), ...recordRow(saved, said),
     el('p', 'p-note', 'At each print time Dispatch makes the labels for everything due by the next cutoff and prints them. It waits while you are using the computer. If the computer was off at a print time, it asks you instead of printing late.'),
     el('details', 'p-note', null, [el('summary', '', 'ⓘ Cutoff and reminder'), el('p', '', 'The cutoff is the time orders must be ready by. Every day, that many minutes before it, one small notice appears on this computer. It opens no portal page. If the computer was off or asleep then, the notice is skipped, never shown late. Empty both boxes and press Save to remove it.')]),
     el('div', 'p-grid', null, ['meesho', 'flipkart', 'amazon'].map(p => platformBox(p, saved, said))), said]);

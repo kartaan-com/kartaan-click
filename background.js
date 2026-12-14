@@ -24,10 +24,6 @@ const ARM_WINDOW_MS = 60000;
 // goes in, which is safe to apply to both the original and the re-issue.
 let _folderUntil = 0;
 
-// DIAGNOSTIC, temporary — see BLOB_TEST in content/fk-orders.js. The tab that
-// armed the current label, so the blob url can be handed straight back to it.
-let _labelTabId = null;
-
 // Where labels are filed. Chrome only allows a path relative to the user's own
 // Downloads folder — an absolute path anywhere else on the disk is rejected by
 // the browser, so this is as close to "a folder of your own" as an extension can
@@ -197,8 +193,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg.type === 'LABEL_ARM') {
     _labelArmedAt = Date.now();
     _folderUntil  = Date.now() + ARM_WINDOW_MS;
-    _labelTabId   = (sender && sender.tab && sender.tab.id != null) ? sender.tab.id : null;
-    chrome.storage.local.remove(['_labelDownloadResult', '_labelBlobUrl'], () => sendResponse({ ok: true }));
+    chrome.storage.local.remove(['_labelDownloadResult'], () => sendResponse({ ok: true }));
     return true;
   }
 
@@ -236,19 +231,6 @@ chrome.downloads.onCreated.addListener((item) => {
   // destroy the only copy, so leave Chrome to save it and just report where it
   // landed. (Proven the hard way; do not try to re-fetch a blob.)
   if (url.startsWith('blob:')) {
-    // DIAGNOSTIC, temporary — see BLOB_TEST in content/fk-orders.js. Hand the blob
-    // address straight back to the page's own content script, which lives at the
-    // page's address and may be able to read what this worker cannot. Sent two
-    // ways because the direct message can be refused for want of a host
-    // permission, while storage always works; the content script takes whichever
-    // arrives first. Nothing is cancelled and nothing waits on the answer — the
-    // label saves exactly as it did before, either way.
-    chrome.storage.local.set({ _labelBlobUrl: url });
-    if (_labelTabId != null) {
-      chrome.tabs.sendMessage(_labelTabId, { type: 'LABEL_BLOB_URL', url }, () => {
-        void chrome.runtime.lastError;   // the tab may have gone; harmless here
-      });
-    }
     trackDownload(item.id);
     return;
   }
@@ -1545,6 +1527,19 @@ async function sayOnce(name, note, site) {
   await checkinLog({ site: site || '—', done: [], acceptNote: note });
 }
 
+// Why this portal must not be accepted on, as [log key, words], or null. Used by the round and by a print run.
+async function acceptOff(key, s) {
+  if (!s.sites[key]) return ['-off', 'not accepting — this portal is not ticked on the Accepting tab'];
+  const ticked = (await chrome.storage.local.get('kcOrdersFilter')).kcOrdersFilter || {};
+  const tick = { flipkart: 'accept', meesho: 'meeshoAccept' }[key];
+  // A do-not-accept list on its own is enough: everything else is then taken.
+  if (s.onlyTickedSkus && !((ticked[tick] || []).length) && !((ticked[tick + 'Block'] || []).length)) {
+    return ['-nosku', 'not accepting — no SKUs are ticked yet. Open this portal’s orders page, '
+      + 'press Scan SKUs, tick the ones you are happy to take, then Save ticks.'];
+  }
+  return null;
+}
+
 async function startAcceptPasses() {
   const s = await autoSettings();
   // ⚠️ SAY SO. The three ways this does nothing — the feature off, the portal off,
@@ -1561,24 +1556,10 @@ async function startAcceptPasses() {
     return;
   }
 
-  const ticked = (await chrome.storage.local.get('kcOrdersFilter')).kcOrdersFilter || {};
-  const TICK_KEY = { flipkart: 'accept', meesho: 'meeshoAccept' };
-
   for (const key of ['flipkart', 'meesho']) {
-    if (!s.sites[key]) {
-      await sayOnce(key + '-off', 'not accepting — this portal is not ticked on the Accepting tab',
-        CHECKIN_SITES[key].name);
-      continue;
-    }
-    // A do-not-accept list on its own is enough: everything else is then taken.
-    if (s.onlyTickedSkus && !((ticked[TICK_KEY[key]] || []).length)
-        && !((ticked[TICK_KEY[key] + 'Block'] || []).length)) {
-      // Through sayOnce like the other two — this is the state right after switching
-      // the feature on, so it is the one that would actually flood the list.
-      await sayOnce(key + '-nosku',
-        'not accepting — no SKUs are ticked yet. Open this portal’s orders page, '
-        + 'press Scan SKUs, tick the ones you are happy to take, then Save ticks.',
-        CHECKIN_SITES[key].name);
+    const off = await acceptOff(key, s);
+    if (off) {
+      await sayOnce(key + off[0], off[1], CHECKIN_SITES[key].name);
       continue;
     }
     // The same rule the round itself follows: never work in the tab somebody is
@@ -1624,6 +1605,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   return true;
 });
 
+// Accept was pressed on these Meesho orders (R981): they go on the order list.
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (!msg || msg.type !== 'KC_ORDERS_PRESSED' || !sender.tab || !String(sender.url || '').startsWith('https://supplier.meesho.com/') || !Array.isArray(msg.ids) || typeof kcOrdersNote !== 'function') return;
+  kcOrdersNote('meesho', msg.ids, { by: 'dispatch', pressed: Date.now() })
+    .then(() => sendResponse({ ok: true }), e => sendResponse({ ok: false, reason: String(e && e.message || e) }));
+  return true;
+});
+
 // A tab that is gone cannot be the tab a run is using. Same reasoning as the
 // sign-in tabs: a number left lying about is a number that will one day belong to
 // something else.
@@ -1654,16 +1643,30 @@ try {
 
 // Print times, the next-cutoff rule and the print step (its own file; nothing above depends on it).
 try {
-  importScripts('print-flow.js');
+  importScripts('order-list.js', 'print-flow.js');
 } catch (e) {
   console.log('[Kartaan Click] print flow did not load: ' + e);   // must never stop the rest of this file
 }
 
+// What still has to be written to the seller's order record (its own file; after print-flow.js, whose queue it shares).
+try {
+  importScripts('record-send.js');
+} catch (e) {
+  console.log('[Kartaan Dispatch] order record did not load: ' + e);   // must never stop the rest of this file
+}
+
 // The Meesho label walk: the source behind Meesho's print (its own file; after print-flow.js, which holds printSources).
 try {
-  importScripts('meesho-label-walk.js');
+  importScripts('pdf-drop.js', 'meesho-label-walk.js');
 } catch (e) {
   console.log('[Kartaan Click] Meesho label walk did not load: ' + e);   // must never stop the rest of this file
+}
+
+// The Flipkart label walk: the source behind Flipkart's print (its own file; after print-flow.js, which holds printSources).
+try {
+  importScripts('fk-label-walk.js');
+} catch (e) {
+  console.log('[Kartaan Dispatch] Flipkart label walk did not load: ' + e);   // must never stop the rest of this file
 }
 
 // The toolbar icon and the right-click menu (its own file; nothing above depends on it).

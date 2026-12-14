@@ -167,6 +167,10 @@ function cellAt(tr, index) {
   return null;
 }
 
+// The order number written on a row or card, for Dispatch's order list (R981); '' when the page does not show one.
+// Or its sub-order id, 123_1.
+const orderIdOf = el => { const t = txt(el); return (/order\s*(?:id|no)\.?\s*:?\s*(\d{6,})/i.exec(t) || /\b(\d{15,})_\d+\b/.exec(t) || [])[1] || ''; };
+
 function readTableRows(table) {
   const cols = columnIndexes(table);
   if (!cols) {
@@ -199,7 +203,7 @@ function readTableRows(table) {
           + 'was found in a different cell. Nothing was touched.', rows: [] };
       }
     }
-    rows.push({ tr, btn: btns[0], sku, due });
+    rows.push({ tr, btn: btns[0], sku, due, id: orderIdOf(tr) });
   }
   return { error: null, rows, layout: 'table' };
 }
@@ -260,7 +264,7 @@ function readCardRows() {
     const sla = valueBeside(card, CARD_SLA);
     // An order whose SKU or date could not be read is left alone. Never guessed at.
     if (!sku || !due) continue;
-    rows.push({ tr: card, btn, sku, due: due + (sla ? ' ' + sla : '') });
+    rows.push({ tr: card, btn, sku, due: due + (sla ? ' ' + sla : ''), id: orderIdOf(card) });
   }
   return { error: null, rows, layout: 'cards' };
 }
@@ -618,8 +622,9 @@ async function runBatch(s, read, picks, ctx) {
 
   // Written BEFORE the press, in its own key, so a batch that went through is
   // counted even if the run is stopped or the tab dies straight afterwards.
+  const ids = batch.map(r => r.id).filter(Boolean);
   await chrome.storage.local.set({ [PEND_KEY]: { at: Date.now(), n: batch.length, before, bySku,
-    skuBefore, due: batch[0].due } });
+    skuBefore, due: batch[0].due, ids } });
 
   await log('pressing the bottom-right "' + txt(bulk[0]) + '" for ' + batch.length + ' ticked row(s)');
   await humanClick(bulk[0], true);
@@ -635,14 +640,33 @@ async function runBatch(s, read, picks, ctx) {
   await log('box "Accepting orders" — pressing "Accept Order"');
   await sleep(rand(600, 1400));
   await humanClick(yes, true);
+  // On Dispatch's order list as pressed; the next print looks for them on Ready to Ship (R981).
+  if (ids.length) chrome.runtime.sendMessage({ type: 'KC_ORDERS_PRESSED', ids }).catch(e => log('the order list could not be told: ' + e.message));
+  if (ids.length < batch.length) await log((batch.length - ids.length) + ' order number(s) could not be read on the page, so their accepted time is not kept.');
 
   await sleep(rand(1000, 1500));
   await dumpOverlays('1.5s after the press');
+  // Meesho's own answer is waited for: a reload at "Processing... 10%" lost it, and the batch could not be counted (R981, seen 8 times).
+  const answer = await waitFor(() => { const t = pageText(); return saidAccepted(t) || (/Processing\W*\d+\s*%/i.test(t) ? null : 'closed'); }, 3 * 60 * 1000);
+  if (answer && answer !== 'closed') {
+    await chrome.storage.local.set({ [PEND_KEY]: { ...(await chrome.storage.local.get(PEND_KEY))[PEND_KEY], said: answer } });
+    await log('Meesho answered: ' + answer + ' accepted.');
+  } else if (!answer) await log('Meesho gave no answer in 3 minutes; it was still "Processing".');
   await sleep(rand(2000, 2500));
   await log('reloading the page to finish the batch…');
   location.reload();
   return 'reload';
 }
+
+// The page's words with Dispatch's own panel hidden: its log holds copies of Meesho's earlier words, and a stale line was once read as this batch's answer.
+function pageText() {
+  const shown = panel ? panel.style.display : '';
+  if (panel) panel.style.display = 'none';
+  const t = document.body.innerText;
+  if (panel) panel.style.display = shown;
+  return t;
+}
+const saidAccepted = t => (t.match(/(\d+)\s*Orders?\s*accepted\s*successfully/i) || [])[1];
 
 // After the reload: press "okay" if it appears, then count what cleared.
 async function settleBatch(s) {
@@ -674,12 +698,7 @@ async function settleBatch(s) {
     return 'stop';
   }
   // Meesho's own answer, seen 2026-10-11: "6 Orders accepted successfully." + "Got it".
-  // ⚠️ READ WITH THE PANEL HIDDEN: its log already holds a copy of Meesho's earlier
-  // toast word for word, and that stale line was read as this batch's answer.
-  const shown = panel ? panel.style.display : '';
-  if (panel) panel.style.display = 'none';
-  const said = (document.body.innerText.match(/(\d+)\s*Orders?\s*accepted\s*successfully/i) || [])[1];
-  if (panel) panel.style.display = shown;
+  const said = saidAccepted(pageText()) || p.said;   // p.said: heard before the reload
   if (said !== undefined) await log('Meesho says ' + said + ' order(s) accepted successfully.');
   if (okay) {
     await log('pressing "' + txt(okay[0]) + '"');
@@ -744,7 +763,7 @@ async function settleBatch(s) {
   s2.batchFails = accepted ? 0 : (s2.batchFails || 0) + 1;
   s2.ts = Date.now(); await setState(s2);
   if (s2.batchFails >= MAX_BATCH_FAILS) {
-    await stop(s2, 'STOPPED — ' + MAX_BATCH_FAILS + ' batches in a row cleared nothing.');
+    await stop(s2, 'STOPPED — ' + MAX_BATCH_FAILS + ' batches in a row cleared nothing.' + (p.ids && p.ids.length ? ' Look at these orders by hand: ' + p.ids.join(', ') + '.' : ''));
     return 'stop';
   }
   return 'next';

@@ -273,13 +273,26 @@ Check-ins and Tools. On **Printing**, type each platform's cutoff, the time orde
 ready by, and how many minutes before it to remind you, then press **Save**.
 (Empty both boxes and save to remove it.) Add print times, or press **Print now**.
 
-Keep a Meesho seller tab open and signed in. Dispatch moves it to Ready to Ship and,
-one order at a time, presses **Label** and then the box's **Label** button for each
-order due by your cutoff whose label is not downloaded. The files also stay in your
+Before a Meesho or Flipkart print, Dispatch first accepts the waiting orders on that platform, by the same rules as **Accepting**
+
+on its own** (switch, portal tick, ticked SKUs). If that is off, it only prints what is already accepted.
+
+Keep a Meesho seller tab open and signed in. Dispatch moves it to Ready to Ship,
+ticks every order due by your cutoff whose label is not downloaded, presses **Label**
+above the list and then the box's **Label** button, so all labels come in one file. The list is
+scrolled to its end first, and a box of labels already waiting on the page is taken before anything is ticked (then press
+**Print now** once more for newer orders). Meesho's file can hold more or fewer labels than were ticked: Dispatch reads it,
+leaves out what was printed before, asks twice more for a label that did not come and names what is still missing. A label
+Dispatch made but never printed is taken again; one you made yourself is left. If you download a label file yourself while
+some of Dispatch's labels have no Yes, it asks whether you printed them (**Yes, printed** or **No**). Dispatch keeps its own
+list of order numbers and names the ones that left Ready to Ship (shipped or cancelled), or that Accept was pressed on and
+never arrived. The files also stay in your
 Downloads folder. The cropped labels open ready to print, and Dispatch asks whether
 you got them; only **yes** marks them printed. If the page looks different from
 what Dispatch knows, it stops and says what differs. A timed print waits until you
 have left the computer alone for three minutes.
+
+Flipkart works the same way from a Flipkart seller tab. Dispatch moves it to To Pack → Pending Label and ticks all orders of each "Dispatch by" group due by your cutoff and presses **Print Labels** once for the group (Flipkart then moves them to Pending RTD by itself). If the Label Cropper fails at that point, Dispatch keeps the labels for 2 days and prints them with the next print. The cropped labels print, and only when you answer **Yes** to "did you get them?" does Dispatch press **Mark RTD** on exactly those orders (a No presses nothing). The ready file is also saved in Downloads → Kartaan Dispatch Labels, with the date and time in its name. **Test: print one order** takes one order through all of it first.
 
 ---
 
@@ -694,7 +707,7 @@ copies nothing. It uses the `activeTab`, `scripting`, `contextMenus` and `clipbo
 
 ## Tool 6 — Use Dispatch from your AI
 
-Off until you turn it on. On the panel, Tools tab, the card **Use Dispatch from your AI** has one button, **Let my AI run Dispatch**. Pressing it makes the browser ask for one permission (to talk to the Kartaan Bridge on this computer); say yes and the card changes to **On — Kartaan Bridge found**. **Stop** turns it off again.
+Off until you turn it on. On the panel, Tools tab, the card **Use Dispatch from your AI** has one button, **Let my AI run Dispatch**. Pressing it makes the browser ask for one permission (to talk to the Kartaan Bridge on this computer); say yes and the card changes to **On — Kartaan Bridge found**. **Stop** turns it off again. It stays on when Dispatch reloads or Chrome is restarted.
 
 **What you need.** The Kartaan Bridge installed on this same computer, and an AI app of your choice on this same computer that works with MCP (today the Dispatch setup adds itself to Claude). An AI in a browser tab cannot reach it. Once the Bridge is installed, close Chrome fully and open it again. If your AI app was open during the install, restart it. If you installed the AI app after the Bridge and it does not show the Kartaan tools, double-click the Bridge program once more, then restart the AI app.
 
@@ -728,7 +741,7 @@ Nothing installs itself and nothing is forced on you.
 
 ## What it does with your information
 
-Nothing leaves your computer, with one exception, described below.
+Nothing leaves your computer, with two exceptions, described below.
 
 - No account, no login, no analytics, no tracking.
 - What it remembers — how far a run has got, which SKUs you ticked, where you
@@ -744,10 +757,16 @@ Nothing leaves your computer, with one exception, described below.
   `idle`, which only answers whether the computer was used in the last 3 minutes; and
   `activeTab` with `scripting`, used only when you choose Copy product details, to read the
   one product page you are looking at; and `contextMenus`, which puts that one line on the
-  right-click menu of those shop pages; and `clipboardWrite`, which only lets it put the
+  right-click menu of those shop pages; `identity`, which gets the Google pass for your
+  order record after you press Allow; and `clipboardWrite`, which only lets it put the
   copied product details on your clipboard.
 
-**The one exception:** once a day it reads a small public file on
+**Your order record:** if you keep one in the Label Cropper and press **Allow** on the Printing
+tab, your printed orders, with the buyer's name and address from the label, are written to your
+own Google Sheet. Nothing goes to Kartaan. Orders that still have to be written wait in your
+browser for at most 7 days.
+
+**The update check:** once a day it reads a small public file on
 `raw.githubusercontent.com` — in this extension's own public repository, the same
 place the download comes from — to find out the newest version number, so it can
 tell you. Nothing about you is sent; it is the same kind of request as opening a

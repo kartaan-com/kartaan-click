@@ -9,7 +9,7 @@ unless you want to reword it.
    your Microsoft account, and choose the **Microsoft Edge** program.
    There is no fee for Edge — unlike Chrome, which charges $5.
 2. Build the upload file: `node tools/make-zip.js`, which produces
-   `kartaan-dispatch-1.8.9.zip` with `manifest.json` at the top level.
+   `kartaan-dispatch-1.8.11.zip` with `manifest.json` at the top level.
 
 ## Listing fields
 
@@ -50,7 +50,7 @@ Orders arrive all day and each one has to be accepted before it can be packed. K
 
 It is off out of the box, and switching it on is not enough on its own: until you have ticked at least one SKU, it accepts nothing at all.
 
-Privacy: it collects nothing about you. No accounts, no tracking, no analytics. Everything it remembers stays in your own browser. It makes one network request in its life: once a day it reads a small public file in its own public GitHub repository to see whether a newer version is out, so it can tell you. Nothing about you is sent in it.
+Privacy: Kartaan receives nothing about you or your buyers. No tracking, no analytics. What it remembers stays in your own browser. If you keep an order record and press Allow, your printed orders are written to your own Google Sheet. It makes one network request itself: once a day it reads a small public file in its own public GitHub repository to see whether a newer version is out, so it can tell you. Nothing about you is sent in it.
 
 More free tools are on the way. Learn more at kartaan.com
 
@@ -85,15 +85,19 @@ No. All code is in the package.
 has to survive the page reloading mid-run. `storage` holds how far the run has got,
 which SKUs the user ticked and any daily number they set against each, how many of
 each SKU have been accepted today, the list of orders that were accepted, where the
-panel was dragged to, and the panel's log. All of it is local to the user's browser
-and none of it is transmitted.
+panel was dragged to, and the panel's log. It also holds, for at most 7 days, printed orders
+(with the buyer's name and address) that still have to be written to the user's own order
+sheet. None of it is sent to the publisher.
 
 *downloads* — the Print Labels tool exists to get shipping label files onto the
 user's disk. `downloads` is used to file each label into a "Kartaan Dispatch Labels"
 folder inside the user's own Downloads folder and to report whether it saved
 successfully. It is armed by the extension only in the seconds after the user
 presses Print Labels, and is completely inert at all other times: downloads the
-user starts themselves are never touched, renamed, moved, or cancelled.
+user starts themselves are never touched, renamed, moved, or cancelled. The one exception:
+for a finished download, the file name and originating site are checked, so that a
+Meesho label file the user downloaded by hand is not printed a second time; the
+file is not opened.
 
 *notifications* — shows the cutoff reminder you set in the panel, one small
 notice at the time you chose. It reads no page, and the times stay on your computer.
@@ -112,6 +116,10 @@ read; nothing is stored or sent.
 
 *contextMenus* — one right-click menu line, "Kartaan Dispatch: Copy product details", shown
 only on Amazon.in, Meesho and Flipkart shop pages. It reads nothing by itself.
+
+*identity* — asks Chrome for a Google access token with one scope, `drive.file`, after the user presses Allow. The token is handed to the
+user's own Label Cropper tab (kartaan.com/label-cropper), which writes the printed orders to the user's own order sheet with it. The
+extension never stores the token and reads nothing else from the Google account.
 
 *clipboardWrite* — puts those product details on the clipboard when the user chooses that line.
 It only writes; the clipboard is never read.
@@ -133,8 +141,8 @@ site is queried, and tabs on any other site are never looked at.
 `https://seller.flipkart.com/*` are required for the content scripts to run on
 those pages. `https://supplier.meesho.com/*` is required for the portal check-in
 script and for the order-accepting script, which runs only on the user's own
-Pending orders tab and reads only the SKU code and the dispatch-by date from each
-row. `https://storage.googleapis.com/*` is required for the label download: Meesho serves a seller's label PDF from its own Google storage link, and the extension reads that one file back (without cookies, only the label Chrome is saving at that moment) to hand it to the Label Cropper tab; nothing is sent anywhere else. `https://sellercentral.amazon.in/*` is required for the portal check-in
+Pending orders tab and reads only the order number, the SKU code and the dispatch-by
+date from each row. `https://storage.googleapis.com/*` is required for the label download: Meesho serves a seller's label PDF from its own Google storage link, and the extension reads that one file back (without cookies, only the label Chrome is saving at that moment) to hand it to the Label Cropper tab; nothing is sent anywhere else. `https://sellercentral.amazon.in/*` is required for the portal check-in
 content script alone — nothing on Amazon is ever clicked beyond its order tabs. That script does nothing at
 all unless the user has switched check-ins on AND the background worker confirms
 this tab is part of a round — which it does for a tab the extension opened, for a
@@ -152,12 +160,17 @@ download comes from — so users on a manual install can be told when a new vers
 exists. Nothing is sent in that request and no other site is accessed.
 
 **Is any user data collected?**
-No. There is no analytics, no tracking and no account. The extension makes exactly
-one network request in its life cycle — a once-a-day read of
+Not by the publisher: there is no analytics, no tracking and no publisher account or server.
+Declare on the store's data form: personally identifiable information (buyers' names and
+addresses on the labels) and authentication information (a Google access token). Both are
+handled only to write the user's own orders to the user's own Google Sheet, after the user
+presses Allow; the token is never stored. The use of information received from Google APIs
+adheres to the Chrome Web Store User Data Policy, including the Limited Use requirements.
+The extension itself makes one network request — a once-a-day read of
 `https://raw.githubusercontent.com/kartaan-com/kartaan-click/main/version.json`,
 a small public file in the extension's own repository containing
 the latest version number. It is a plain GET with no parameters, no identifiers
-and no request body. Nothing about the user or their browsing is transmitted.
+and no request body. Nothing about the user or their browsing is in it.
 
 **Testing instructions for the reviewer**
 Both tools sit behind logins the reviewer will not have — a SynLabs VMS operator
@@ -171,7 +184,8 @@ source, which is small:
   `XMLHttpRequest`.
 - `background.js` — three jobs: saving a shipping label, the once-a-day version
   check, and the scheduling half of the portal check-ins. Every download path in it
-  returns immediately unless the panel armed it within the last 60 seconds.
+  returns immediately unless the panel armed it within the last 60 seconds. (The Meesho print
+  run also notices a finished `Sub_Order_Labels` download, by name and site only.)
 - `content/checkin.js` — the portal check-in. It asks the background worker on
   every page load whether this tab is part of a round, and on almost every tab the
   answer is no and it does nothing for the life of the page. The answer is yes for
@@ -200,11 +214,12 @@ There is no `XMLHttpRequest` anywhere. The only URLs in the package are
 seller portals the user already works on, opened only for a check-in round — and
 `storage.googleapis.com` for Meesho's own label file (read back once per label, after the user presses Print), and
 `raw.githubusercontent.com` for the version file, which is read once a day, and
-`*.synlabs.io` for the VMS tool described above. Two further addresses appear in
-the package but are never requested by the extension: `kartaan.com`, the
-publisher's home page, set as `homepage_url` and linked from the panel; and `github.com`, which is the download address carried in the
-version file, the link to the manual on the panel, and referenced in the
-included README. Both are opened only if the user clicks them.
+`*.synlabs.io` for the VMS tool described above, and `kartaan.com/label-cropper/`, the
+publisher's label page, which the extension opens in a tab for each print: the labels are
+cropped inside that page in the user's own browser, and it writes the order record. One more
+address appears in the package but is never requested by the extension: `github.com`, which is
+the download address carried in the version file, the link to the manual on the panel, and
+referenced in the included README. It is opened only if the user clicks it.
 
 ## Screenshots
 

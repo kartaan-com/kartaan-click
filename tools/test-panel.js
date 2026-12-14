@@ -49,5 +49,16 @@ ok('cutoff from the panel: saved, 0 minutes, removed', () => { assert.deepStrict
 ok('cutoff from the panel: bad time or minutes save nothing', () => { for (const bad of ['25:00', '9:00']) assert.match(pr.cutoffWith(bad, '').error, /Pick a time/); for (const bad of ['1440', '-1', '1.5']) assert.match(pr.cutoffWith('09:00', bad).error, /0 to 1439/); });
 ok('what the panel saves is a cutoff the reminder accepts', () => assert.ok(require('../reminders.js').cutoffClean(pr.cutoffWith('23:00', '').cutoff)));
 ok('platform view carries the saved minutes', () => { assert.strictEqual(pr.platformView(saved, 'meesho', f).remindMin, 30); assert.strictEqual(pr.platformView(saved, 'amazon', f).remindMin, ''); });
+ok('order record line: hidden, all written, waiting before and after Allow, a CSV record', () => {
+  const v = (o, used = true) => pr.recordLine({ waiting: 0, why: '', off: false, allowed: false, ...o }, used);
+  assert.strictEqual(v({ off: true, waiting: 3 }), null); assert.deepStrictEqual(v({ off: true, why: 'W' }), { ok: false, text: 'W' }); assert.strictEqual(v({}, false), null);
+  assert.deepStrictEqual(v({}), { ok: true, text: 'Nothing waits to be written.' });
+  assert.deepStrictEqual(v({ waiting: 13 }, false), { ok: false, allow: true, text: '13 orders wait to be written. Allow Google once, and Dispatch writes them.' });
+  assert.deepStrictEqual(v({ waiting: 1, allowed: true, why: 'the computer is offline' }), { ok: false, allow: false, text: '1 order waits to be written: the computer is offline. Dispatch tries again by itself.' });
+  assert.strictEqual(v({ waiting: 2, allowed: true }).text, '2 orders wait to be written. Dispatch tries again by itself.');
+  for (const why of ['choose the CSV file first', 'the computer is offline']) { assert.strictEqual(v({ waiting: 2, why }).allow, false); assert.ok(v({ waiting: 2, why }).text.includes(why)); }
+  assert.strictEqual(v({ waiting: 2, allowed: true, why: require('../order-list.js').RECORD_NOT_ALLOWED }).allow, true);
+  const other = v({ waiting: 2, allowed: true, other: true, why: 'W' }); assert.strictEqual(other.allow, true); assert.match(other.text, /written: W\. Press Allow and choose the Google account that owns the sheet/);
+});
 console.log(n + ' checks passed in all');
-assert.strictEqual(n, 34);
+assert.strictEqual(n, 35);

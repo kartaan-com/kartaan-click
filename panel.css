@@ -316,6 +316,8 @@ body {
 .p-chip { display: inline-flex; gap: 6px; align-items: center; border: 1px solid var(--border-strong); border-radius: 14px; padding: 2px 10px; font-size: 13px; font-family: var(--font-mono); }
 .p-kv { display: grid; grid-template-columns: 130px 1fr; gap: 4px 12px; font-size: 13px; }
 .p-kv > :nth-child(odd) { color: var(--text-muted); }
+.p-record { font-size: 13px; }
+.p-record.p-state--no { color: color-mix(in srgb, var(--warn) 65%, var(--text)); }   /* --warn alone is too light to read on white (3.6 to 1; this is 5.6) */
 .p-said:empty { display: none; }
 .p-stack { display: flex; flex-direction: column; gap: 16px; }
 .p-stack[hidden] { display: none; }

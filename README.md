@@ -189,14 +189,15 @@ Only these two:
 
 It collects nothing about you. No accounts, no tracking, no analytics. Everything
 it remembers — how far a run has got, which SKUs you ticked, where you dragged the
-panel — stays in your own browser.
+panel — stays in your own browser. One exception: if you keep an order record in the Label
+Cropper and press **Allow**, your printed orders are written to your own Google Sheet.
 
 It asks for `storage` to remember those things between page loads, `downloads` to
 save shipping labels into your Downloads folder, and access to
 `raw.githubusercontent.com` for the update check above. The downloads permission is inert except in the seconds
 after you press Print Labels; files you download yourself are never touched.
 
-It makes exactly one network request in its life: once a day it reads a small
+It makes one network request itself: once a day it reads a small
 public file in this repository to see whether a newer version exists. Nothing about
 you is sent in it. See [PRIVACY.md](PRIVACY.md).
 

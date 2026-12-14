@@ -8,16 +8,18 @@ const { JSDOM } = require(process.env.KC_JSDOM ? path.join(process.env.KC_JSDOM,
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const wait = () => new Promise(r => setTimeout(r, 20));
 
-async function page(saved, level = 'granted', session = {}, grant = true, clipFails = false) {
+async function page(saved, level = 'granted', ai = {}, grant = true, clipFails = false) {
+  Object.assign(saved, ai);
   const dom = new JSDOM(read('panel.html').replace(/<script[^>]*><\/script>/g, ''), { runScripts: 'outside-only' });
-  const heard = [], sent = [], asked = [], msgs = [], copied = [];
+  const heard = [], sent = [], asked = [], msgs = [], copied = [], me = { google: [], refuse: false };
   const changed = o => heard.forEach(f => f(Object.fromEntries(Object.keys(o).map(k => [k, {}])), 'local'));
   Object.defineProperty(dom.window.navigator, 'clipboard', { value: { writeText: async t => { if (clipFails) throw new Error('no'); copied.push(t); } } });
   dom.window.chrome = {
     runtime: { getManifest: () => ({ version: '9' }), sendMessage(m, done) { sent.push(m.type); msgs.push(m); if (done) done({ ok: true }); } },
+    identity: { getAuthToken: async o => { me.google.push(o); if (me.refuse) throw new Error('The user did not approve access.'); return { token: 'T' }; }, clearAllCachedAuthTokens: async () => { me.google.push('forget'); } },
     permissions: { request: async p => { asked.push(p); return grant; } },
     notifications: { getPermissionLevel: async () => level },
-    storage: { onChanged: { addListener: f => heard.push(f) }, session: { get: async () => JSON.parse(JSON.stringify(session)) }, local: {
+    storage: { onChanged: { addListener: f => heard.push(f) }, local: {
       remove: async k => { delete saved[k]; changed({ [k]: 1 }); },
       get: async () => JSON.parse(JSON.stringify(saved)),
       set: async o => { Object.assign(saved, JSON.parse(JSON.stringify(o))); changed(o); } } },
@@ -35,11 +37,28 @@ async function page(saved, level = 'granted', session = {}, grant = true, clipFa
     [...box(n).querySelectorAll('button')].find(b => b.textContent === 'Save').click();
     await wait();
   };
-  return { d, sent, asked, msgs, copied, tabs, session: v => heard.forEach(f => f({ kcAiDrive: { newValue: v } }, 'session')), shown, box, said, save, set: o => dom.window.chrome.storage.local.set(o), elsewhere: k => heard.forEach(f => f({ [k]: {} }, 'sync')) };
+  return Object.assign(me, { d, sent, asked, msgs, copied, tabs, session: v => heard.forEach(f => f({ kcAiDrive: { newValue: v } }, 'local')), shown, box, said, save, set: o => dom.window.chrome.storage.local.set(o), elsewhere: k => heard.forEach(f => f({ [k]: {} }, 'sync')) });
 }
 
 const heads = host => [...host.querySelectorAll('th')].map(c => c.textContent);
 const rows = host => [...host.querySelectorAll('tbody tr')].map(r => ({ cls: r.className, cells: [...r.children].map(c => c.textContent) }));
+
+// The order record line (D1800): Google is asked only from his press, Dispatch is told only after he allowed it.
+async function orderRecordLine() {
+  const waiting = { kcOrders: { meesho: { 11: { printed: 5 }, 12: { printed: 5 } } } };
+  const none = await page({}); assert.doesNotMatch(none.shown(), /Order record/, 'nothing printed yet: no line');
+  const p = await page(waiting), line = () => p.d.querySelector('.p-record'), allow = () => [...p.d.querySelectorAll('button')].find(b => b.textContent === 'Allow');
+  assert.match(line().textContent, /^2 orders wait to be written\. Allow Google once/); const told = () => p.sent.filter(t => t === 'KC_RECORD_SEND').length; assert.deepStrictEqual([told(), p.google.length], [0, 0]);
+  p.refuse = true; allow().click(); await wait();
+  assert.match(p.said(), /Google was not allowed: .*not approve/); assert.ok(!allow().disabled); assert.strictEqual(told(), 0);
+  p.refuse = false; allow().click(); await wait();
+  assert.strictEqual(JSON.stringify(p.google), '[{"interactive":true},{"interactive":true}]'); assert.strictEqual(told(), 1); assert.match(p.said(), /Google is allowed/);
+  // The account Chrome used does not own the sheet: Allow is back, and Chrome forgets that account before it asks again.
+  p.set({ kcRecord: { held: [], why: require('../order-list.js').recordWhy('Google answered 404'), allowed: true } }); await wait();
+  assert.match(line().textContent, /choose the Google account that owns the sheet/); allow().click(); await wait(); assert.strictEqual(JSON.stringify(p.google.slice(2)), '["forget",{"interactive":true}]'); assert.ok(!allow().disabled, 'the same wrong account again: he can press once more');
+  p.set({ kcRecord: { held: [], why: '', allowed: true }, kcOrders: {} }); await wait();
+  assert.strictEqual(line().textContent, 'Nothing waits to be written.'); assert.ok(line().classList.contains('p-state--yes')); assert.ok(!allow());
+}
 
 // The Check-ins tab: moved off the old Settings page. What is shown is what is saved, and nothing leads back there.
 // The Tools tab's "Use Dispatch from your AI" card (R051): the press asks the browser permission first, then sends the switch; Stop sends it off with no permission asked.
@@ -299,8 +318,8 @@ async function acceptingTab() {
   const dot = () => p.tabs[1].classList.contains('p-tab--dot');
   assert.ok(dot(), 'a platform with print times and no cutoff marks the Printing tab');
   assert.match(p.box('Flipkart').textContent, /Print times09:00/);
-  // D1734: only Meesho has the one-order test button, and it asks for exactly one order; Print now still asks for all.
-  assert.match(p.box('Meesho').textContent, /Test: print one order/); assert.doesNotMatch(p.box('Flipkart').textContent + p.box('Amazon').textContent, /Test: print one order/);
+  // D1734 + R943: Meesho and Flipkart have the one-order test button, and it asks for exactly one order; Print now still asks for all.
+  assert.match(p.box('Meesho').textContent, /Test: print one order/); assert.match(p.box('Flipkart').textContent, /Test: print one order/); assert.doesNotMatch(p.box('Amazon').textContent, /Test: print one order/);
   { const before = p.msgs.length; const bs = [...p.box('Meesho').querySelectorAll('button')]; bs.find(b => b.textContent === 'Test: print one order').click(); bs.find(b => b.textContent === 'Print now').click();
     assert.deepStrictEqual(p.msgs.slice(before).map(m => [m.type, m.platform, m.only]), [['KC_PRINT_NOW', 'meesho', 1], ['KC_PRINT_NOW', 'meesho', 0]]); }
   const values = n => [...p.box(n).querySelectorAll('input')].slice(0, 2).map(i => i.value);
@@ -334,6 +353,7 @@ async function acceptingTab() {
   await aiCardTab();
   await checkinsTab();
   await printRuns();
+  await orderRecordLine();
 
   const { drift } = require('./drift.js');
   const live = body => async () => ({ ok: true, status: 200, text: async () => body });

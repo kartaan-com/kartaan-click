@@ -133,6 +133,9 @@ function build(version, extra = {}, perms = RUNNING) {
   const out = cp.spawnSync(process.execPath, [cli, tmp], { encoding: 'utf8' });
   assert.strictEqual(out.status, 0); assert.ok(/stamp written: version \d/.test(out.stdout), out.stdout);
   assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(tmp, 'build-stamp.json'), 'utf8')), s);
+  // A test file beside the build may keep its own notes, never write into the lists the seller reads (R1044).
+  fs.writeFileSync(path.join(tmp, 'probe-x.js'), "chrome.storage.local.set({ kcTestNotes: [] });"); assert.strictEqual(cp.spawnSync(process.execPath, [cli, tmp]).status, 0);
+  fs.writeFileSync(path.join(tmp, 'probe-x.js'), "printNote('meesho', 'TEST');"); const no = cp.spawnSync(process.execPath, [cli, tmp], { encoding: 'utf8' }); assert.strictEqual(no.status, 1); assert.match(no.stderr, /probe-x\.js/);
   fs.rmSync(tmp, { recursive: true, force: true });
   console.log('stamp: all passed');
 })().catch(e => { console.error(e); process.exit(1); });
