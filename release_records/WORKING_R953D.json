@@ -19,8 +19,8 @@
   },
   {
    "what": "The orders missing since 13 Dec 20:34, from their real label files",
-   "result": "20 of 20 written: 12 Meesho (13 labels, one order has two parcels) and 8 Flipkart, rows 1736 to 1755. One row per order.",
-   "pass": true
+   "result": "20 written, one row per order; 17 were right. FAILED on 3: their label files (08:14 and 09:14) were another business's, taken by the test from the Downloads folder that all Chrome profiles on the HP share. The test chose the files, not Dispatch. The 3 rows were taken out on his yes the same day; the sheet ends at row 1752.",
+   "pass": false
   },
   {
    "what": "The same orders sent again, each at least twice",
@@ -71,6 +71,11 @@
    "what": "His list of print runs on the panel during these tries (R1044)",
    "result": "FAILED: the test file wrote its answers there and pushed his own lines out; he saw them as errors. His 19 real lines were put back and read (13:23), no test line is left. tools/make-stamp.js now refuses an HP build whose test file writes into a list he sees.",
    "pass": false
+  },
+  {
+   "what": "Can Dispatch itself write another business's order (asked after the 3 wrong rows)?",
+   "result": "Read in the code and in its own records. A label file comes only from the seller tab the run itself uses, in its own Chrome profile: bytes from that tab, or the download that tab started. No code opens the Downloads folder, and the order list, kept rows and kept labels are per profile. Live: its download notes of 13-14 Dec list this profile's own label files and neither of the other business's two. On the HP one profile runs this build. STILL OPEN: if a second seller account signs in inside the SAME Chrome profile, its orders go to the same sheet; nothing compares the seller's name on the label.",
+   "pass": true
   }
  ],
  "not_tried": [
@@ -79,5 +84,5 @@
   "A real Mark RTD on Flipkart reaching the sheet.",
   "A real second Google account that does not own the sheet."
  ],
- "result": "PENDING (not a PASS for the round): the two FAILs above are fixed; a real Accept and a real print are still to be seen."
+ "result": "PENDING (not a PASS for the round): the FAILs above are fixed or were the test's own; a real Accept and a real print are still to be seen."
 }
