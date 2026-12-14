@@ -86,6 +86,11 @@ const printSay = (title, message, buttons, id) => chrome.notifications.create(id
   type: 'basic', iconUrl: 'icons/icon128.png', title: 'Kartaan Dispatch — ' + title, message,
   ...(buttons ? { buttons: buttons.map(t => ({ title: t })), requireInteraction: true } : {}),
 });
+// Dispatch's order list (order-list.js). It never stops a print: trouble with it is said in the run list.
+const printList = async (p, ids, fields) => {
+  if (typeof kcOrdersNote !== 'function' || !ids.length) return;
+  await kcOrdersNote(p, ids, fields).catch(e => printNote(p, 'The order list could not be written: ' + (e && e.message || e)));
+};
 // One line of what a run did, kept for the panel. `bridge` is 'ok' or the cropper's own reason, when the run got as far as asking it.
 async function printNote(p, text, bridge) {
   const log = (await chrome.storage.local.get(PRINT_LOG))[PRINT_LOG] || [];
@@ -260,7 +265,11 @@ async function printStart(p, at, since = Date.now(), byHand = false, only = 0) {
     if (!r.ok && flipkartLost) left = ' The Flipkart order(s) already moved to Pending RTD (Flipkart does that when Print Labels is pressed); their label file(s) are in your Downloads folder. Nothing was marked.';
     if (!r.ok) return await stop('Labels were not made: ' + r.reason + ' Nothing was printed.' + left, r.reason);
     // Meesho's file may not hold exactly what was ticked: what came is read from it, and only what was not printed before goes to paper.
-    const came = p === 'meesho' && fetched && r.rows.length && typeof mlwCheckFile === 'function' ? await mlwCheckFile(got, r, bridgeRun, mlwIo.markMade, kcDropPages) : null;
+    let came = p === 'meesho' && fetched && r.rows.length && typeof mlwCheckFile === 'function' ? await mlwCheckFile(got, r, bridgeRun, mlwIo.markMade, kcDropPages) : null;
+    if (came && came.missing && came.missing.length) {   // another try for the labels that did not come, each in a window of its own (R981)
+      const again = async ids => { const w = await printOwn(p); try { return await source(shipBy, { byHand, ids, ...(w ? { tab: w } : {}) }); } finally { if (w) await printOwnClose(p); } };
+      came = await mlwRetry(came, again, bridgeRun, mlwIo.markMade, kcDropPages);
+    }
     if (came) r = came.r;
     if (came && came.none) return await stop('Nothing to print. ' + came.note);
     const mode = ((saved[PRINT_KEY] || {})[p] || {}).mode;
@@ -274,6 +283,7 @@ async function printStart(p, at, since = Date.now(), byHand = false, only = 0) {
       : r.rows.filter(o => o && typeof o.orderId === 'string' && !r.alreadyPrinted.includes(o.orderId)).map(o => o.orderId);
     const rec = { at, state: 'asked', orderIds, n: r.count.ordersOut, ...(got && !Array.isArray(got) && got.markJob ? { mark: { ...got.markJob, ordersOut: r.count.ordersOut, leftOut: (r.leftOut || []).length } } : {}), msg: 'Printed ' + r.count.ordersOut + ' — did you get ' + r.count.ordersOut + '? ' + r.count.text + (got && !Array.isArray(got) && got.note ? ' ' + got.note : '') + (came && came.note ? ' ' + came.note : '') + (after ? ' ' + after : '') + (r.record && r.record.saved === false ? ' NOT written to your order record: ' + String(r.record.reason || 'no reason given').slice(0, 160) + '.' : '') };
     await runPut(p, rec);
+    await printList(p, orderIds, { made: Date.now() });
     await printNote(p, rec.msg, 'ok');
     return printShow(p, rec);
   } catch (e) {
@@ -329,10 +339,13 @@ const printClick = (id, button) => printSerial(async () => {
       await printShow(p, rec);   // the tapped pop-up is gone: bring it back so he can answer again
       return printSay(printName(p), 'The labels were printed, but Dispatch could not record it (' + (e && e.message || e) + '). Answer again, or they print again next time.');
     }
+    await printList(p, rec.orderIds, { printed: Date.now() });
   }
   await runEnd(p);
   const marked = button === 0 && rec.mark && typeof fkwMarkAfterYes === 'function' ? await fkwMarkAfterYes(rec.mark) : '';   // Flipkart: Mark RTD only now, on his Yes
   await printNote(p, button === 0 ? 'Answered: got them. Marked as printed.' + (marked ? ' ' + marked : '') : 'Answered: no. Not marked as printed.' + (rec.mark ? ' Mark RTD was not pressed.' : ''));
+  const all = /^Mark RTD pressed on (\d+) of \1 order/.exec(marked);   // RTD goes on the list only when every printed order was pressed
+  if (all && Number(all[1]) === rec.orderIds.length) await printList(p, rec.orderIds, { rtd: Date.now() });
   if (marked) await printSay(printName(p), marked);
   if (button !== 0) await printSay(printName(p), 'Not marked as printed.' + (p === 'meesho' ? PRINT_MEESHO_LEFT : rec.mark ? ' Mark RTD was not pressed: the order(s) wait on Flipkart > Pending RTD.' : ' They will be offered again at the next print time.'));
   if (rec.pendingAt && printPlan(await chrome.storage.local.get([PRINT_KEY, 'kcCutoff']), p).due !== null) await printOffer(p, rec.pendingAt, 'Time to print. Print now?');   // the print time that came while this question was open

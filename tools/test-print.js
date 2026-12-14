@@ -622,7 +622,6 @@ async function check(name, fn) {
     on = true; boom = true; order.length = 0; await run('flipkart'); assert.deepStrictEqual(order, ['labels flipkart']); assert.ok(/accepted: no page/.test(said()), said());
     delete global.autoSettings; delete global.acceptOff; delete global.startAcceptRun; delete global.ACCEPT_STATE_KEY;
   });
-  if (failed) { console.log(failed + ' check(s) failed'); process.exit(1); }
   await check('R982: Meesho\'s file is checked after cropping: the question and a Yes go by what came, not by what was ticked', async () => {
     await setup(); P.printSources.meesho = made; global.mlwIo = { markMade: 'M' }; global.kcDropPages = 'D'; const got = [];
     global.mlwCheckFile = async (...a) => { got.push(a.slice(2)); return { r: answer(['A', 'X']), orderIds: ['A', 'X'], note: 'Meesho also had X.' }; };
@@ -638,5 +637,28 @@ async function check(name, fn) {
     await main('amazon', T(15, 13, 0)); await main('amazon', T(15, 18, 0));
     assert.strictEqual(store.kcPrintLog.filter(e => /cannot fetch/.test(e.text)).length, 1, JSON.stringify(store.kcPrintLog)); assert.ok(!store.kcPrintRun_amazon);
   });
+  await check('R981: the order list gets made at the question, printed on his Yes, RTD only when every one was pressed; trouble with it never stops a print', async () => {
+    const list = []; global.kcOrdersNote = async (p, ids, f) => { list.push([p, ids.join(), Object.keys(f)[0]]); };
+    const run = async (p, said) => { list.length = 0; global.fkwMarkAfterYes = async () => said; await setup(['18:00'], [p]); bridgeImpl = async () => answer(['A', 'B']);
+      P.printSources[p] = async () => ({ files: [{ name: 'l.pdf', base64: 'JVBERg==' }], orderIds: ['A', 'B'], ...(p === 'flipkart' ? { markJob: { before: [], labels: 1 } } : {}) });
+      await main(p, T(15, 18, 0)); assert.deepStrictEqual(list, [[p, 'A,B', 'made']]); await click(idOf(p), 0); };
+    await run('meesho', ''); assert.deepStrictEqual(list.slice(1), [['meesho', 'A,B', 'printed']]);
+    await run('flipkart', 'Mark RTD pressed on 2 of 2 order(s).'); assert.deepStrictEqual(list.slice(1).map(x => x[2]), ['printed', 'rtd']);
+    for (const said of ['Mark RTD pressed on 1 of 2 order(s).', 'Mark RTD pressed on 1 of 1 order(s).', 'Mark RTD NOT pressed: nothing.']) { await run('flipkart', said); assert.deepStrictEqual(list.slice(1).map(x => x[2]), ['printed'], said); }
+    global.kcOrdersNote = async () => { throw new Error('disk full'); }; await setup(); bridgeImpl = async () => answer(['A']); await main('meesho', T(15, 18, 0));
+    assert.strictEqual(store.kcPrintRun_meesho.state, 'asked'); assert.ok(store.kcPrintLog.some(e => /order list could not be written: disk full/.test(e.text)));
+    delete global.kcOrdersNote; delete global.fkwMarkAfterYes;
+  });
+  await check('R981: labels that did not come are asked for again in a window of their own, the one-order test too', async () => {
+    const asked = [], opened = [], shut = []; global.openInOwnWindow = async () => { opened.push(1); return { id: 5 }; }; global.closeOwnWindow = async k => { shut.push(k); }; global.meeshoOrdersUrl = async () => 'u';
+    global.mlwIo = { markMade: 'M' }; global.kcDropPages = 'D'; global.mlwCheckFile = async (g, r) => ({ r, orderIds: ['A'], missing: ['B'], note: '' });
+    global.mlwRetry = async (came, walk) => { await walk(came.missing); return { r: answer(['A', 'B']), orderIds: ['A', 'B'], note: 'Got B on another try.' }; };
+    const source = async (by, o) => { asked.push(o); return { files: [{ name: 'l.pdf', base64: 'JVBERg==' }], orderIds: ['A', 'B'] }; };
+    await setup(); P.printSources.meesho = source; await main('meesho', T(15, 18, 0));
+    assert.deepStrictEqual([asked.length, asked[1].ids, asked[1].tab, opened.length, shut.length], [2, ['B'], { id: 5 }, 2, 2]); assert.match(store.kcPrintRun_meesho.msg, /did you get 2\?.*Got B on another try\./);
+    asked.length = 0; await setup(); P.printSources.meesho = source; setNow(T(15, 10, 0)); await new Promise(r => { handlers.msg({ type: 'KC_PRINT_NOW', platform: 'meesho', only: 1 }, { id: 'self', url: 'chrome-extension://self/panel.html' }, r); }); assert.deepStrictEqual([asked.length, asked[0].only, asked[1].ids], [2, 1, ['B']]);
+    for (const k of ['openInOwnWindow', 'closeOwnWindow', 'meeshoOrdersUrl', 'mlwIo', 'kcDropPages', 'mlwCheckFile', 'mlwRetry']) delete global[k];
+  });
+  if (failed) { console.log(failed + ' check(s) failed'); process.exit(1); }
   console.log('print checks: all passed');
 })().catch(e => { console.error(e); process.exit(1); });

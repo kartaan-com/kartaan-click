@@ -108,8 +108,9 @@ ticked, the order is due within the number of days you chose, and you have not
 already reached the daily number you set for that SKU.
 
 To do that it reads, from the order rows on those two pages only: **the SKU code
-and the dispatch-by date**. On Flipkart the date is read from the group heading
-above the list; on Meesho it is read from the Dispatch Date column. It does not
+and the dispatch-by date**, and on Meesho also **the order number**. On Flipkart
+the date is read from the group heading above the list; on Meesho it is read from
+the Dispatch Date column. It does not
 read customer names, addresses, phone numbers, order values or payment details, and
 **nothing from those pages leaves your computer** — there is nowhere for it to go.
 
@@ -126,6 +127,11 @@ Four more things are written down, all in your own browser and none of them sent
 anywhere: which SKUs you ticked, the daily number you set against each, how many of
 each SKU have been accepted so far today, and a list of the orders it accepted.
 You can clear the list from the Accepting tab at any time.
+
+Dispatch also keeps its own order list, in your browser only: each order number with
+whether Accept was pressed on it, when its label was made and printed, and why it
+was closed. It is what stops an order being left out of a print. A line that is
+printed or closed is deleted after 14 days.
 
 Two smaller things are also written to the panel's own troubleshooting log on your
 computer, and are worth naming rather than glossing over: if a box comes up that it

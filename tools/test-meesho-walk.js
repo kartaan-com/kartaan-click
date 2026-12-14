@@ -256,15 +256,44 @@ const bulkAnswer = a => m => m.type === 'KC_LABEL_BULK' ? a : (m.type === 'KC_LA
     ({ out, calls } = await run({ rows: [row('A', 1), row('P', 2), row('X', 3), row('H', 4)], alreadyPrinted: ['P'] }));
     assert.deepStrictEqual(calls.cut, ['ALL', [2, 4]]); assert.deepStrictEqual(calls.crop, { name: 'Meesho_labels.pdf', base64: 'CUT' }); assert.ok(out.r.second);
     assert.deepStrictEqual(out.orderIds, ['A', 'X']); assert.deepStrictEqual(calls.made, ['A', 'X']);
-    assert.match(out.note, /No label came for B, C/); assert.match(out.note, /also had X, printed too/); assert.match(out.note, /taken out of the file: P, H/);
+    assert.deepStrictEqual(out.missing, ['B', 'C']); assert.ok(!/No label came/.test(out.note), 'said only after the other tries'); assert.match(out.note, /also had X, printed too/); assert.match(out.note, /taken out of the file: P, H/);
     const first = { rows: [row('A', 1), row('P', 2)], alreadyPrinted: ['P'] };
     for (const over of [{ cut: null }, { crop: async () => ({ ok: false, reason: 'busy' }) }]) { const x = (await run(first, over)).out; assert.strictEqual(x.r, first); assert.match(x.note, /P were printed before and are in this print again: throw those/); }
     ({ out, calls } = await run({ rows: [row('P', 1), row('H', 2)], alreadyPrinted: ['P'] })); assert.ok(out.none && !calls.cut); assert.deepStrictEqual(out.orderIds, []);
     ok('the file is checked: nothing printed twice, fewer and more labels named, every label made remembered'); }
+  // Labels that did not come: the walk again for only those, twice at most (R981).
+  { const row = (orderId, page) => ({ orderId, page });
+    const first = (missing, none = false) => ({ r: { outputs: none ? ['unwanted'] : ['one'], rows: [], leftOut: [], alreadyPrinted: [], count: { ordersOut: none ? 9 : 1, text: 'first.' } }, orderIds: none ? [] : ['A'], missing, none, note: 'kept words.' });
+    const tries = async (came, files, extra = {}) => { const asked = [];
+      const walk = async ids => { asked.push(ids); if (extra.walk) return extra.walk(ids); const got = files[asked.length - 1] || []; return { files: got.length ? [got] : [], orderIds: got, note: 'none was picked.' }; };
+      const crop = async req => extra.crop || { ok: true, outputs: ['more-' + req.files[0].join('')], rows: req.files[0].map(row), leftOut: [], alreadyPrinted: [], count: { ordersOut: req.files[0].length } };
+      return { asked, out: await W.mlwRetry(came, walk, crop, async () => {}, () => null) }; };
+    let { asked, out } = await tries(first(['B', 'C']), [['B'], ['C']]);
+    assert.deepStrictEqual([asked, out.orderIds, out.r.outputs, out.r.count.ordersOut, out.missing, out.note], [[['B', 'C'], ['C']], ['A', 'B', 'C'], ['one', 'more-B', 'more-C'], 3, [], 'kept words.']);
+    ({ asked, out } = await tries(first(['B']), [['Z'], ['Z'], ['B']])); assert.strictEqual(asked.length, 2); assert.match(out.note, /No label came for B after 2 more tries: Dispatch tries again/);
+    ({ asked, out } = await tries(first(['B']), [])); assert.strictEqual(asked.length, 1); assert.match(out.note, /for B \(another try stopped: none was picked\.\)/); assert.deepStrictEqual(out.r.outputs, ['one']);
+    ({ out } = await tries(first(['B']), [['B']], { crop: { ok: false, reason: 'busy' } })); assert.match(out.note, /another try stopped: busy/); assert.deepStrictEqual(out.orderIds, ['A']);
+    ({ out } = await tries(first(['B']), [], { walk: async () => { throw new Error('you came back'); } })); assert.match(out.note, /another try stopped: you came back/); assert.deepStrictEqual(out.r.outputs, ['one']);
+    ({ out } = await tries(first(['B'], true), [['B']])); assert.deepStrictEqual([out.none, out.r.outputs, out.r.count.ordersOut, out.orderIds], [false, ['more-B'], 1, ['B']]);
+    ({ out } = await tries(first(['B'], true), [])); assert.ok(out.none && !out.orderIds.length);
+    ({ asked, out } = await tries(first([]), [])); assert.deepStrictEqual([asked, out.note, out.r.count.text], [[], 'kept words.', 'first.']);
+    ok('labels that did not come are asked for twice more, only those; what came is added, what did not is named, nothing in hand is lost'); }
+  // The order list is told what the tab shows before anything is picked, and its words go with the run; another try takes only the orders asked for.
+  { const calls = []; let t = io({ seen: async (r, whole) => { calls.push({ r, whole }); return ['List words.']; }, printed: async () => ['D'], answer: m => m.type === 'KC_LABEL_ROWS' ? { ok: true, tab: 6, rows } : { ok: true, said: 3 } });
+    let got = await W.meeshoLabelWalk(day(18, 12), t); assert.strictEqual(calls[0].whole, true); assert.strictEqual(calls[0].r.length, rows.length); assert.match(got.note, /List words\./);
+    assert.strictEqual(calls[0].r.find(x => x.orderId === 'D').notDownloaded, true, 'printed before is not a hand-made label');
+    for (const tab of [null, 9]) { t = io({ wait: async () => {}, seen: async (r, whole) => { calls.push({ whole }); return []; }, answer: m => m.type === 'KC_LABEL_ROWS' ? { ok: true, tab, rows } : { ok: true, said: 3 } }); await W.meeshoLabelWalk(day(18, 12), t); assert.strictEqual(calls[calls.length - 1].whole, false); }
+    got = await W.meeshoLabelWalk(day(1), io({ seen: async () => ['Lost words.'] })); assert.match(got.note, /none was picked.*Lost words\./);
+    got = await W.meeshoLabelWalk(day(18, 12), io(), true, 0, null, ['B']); assert.deepStrictEqual(got.orderIds, ['B']);
+    ok('the list sees the whole tab before the pick, a short or unnumbered list is not called whole, and another try takes only its orders'); }
   { const kept = {}; global.chrome = { storage: { local: { get: async k => (k in kept ? { [k]: kept[k] } : {}), set: async o => Object.assign(kept, o) } } };
-    kept.kcMadeMeesho = { OLD: Date.now() - 20 * 86400000 };
-    await W.mlwIo.markMade(['X']); assert.deepStrictEqual(await W.mlwIo.made(['X', 'Y', 'OLD']), ['X']); delete global.chrome; }
-  ok('made by Dispatch is kept in Chrome storage, and entries over 14 days drop');
+    Object.assign(global, require('../order-list.js'));
+    await W.mlwIo.markMade(['X']); assert.deepStrictEqual(await W.mlwIo.made(['X', 'Y']), ['X']);
+    const at = new Date(2026, 10, 18).getTime(), said = await W.mlwIo.seen([{ orderId: 'Y', due: at, notDownloaded: true }], true);
+    assert.deepStrictEqual(said, ['No longer on Ready to Ship (shipped or cancelled): X.']); assert.strictEqual(kept.kcOrders.meesho.Y.due, at);
+    kept.kcOrders.meesho.Z = { pressed: 1 }; assert.match((await W.mlwIo.seen([], true))[1], /pressed Accept on Z but they are not on Ready to Ship/);
+    global.chrome.storage.local.set = async () => { throw new Error('disk full'); }; assert.match((await W.mlwIo.seen([], true))[0], /could not be written: disk full/); delete global.chrome; }
+  ok('made by Dispatch is kept on the order list; what left the tab and what never arrived are said, and a list that cannot be written is too');
   { let reads = 0; global.chrome = { tabs: { get: async () => (++reads < 2 ? { id: 3, status: 'loading' } : { id: 3, status: 'complete', url: 'https://supplier.meesho.com/panel/v3/new/fulfillment/abc/orders/ready-to-ship' }), update: async () => { throw new Error('moved a page that was already right'); } } };
     const t = await W.mlwIo.toReady({ id: 3 }); assert.ok(/ready-to-ship/.test(t.url)); delete global.chrome; }
   ok('a window just opened: waits for the tab to have its address');

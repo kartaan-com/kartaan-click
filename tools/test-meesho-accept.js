@@ -9,12 +9,12 @@ const code = [/^async function runBatch[\s\S]*?\n}\n/m, /^async function settleB
 // pages: what the page shows at each look after "Accept Order"; the last one stays.
 function world(pages, pend) {
   let now = 0, looks = 0;
-  const logs = [], store = pend ? { P: pend } : {}, noted = [], panel = { style: { display: '' } };
+  const logs = [], store = pend ? { P: pend } : {}, noted = [], sent = [], panel = { style: { display: '' } };
   const box = { checked: false }, row = { sku: 'S', due: '1 Jan', cb: box };
   const c = {
     panel, PEND_KEY: 'P', PORTAL: 'meesho', PACE: { rowWaitMs: 10, confirmWaitMs: 10 }, MAX_BATCH_FAILS: 3,
     document: { body: { get innerText() { const t = pages[Math.min(looks++, pages.length - 1)]; return (panel.style.display === 'none' ? '' : ' 9 Orders accepted successfully ') + t; } } },
-    chrome: { storage: { local: { get: async k => ({ [k]: store[k] }), set: async o => Object.assign(store, o), remove: async k => { delete store[k]; } } } },
+    chrome: { storage: { local: { get: async k => ({ [k]: store[k] }), set: async o => Object.assign(store, o), remove: async k => { delete store[k]; } } }, runtime: { sendMessage: async m => { sent.push(m); if (c.deaf) throw new Error('nobody there'); } } },
     location: { reload: () => { c.reloaded = { looks, pend: store.P }; } },
     Date: { now: () => now }, sleep: async ms => { now += ms; }, rand: a => a,
     waitFor: async (fn, ms) => { for (const end = now + ms; ;) { const v = await fn(); if (v) return v; if (now > end) return null; now += 250; } },
@@ -26,7 +26,7 @@ function world(pages, pend) {
     RULES: { decide: () => ({ ok: true }), settings: async () => ({ enabled: true, sites: { meesho: true } }), noteAccepted: async (p, sku, at, n) => { noted.push(n); return { forSku: n, total: n }; } },
   };
   vm.createContext(c); vm.runInContext(code, c);
-  return { c, logs, store, noted, row, panel, looks: () => looks, clock: () => now };
+  return { c, logs, store, noted, sent, row, panel, looks: () => looks, clock: () => now };
 }
 const press = async w => { return w.c.runBatch({ dryRun: false, done: 0, limit: 100 }, { rows: [w.row] }, [w.row], { tally: {} }); };
 
@@ -48,5 +48,16 @@ let n = 0; const ok = name => { n++; console.log('ok ' + name); };
   w.store.P.at = 1;
   assert.strictEqual(await w.c.settleBatch({}), 'next'); assert.deepStrictEqual(w.noted, [2]);
   ok('the answer heard before the reload counts the batch when the page no longer shows it');
+  // The order numbers go to Dispatch's order list at the press, and are named when Accept keeps failing (R981).
+  w = world([sel, '1 Order accepted successfully']); w.row.id = '123456789'; await press(w);
+  assert.strictEqual(JSON.stringify(w.sent), JSON.stringify([{ type: 'KC_ORDERS_PRESSED', ids: ['123456789'] }])); assert.strictEqual(w.c.reloaded.pend.ids.join(), '123456789');
+  w = world([sel, '1 Order accepted successfully']); await press(w); assert.strictEqual(w.sent.length, 0);
+  w = world([sel, '1 Order accepted successfully']); w.row.id = '123456789'; w.c.deaf = true; assert.strictEqual(await press(w), 'reload'); assert.ok(w.logs.some(l => /order list could not be told: nobody there/.test(l)));
+  const idOf = vm.runInContext('(' + cut(/^const orderIdOf = .*$/m).replace(/^const orderIdOf = /, '').replace(/;\s*$/, '') + ')', Object.assign(w.c, { txt: el => el }));
+  assert.deepStrictEqual(['Order ID: 1234567 x', 'Order No. 7654321', 'Order ID: 12', 'no number'].map(idOf), ['1234567', '7654321', '', '']);
+  w = world(['the list'], { at: 1, n: 1, bySku: { S: 1 }, skuBefore: { S: 1 }, before: 1, ids: ['123456789'] });
+  w.c.Date.now = () => 1; w.c.pendingCount = () => 1; w.c.readRows = () => ({ rows: [{}], error: null }); w.c.rowsNow = () => [{ sku: 'S' }]; w.c.getState = async () => ({ running: true, batchFails: 2 });
+  assert.strictEqual(await w.c.settleBatch({}), 'stop'); assert.ok(w.logs.some(l => /3 batches in a row cleared nothing\. Look at these orders by hand: 123456789\./.test(l)), w.logs.join('|'));
+  ok('order numbers go on the list at the press, and are named when Accept keeps failing');
   console.log(n + ' checks passed');
 })().catch(e => { console.error('FAILED', e); process.exit(1); });

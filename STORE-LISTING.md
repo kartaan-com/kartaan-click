@@ -133,8 +133,8 @@ site is queried, and tabs on any other site are never looked at.
 `https://seller.flipkart.com/*` are required for the content scripts to run on
 those pages. `https://supplier.meesho.com/*` is required for the portal check-in
 script and for the order-accepting script, which runs only on the user's own
-Pending orders tab and reads only the SKU code and the dispatch-by date from each
-row. `https://storage.googleapis.com/*` is required for the label download: Meesho serves a seller's label PDF from its own Google storage link, and the extension reads that one file back (without cookies, only the label Chrome is saving at that moment) to hand it to the Label Cropper tab; nothing is sent anywhere else. `https://sellercentral.amazon.in/*` is required for the portal check-in
+Pending orders tab and reads only the order number, the SKU code and the dispatch-by
+date from each row. `https://storage.googleapis.com/*` is required for the label download: Meesho serves a seller's label PDF from its own Google storage link, and the extension reads that one file back (without cookies, only the label Chrome is saving at that moment) to hand it to the Label Cropper tab; nothing is sent anywhere else. `https://sellercentral.amazon.in/*` is required for the portal check-in
 content script alone — nothing on Amazon is ever clicked beyond its order tabs. That script does nothing at
 all unless the user has switched check-ins on AND the background worker confirms
 this tab is part of a round — which it does for a tab the extension opened, for a

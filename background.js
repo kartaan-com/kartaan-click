@@ -1605,6 +1605,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   return true;
 });
 
+// Accept was pressed on these Meesho orders (R981): they go on the order list.
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (!msg || msg.type !== 'KC_ORDERS_PRESSED' || !sender.tab || !Array.isArray(msg.ids) || typeof kcOrdersNote !== 'function') return;
+  kcOrdersNote('meesho', msg.ids, { by: 'dispatch', pressed: Date.now() })
+    .then(() => sendResponse({ ok: true }), e => sendResponse({ ok: false, reason: String(e && e.message || e) }));
+  return true;
+});
+
 // A tab that is gone cannot be the tab a run is using. Same reasoning as the
 // sign-in tabs: a number left lying about is a number that will one day belong to
 // something else.
@@ -1635,7 +1643,7 @@ try {
 
 // Print times, the next-cutoff rule and the print step (its own file; nothing above depends on it).
 try {
-  importScripts('print-flow.js');
+  importScripts('order-list.js', 'print-flow.js');
 } catch (e) {
   console.log('[Kartaan Click] print flow did not load: ' + e);   // must never stop the rest of this file
 }

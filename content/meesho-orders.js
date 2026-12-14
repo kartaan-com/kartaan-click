@@ -167,6 +167,9 @@ function cellAt(tr, index) {
   return null;
 }
 
+// The order number written on a row or card, for Dispatch's order list (R981); '' when the page does not show one.
+const orderIdOf = el => (/order\s*(?:id|no)\.?\s*:?\s*(\d{6,})/i.exec(txt(el)) || [])[1] || '';
+
 function readTableRows(table) {
   const cols = columnIndexes(table);
   if (!cols) {
@@ -199,7 +202,7 @@ function readTableRows(table) {
           + 'was found in a different cell. Nothing was touched.', rows: [] };
       }
     }
-    rows.push({ tr, btn: btns[0], sku, due });
+    rows.push({ tr, btn: btns[0], sku, due, id: orderIdOf(tr) });
   }
   return { error: null, rows, layout: 'table' };
 }
@@ -260,7 +263,7 @@ function readCardRows() {
     const sla = valueBeside(card, CARD_SLA);
     // An order whose SKU or date could not be read is left alone. Never guessed at.
     if (!sku || !due) continue;
-    rows.push({ tr: card, btn, sku, due: due + (sla ? ' ' + sla : '') });
+    rows.push({ tr: card, btn, sku, due: due + (sla ? ' ' + sla : ''), id: orderIdOf(card) });
   }
   return { error: null, rows, layout: 'cards' };
 }
@@ -618,8 +621,9 @@ async function runBatch(s, read, picks, ctx) {
 
   // Written BEFORE the press, in its own key, so a batch that went through is
   // counted even if the run is stopped or the tab dies straight afterwards.
+  const ids = batch.map(r => r.id).filter(Boolean);
   await chrome.storage.local.set({ [PEND_KEY]: { at: Date.now(), n: batch.length, before, bySku,
-    skuBefore, due: batch[0].due } });
+    skuBefore, due: batch[0].due, ids } });
 
   await log('pressing the bottom-right "' + txt(bulk[0]) + '" for ' + batch.length + ' ticked row(s)');
   await humanClick(bulk[0], true);
@@ -635,6 +639,8 @@ async function runBatch(s, read, picks, ctx) {
   await log('box "Accepting orders" — pressing "Accept Order"');
   await sleep(rand(600, 1400));
   await humanClick(yes, true);
+  // On Dispatch's order list as pressed; the next print looks for them on Ready to Ship (R981).
+  if (ids.length) chrome.runtime.sendMessage({ type: 'KC_ORDERS_PRESSED', ids }).catch(e => log('the order list could not be told: ' + e.message));
 
   await sleep(rand(1000, 1500));
   await dumpOverlays('1.5s after the press');
@@ -755,7 +761,7 @@ async function settleBatch(s) {
   s2.batchFails = accepted ? 0 : (s2.batchFails || 0) + 1;
   s2.ts = Date.now(); await setState(s2);
   if (s2.batchFails >= MAX_BATCH_FAILS) {
-    await stop(s2, 'STOPPED — ' + MAX_BATCH_FAILS + ' batches in a row cleared nothing.');
+    await stop(s2, 'STOPPED — ' + MAX_BATCH_FAILS + ' batches in a row cleared nothing.' + (p.ids && p.ids.length ? ' Look at these orders by hand: ' + p.ids.join(', ') + '.' : ''));
     return 'stop';
   }
   return 'next';
