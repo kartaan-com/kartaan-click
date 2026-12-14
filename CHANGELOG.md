@@ -3,7 +3,9 @@
 Newest first. Every released version has an entry here — the repository refuses a
 change whose version is not listed.
 
-## 1.8.10 — 9 December 2026
+## 1.8.10 — 14 December 2026
+
+Meesho printing no longer stops when Meesho's label count differs from the orders ticked: Dispatch reads which orders came, prints what was not printed before, asks twice more for a label that did not come and names what is still missing. Labels left waiting in Meesho's "Labels generated" box are taken. The Ready to Ship list is scrolled to its end, so orders further down are not missed. Dispatch keeps its own list of Meesho order numbers (accepted, label made, printed), and names orders that were shipped or cancelled, or that Accept was pressed on but that never arrived. If you download a Meesho label file yourself, it asks whether you printed them. Accepting waits for Meesho's answer before the page is loaded again. An order with two parcels is counted as two labels for one order.
 
 Flipkart labels now print by themselves, the way Meesho's do. Keep a Flipkart seller tab open and signed in: at a print time (or on **Print now**) Dispatch opens To Pack → Pending Label, ticks all orders due by your cutoff and presses **Print Labels** once for all of them, sends the label files through the Label Cropper and prints them. It presses **Mark RTD** only after you answer **Yes** to "did you get them?" (never on No, never for an order already waiting on Pending RTD before the run), and it saves the ready file in Downloads → Kartaan Dispatch Labels, with the date and time in its name, so a jam can be reprinted. **Test: print one order** is on the Flipkart card too. The old Flipkart label test button is gone. If the Label Cropper fails after Flipkart has made the labels, Dispatch keeps them for 2 days and prints them with the next print.
 

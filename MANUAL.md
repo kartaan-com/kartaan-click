@@ -279,8 +279,14 @@ on its own** (switch, portal tick, ticked SKUs). If that is off, it only prints 
 
 Keep a Meesho seller tab open and signed in. Dispatch moves it to Ready to Ship,
 ticks every order due by your cutoff whose label is not downloaded, presses **Label**
-above the list and then the box's **Label** button, so all labels come in one file. A label
-Dispatch made but never printed is taken again; one you made yourself is left. The files also stay in your
+above the list and then the box's **Label** button, so all labels come in one file. The list is
+scrolled to its end first, and a box of labels already waiting on the page is taken before anything is ticked (then press
+**Print now** once more for newer orders). Meesho's file can hold more or fewer labels than were ticked: Dispatch reads it,
+leaves out what was printed before, asks twice more for a label that did not come and names what is still missing. A label
+Dispatch made but never printed is taken again; one you made yourself is left. If you download a label file yourself while
+some of Dispatch's labels have no Yes, it asks whether you printed them (**Yes, printed** or **No**). Dispatch keeps its own
+list of order numbers and names the ones that left Ready to Ship (shipped or cancelled), or that Accept was pressed on and
+never arrived. The files also stay in your
 Downloads folder. The cropped labels open ready to print, and Dispatch asks whether
 you got them; only **yes** marks them printed. If the page looks different from
 what Dispatch knows, it stops and says what differs. A timed print waits until you

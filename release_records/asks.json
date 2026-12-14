@@ -1,0 +1,45 @@
+{
+ "record": "asks",
+ "product": "Kartaan Dispatch",
+ "round": "R981 with Round B (R943-F1), v1.8.10",
+ "commit": "the commit that carries this file",
+ "run_at": "2026-12-14",
+ "ran_by": "worker R981 run 2 (Sonnet 5.5)",
+ "asks": [
+  {
+   "id": "1",
+   "ask": "\"It has to work\": accept, print and RTD from one list, nothing left without being named",
+   "expected": "\"It has to work\": accept, print and RTD from one list, nothing left without being named",
+   "status": "built, not seen live",
+   "seen_how": "14 Dec HP: the earlier build of this round printed 13 Meesho labels for 12 orders (07:32); build 1.8.10.21 read 21 of 21 rows with nothing to print (07:52). The order list, extra tries, the hand-print question and ticking rows further down were checked on made-up and saved pages only. Flipkart has no order check after Accept: its pages show no order number. RTD is not on the list for Meesho"
+  },
+  {
+   "id": "2",
+   "ask": "Retry a label that was not made at every print, and remind (R1004)",
+   "expected": "Retry a label that was not made at every print, and remind (R1004)",
+   "status": "partly",
+   "seen_how": "made-up pages: asked for twice more in the same print and picked again at the next one. The reminder is not built"
+  },
+  {
+   "id": "3",
+   "ask": "One question for all platforms (R1005)",
+   "expected": "One question for all platforms (R1005)",
+   "status": "missing",
+   "seen_how": "not built in this round"
+  },
+  {
+   "id": "4",
+   "ask": "A log in his Drive, deleted after 180 days (R1018 B)",
+   "expected": "A log in his Drive, deleted after 180 days (R1018 B)",
+   "status": "missing",
+   "seen_how": "not built in this round"
+  },
+  {
+   "id": "B",
+   "ask": "Round B (R943-F1, inside this release): all due labels in one press, own window per run, accept before printing, Mark RTD only on his Yes",
+   "expected": "Round B (R943-F1, inside this release): all due labels in one press, own window per run, accept before printing, Mark RTD only on his Yes",
+   "status": "partly",
+   "seen_how": "12 and 13 Dec HP, Flipkart: 6 of 6 and 4 of 4 printed, Mark RTD 4 of 4 on 13 Dec; on 12 Dec Mark RTD was not pressed (no answer from the page), still open"
+  }
+ ]
+}
