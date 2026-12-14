@@ -65,6 +65,13 @@ async function meeshoLabelWalk(shipBy, io, byHand = false, only = 0, ownTab = nu
   const done = io.alive ? io.alive() : () => {};
   try { return await meeshoWalkRun(shipBy, io, byHand, only, ownTab); } finally { done(); }
 }
+// Press Label in the open "Labels generated" box and take the file Chrome saves.
+async function mlwTake(tabId, io, ask) {
+  const cap = io.capture(tabId);
+  try { await ask(tabId, { type: 'KC_LABEL_SAVE' }, true); return { ...(await cap.done), name: 'Meesho_labels.pdf' }; }
+  catch (e) { throw new Error('The labels were made on Meesho but Dispatch could not take the file (' + (e && e.message || e) + '). Dispatch takes them at the next print.'); }
+  finally { cap.stop(); }
+}
 async function meeshoWalkRun(shipBy, io, byHand, only, ownTab) {
   const stopIfUsed = async () => { if (!byHand && !(await io.idle())) throw Object.assign(new Error('you came back to the computer, so Dispatch stopped.'), { used: true }); };
   const ask = async (tabId, msg, afterPress = false) => {   // afterPress: the labels are already made, so the dialog's Label goes on even if he came back (else the box stays open and they are lost)
@@ -79,7 +86,13 @@ async function meeshoWalkRun(shipBy, io, byHand, only, ownTab) {
   const tab = await io.toReady(found);
   // After Click reloads itself, the open Meesho tab can still hold the old script and not answer: put the script back in, once, and ask again.
   if (io.revive && !(await io.call(tab.id, { type: 'KC_LABEL_CHECK' }))) await io.revive(tab.id);
-  await ask(tab.id, { type: 'KC_LABEL_CHECK' });
+  // 14 Dec: the table stayed empty for 20 s, twice. Wait a minute, then load the page once more and wait again; nothing is pressed yet.
+  if (io.reload) {
+    let c = await io.call(tab.id, { type: 'KC_LABEL_CHECK', waitMs: 60000 });
+    if (c && !c.ok && /orders table/.test(c.reason)) { await io.reload(tab.id); c = await io.call(tab.id, { type: 'KC_LABEL_CHECK', waitMs: 60000 }); }
+    if (c && c.openBox) return { files: [await mlwTake(tab.id, io, ask)], orderIds: [], openBox: c.openBox };   // which orders they are is read from the file (mlwCheckFile)
+  }
+  await ask(tab.id, { type: 'KC_LABEL_CHECK', waitMs: 60000 });
   // The list is read again, twice at most, while it shows fewer rows than its tab's number (a page that fills late); what is still missing is said, never passed over.
   let read = await ask(tab.id, { type: 'KC_LABEL_ROWS' });
   for (let again = 0; again < 2 && read.tab > (read.rows || []).length; again++) { await (io.wait || (ms => new Promise(r => setTimeout(r, ms))))(3000); read = await ask(tab.id, { type: 'KC_LABEL_ROWS' }); }
@@ -93,11 +106,7 @@ async function meeshoWalkRun(shipBy, io, byHand, only, ownTab) {
   const r = await io.call(tab.id, { type: 'KC_LABEL_BULK', subs: take.map(x => x.sub), waitMs: MLW_BULK_WAIT_MS });
   if (r && (r.ok || r.pressed)) await io.markMade(orderIds);
   if (!r || r.ok === false) throw new Error('Dispatch could not make the Meesho labels (' + (r && r.reason || 'no answer from the page') + '). Dispatch stopped.' + (r && r.pressed ? ' They may be made on Meesho: Dispatch takes them at the next print.' : ''));
-  const cap = io.capture(tab.id);
-  let file;
-  try { await ask(tab.id, { type: 'KC_LABEL_SAVE' }, true); file = { ...(await cap.done), name: 'Meesho_labels.pdf' }; }
-  catch (e) { throw new Error('The labels were made on Meesho but Dispatch could not take the file (' + (e && e.message || e) + '). Dispatch takes them at the next print.'); }
-  finally { cap.stop(); }
+  const file = await mlwTake(tab.id, io, ask);
   // Never skipped without a word: a date it cannot read, and a label made outside Dispatch.
   const last = new Date(shipBy).setHours(23, 59, 59, 999), left = [];
   const odd = rows.filter(x => x.notDownloaded && mlwDueDay(x.due, Date.now()) === null).length;
@@ -115,15 +124,16 @@ async function meeshoWalkRun(shipBy, io, byHand, only, ownTab) {
 // rows: order number and page); an order printed before, or whose label he made by hand, is cut out of the file and cropped again,
 // every label made is remembered so it is never lost, and every difference is named.
 // Returns { r: the cropper's answer to print, orderIds: what a Yes marks printed, note, none: nothing left to print }.
-async function mlwCheckFile(got, r, crop, markMade, drop) {
+async function mlwCheckFile(got, r, crop, markMade, drop, made = mlwIo.made) {
   const ids = [...new Set(r.rows.map(x => x && x.orderId).filter(Boolean))];
-  const skip = new Set([...r.alreadyPrinted, ...(got.handMade || [])]);
+  const mine = got.openBox ? await made(ids) : [], skip = new Set([...r.alreadyPrinted, ...(got.handMade || []), ...(got.openBox ? ids.filter(id => !mine.includes(id)) : [])]);
   const keep = ids.filter(id => !skip.has(id)), bad = ids.filter(id => skip.has(id)), missing = got.orderIds.filter(id => !ids.includes(id));
   const extra = keep.filter(id => !got.orderIds.includes(id));
   await markMade(keep);
   const note = [];
   if (missing.length) note.push('No label came for ' + missing.join(', ') + ': Dispatch tries again at the next print.');
-  if (extra.length) note.push('Meesho\'s file also had ' + extra.join(', ') + ', printed too.');
+  if (got.openBox) note.push('These labels were made earlier and were waiting on Meesho (' + got.openBox + ' in its box). Press Print now once more for newer orders.');
+  else if (extra.length) note.push('Meesho\'s file also had ' + extra.join(', ') + ', printed too.');
   if (bad.length && !keep.length) return { r, orderIds: [], none: true, note: 'Every label Meesho made was printed or made by hand before (' + bad.join(', ') + ').' };
   if (bad.length) {
     const cut = drop(got.files[0].base64, r.rows.filter(x => x && skip.has(x.orderId)).map(x => x.page));
@@ -181,6 +191,11 @@ const mlwIo = {
       if (now.status === 'complete' && /\/orders\/ready-to-ship\b/.test(now.url)) return now;
     }
     throw new Error('the Ready to Ship page did not open in time.');
+  },
+  reload: async tabId => {
+    await chrome.tabs.reload(tabId);
+    await new Promise(r => setTimeout(r, 1000));
+    for (const t0 = Date.now(); (await chrome.tabs.get(tabId)).status !== 'complete' && Date.now() - t0 < MLW_PAGE_WAIT_MS;) await new Promise(r => setTimeout(r, 500));
   },
   revive: tabId => chrome.scripting.executeScript({ target: { tabId }, files: ['content/meesho-labels.js'] }).catch(e => console.log('[Kartaan Click] could not put the Meesho script back: ' + e)),
   alive: () => { const t = setInterval(() => chrome.runtime.getPlatformInfo(() => void chrome.runtime.lastError), 20000); return () => clearInterval(t); },   // as cropper-bridge: an idle worker is stopped mid-walk
