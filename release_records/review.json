@@ -1,11 +1,12 @@
 {
  "record": "review",
- "commit": "c4063f764269ee0246d71df8921b8087a827ed71",
+ "commit": "a7ed2b449b9b3dac90e4be361f03fa6f78854d2e",
  "run_at": "2026-12-14",
- "tool": "A fresh Opus 5.5 sub-agent, read-only: the diff 7b040ae..f8a927f and what it calls, then each fix commit (2bbd768, c2db358)",
- "invoked_as": "general-purpose agent, model opus; briefed with the diff scope and what matters; no conclusion handed to it",
- "ran_by": "R981 run 2 (Sonnet 5.5). The reviewer wrote none of the code. 27 lines of 3fc42c6 were written by Opus 5.5.",
+ "tool": "R981: A fresh Opus 5.5 sub-agent, read-only: the diff 7b040ae..f8a927f and what it calls, then each fix commit (2bbd768, c2db358) || R953D: A fresh Opus 5.5 sub-agent, read-only: the diff 9ef12a4..4aef807 and what it calls, the Cropper's side of the messages, then each fix commit (9087f87, a2e4830, 118912f)",
+ "invoked_as": "R981: general-purpose agent, model opus; briefed with the diff scope and what matters; no conclusion handed to it || R953D: general-purpose agent, model opus; briefed with the diff scope and what must never happen; no conclusion handed to it",
+ "ran_by": "R981: R981 run 2 (Sonnet 5.5). The reviewer wrote none of the code. 27 lines of 3fc42c6 were written by Opus 5.5. || R953D: R953D run 1 (Opus 5.5). The reviewer wrote none of the code; the first draft of record-send.js is DeepSeek's.",
  "found": [
+  "R981 (7b040ae..c2db358):",
   "HIGH: the one-order test print dropped or wrote over Flipkart labels kept from an earlier print (reproduced). FIXED in 2bbd768; check added.",
   "MEDIUM: after an open box, or with kept Meesho labels, the Ready to Ship list was never read and the run could say nothing to print (reproduced). FIXED in 2bbd768.",
   "MEDIUM: rows were compared with the tab's order count, so an unread order could be logged as shipped or cancelled. FIXED in 2bbd768.",
@@ -18,6 +19,20 @@
   "The commit named here differs from c2db358, the code that was read, only in two test files (checks added) and release_records.",
   "The commit named here differs from c2db358, the code that was read, only in two test files (checks added) and release_records.",
   "The commit named here differs from c2db358, the code that was read, only in two test files (checks added) and release_records.",
-  "The commit named here differs from c2db358, the code that was read, only in two test files (checks added) and release_records."
+  "The commit named here differs from c2db358, the code that was read, only in two test files (checks added) and release_records.",
+  "R953D (9ef12a4..118912f):",
+  "No HIGH in any of the four passes. Clean on 118912f: no HIGH, MEDIUM or LOW open except the ones named below as left.",
+  "MEDIUM, reproduced: 'Accepted on' could take the time of a press Meesho did not accept. FIXED in 9087f87 (a new press replaces it; a lost one is forgotten).",
+  "MEDIUM, reproduced: an order record that was in use could switch off silently and drop waiting orders. FIXED in 9087f87 and, for a record that reads as Off after the page's saved data is cleared, in a2e4830: said once in the runs list and on the panel while it lasts.",
+  "MEDIUM, reproduced: waiting rows could stay longer than 7 days. FIXED in 9087f87.",
+  "MEDIUM, reproduced: the panel asked for Allow where Allow does not help (a CSV record). FIXED in 9087f87.",
+  "MEDIUM (second pass): the new checks would fail on GitHub's Node 20. FIXED in a2e4830; tried with the missing part taken away, not on a real Node 20.",
+  "LOW, fixed: printed = the time of his answer instead of the print; wrong words offline; 'Every printed order is written' could be false; the same order counted twice; Allow stayed grey; the 2 minute words; Allow pressed during a save; an older good row lost to an unread one; rows that cannot be saved not named; a seller who never had a record told his is off; a written order called not kept.",
+  "LOW, not fixed: his Yes can wait up to 2 minutes behind a send (the Cropper page takes one run at a time); if Chrome closes in that gap the question comes back.",
+  "LOW, not fixed: Microsoft Edge may not support the Google sign-in used here. Own row, R1046, before any Edge upload.",
+  "LOW, words only: the advice for a CSV record Chrome has to allow again was not tried in a real browser.",
+  "LOW, kept: a label he printed by hand gets the time of his answer, the print time is not known to Dispatch.",
+  "Open by ruling: two seller accounts in one Chrome profile would share one sheet. Own round, R1045.",
+  "The commit named here has the program files of 118912f."
  ]
 }
