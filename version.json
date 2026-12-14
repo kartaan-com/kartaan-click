@@ -1,5 +1,5 @@
 {
-  "version": "1.8.9",
+  "version": "1.8.11",
   "url": "https://github.com/kartaan-com/kartaan-click/releases/latest/download/kartaan-click.zip",
-  "notes": "You can now ask your AI app to run Dispatch through the Kartaan Bridge: set a cutoff, print labels, do a check-in round. It is off until you turn it on, on the Tools tab."
+  "notes": "Every order Dispatch prints is written to your order record, also when no one is signed in on the Label Cropper page: press Allow once on the Printing tab."
 }
