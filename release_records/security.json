@@ -1,34 +1,14 @@
 {
  "record": "security",
- "commit": "a7ed2b449b9b3dac90e4be361f03fa6f78854d2e",
- "run_at": "2026-12-14",
- "tool": "R981: The same fresh Opus 5.5 sub-agent || R953D: A second fresh Opus 5.5 sub-agent, read-only: the diff 9ef12a4..4aef807 with its history, then 9087f87 and a2e4830. The last few lines (118912f) were read by the reviewer of review.json, not by this reader",
- "invoked_as": "R981: same run as review.json || R953D: general-purpose agent, model opus; a security brief of its own, no conclusion handed to it",
- "ran_by": "R981: R981 run 2; the reader wrote none of the code || R953D: R953D run 1 (Opus 5.5); the reader wrote none of the code",
- "permissions_added": [
-  "identity (with one Google scope, drive.file)"
- ],
+ "commit": "012d58e375e38b6d1a0f63df54d27b71a3102b22",
+ "run_at": "2026-12-15",
+ "tool": "The same Fable sub-agent, a security section of its own in both reads",
+ "invoked_as": "same runs as review.json",
+ "ran_by": "worker R1059-D1 (Opus 5.5); the reader wrote none of the code",
+ "permissions_added": [],
  "found": [
-  "R981 (7b040ae..c2db358):",
-  "MEDIUM: kept Flipkart label files (buyer name and address) now stay in saved storage and PRIVACY.md did not say so. FIXED: said, and dropped after 2 days at the next print.",
-  "LOW: a label-named download from another site could raise the hand-print question. FIXED: a Meesho referrer is required.",
-  "LOW: order numbers reach the AI app through the run list; privacy text said counts and SKUs. FIXED in PRIVACY.md.",
-  "LOW: the 'Accept pressed' message was taken from any content script. FIXED: Meesho pages only.",
-  "LOW, by design (D1749): the AI switch is in saved storage, which content scripts can reach.",
-  "No new network destination, no permission change.",
-  "The commit named here differs from c2db358, the code that was read, only in two test files (checks added) and release_records.",
-  "The commit named here differs from c2db358, the code that was read, only in two test files (checks added) and release_records.",
-  "The commit named here differs from c2db358, the code that was read, only in two test files (checks added) and release_records.",
-  "The commit named here differs from c2db358, the code that was read, only in two test files (checks added) and release_records.",
-  "R953D (9ef12a4..118912f):",
-  "No HIGH. No way found for the Google pass to reach anyone but the Cropper tab Dispatch opened: exact tab, top frame, exact address, one port per run. It is never saved, logged, shown or given to the AI.",
-  "MEDIUM, reproduced: buyers' names and addresses could wait in storage past the 7 days PRIVACY.md promises when Allow is never pressed. FIXED in 9087f87, tried again with the clock 60 days on.",
-  "LOW: Chrome was asked for a pass before Allow was pressed. FIXED in 9087f87.",
-  "LOW: PRIVACY.md, STORE-LISTING.md, MANUAL.md and README.md said nothing is stored or sent. FIXED in 9087f87 and a2e4830; read against the code again.",
-  "LOW: two routes for text from the Cropper page skipped the filter that hides a pass (not exploitable). FIXED in 9087f87.",
-  "LOW: one real Meesho order number (no buyer data) was in a test file of this public repository. Replaced in 9087f87; still in the old history, own row R1047.",
-  "By design: after Allow a pass is also asked for while the record is Off; the privacy text says so. A script running inside the Cropper page itself could read the pass, which opens only files Kartaan made.",
-  "Checked and sound: message senders, no page text as markup, odd order ids, the client id is public by design, no secret in the diff or its history.",
-  "The commit named here has the program files of 118912f."
+  "Nothing a web page can newly start: no new listener, permission, download, fetch or eval; manifest.json changes the version only.",
+  "Nothing private newly shown or logged: the new stored words hold a platform name, a time and fixed words. Google's 400, 429 and 5xx now give fixed words instead of the raw reason.",
+  "MCP: click_status returns only those words; the print records it reads (they hold order numbers) are not returned by any tool."
  ]
 }
