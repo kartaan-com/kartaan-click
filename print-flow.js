@@ -161,7 +161,7 @@ async function runPut(p, rec) {
   const old = await runGet(p);
   if (old && old.at !== rec.at) await runClean(p, old.at);
   if (rec.state !== 'waiting') await chrome.alarms.clear(PRINT_WAIT + p);
-  await chrome.storage.local.set({ [PRINT_RUN + p]: rec });
+  await chrome.storage.local.set({ [PRINT_RUN + p]: rec.state === 'waiting' ? { ...rec, seen: Date.now() } : rec });   // seen: when a waiting print was last looked at
 }
 async function runEnd(p) {
   const old = await runGet(p);
@@ -346,7 +346,7 @@ async function printWait(p, at, since) {
   if (!(old && old.at === at && old.state === 'waiting')) {
     const rec = { at, state: 'waiting', since, msg: PRINT_WAIT_MSG };
     await runPut(p, rec); await printShow(p, rec);
-  }
+  } else await runPut(p, old);   // looked at again
   chrome.alarms.create(PRINT_WAIT + p, { delayInMinutes: 1 });
 }
 
@@ -416,7 +416,7 @@ async function printRecover() {
       const rec = await runGet(p);
       if (!rec) continue;
       if (rec.state === 'printing') await printOffer(p, rec.at, 'A print at ' + new Date(rec.at).toTimeString().slice(0, 5) + ' did not finish. Print now?');
-      else if (rec.state === 'waiting' && !(await chrome.alarms.get(PRINT_WAIT + p))) await printOffer(p, rec.at, 'The computer was off at the print time. Print now?');
+      else if (rec.state === 'waiting' && !(await chrome.alarms.get(PRINT_WAIT + p))) await (Date.now() - (rec.seen || 0) > PRINT_LATE_MS ? printOffer(p, rec.at, 'The computer was off at the print time. Print now?') : chrome.alarms.create(PRINT_WAIT + p, { delayInMinutes: 1 }));   // the alarm that woke this worker is already gone: only a wait nobody looked at for 5 minutes was off
       else if (again && !shown[(rec.state === 'asked' ? askId : goId)(p, rec.at)]) await printShow(p, rec);
     } catch (e) { printLog('recover', 'Something went wrong bringing back a print question: ')(e); }
   }

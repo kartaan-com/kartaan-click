@@ -28,12 +28,17 @@ async function world(over = {}) {
   for (const k of ['notifications', 'downloads', 'identity', 'action', 'scripting', 'permissions', 'contextMenus', 'sidePanel', 'webRequest', 'webNavigation', 'declarativeNetRequest', 'management']) chrome[k] = anyChrome(k === 'notifications' ? { getAll: async () => ({}) } : {});
   class D extends Date { constructor(...a) { a.length ? super(...a) : super(now); } static now() { return now; } }
   const add = (f, ms, every) => { const id = ++seq; timers.set(id, { f, at: now + (ms || 0), every }); return id; };
-  const c = vm.createContext({ chrome, console: { log() {}, warn() {}, error() {} }, Date: D, URL, navigator: { onLine: true }, fetch: async () => { throw new Error('no net'); }, crypto: globalThis.crypto, TextEncoder, TextDecoder, structuredClone, AbortController, AbortSignal,
+  let c; const on = { round: 0, print: 0, accept: 0 }, clash = [];
+  const settle = async () => { for (let i = 0; i < 60; i++) await new Promise(r => setImmediate(r)); };
+  // A fresh copy of the worker with the same saved records, as when Chrome wakes it for an alarm.
+  const boot = async () => {
+  timers.clear(); listeners.length = 0;
+  c = vm.createContext({ chrome, console: { log() {}, warn() {}, error() {} }, Date: D, URL, navigator: { onLine: true }, fetch: async () => { throw new Error('no net'); }, crypto: globalThis.crypto, TextEncoder, TextDecoder, structuredClone, AbortController, AbortSignal,
     setTimeout: (f, ms) => add(f, ms), clearTimeout: i => timers.delete(i), setInterval: (f, ms) => add(f, ms, ms), clearInterval: i => timers.delete(i) });
   c.self = c; c.globalThis = c;
   c.importScripts = (...fs_) => { for (const f of fs_) vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), c, { filename: f }); };
-  const settle = async () => { for (let i = 0; i < 60; i++) await new Promise(r => setImmediate(r)); };
-  c.importScripts('background.js'); await settle();
+  c.importScripts('background.js'); standIns();
+  };
   const run = s => vm.runInContext(s, c);
   // Moves the clock, firing timers and alarms in order. `each` is asked after every step.
   const go = async (ms, each) => {
@@ -44,20 +49,20 @@ async function world(over = {}) {
       const next = Math.min(t ? t[1].at : Infinity, a ? a[1] : Infinity);
       if (next > end) break;
       now = Math.max(now, next);
-      if (a && a[1] === next) { delete alarms[a[0]]; for (const l of listeners) l({ name: a[0], scheduledTime: a[1] }); }
+      if (a && a[1] === next) { delete alarms[a[0]]; if (over.sleeps && !timers.size) await boot(); for (const l of listeners) l({ name: a[0], scheduledTime: a[1] }); }
       else { if (t[1].every) t[1].at = now + t[1].every; else timers.delete(t[0]); t[1].f(); }
     }
     now = end; await settle();
   };
   // Portal visits and the print's own work are stand-ins: each says when it starts and ends.
-  const on = { round: 0, print: 0, accept: 0 }, clash = [];
   const enter = (k, what) => { on[k]++; if (on.print && (on.round || on.accept)) clash.push(what); events.push([k + '+', what, now]); };
   const leave = (k, what) => { on[k]--; events.push([k + '-', what, now]); };
-  c.enter = enter; c.leave = leave;
+  const standIns = () => { c.enter = enter; c.leave = leave;
   run(`visitOnce = async key => { enter('round', key); await new Promise(r => setTimeout(r, ${over.visitMs || 30000})); leave('round', key); return { site: key, done: [] }; };
        startAcceptPasses = ${over.accept ? 'startAcceptPasses' : 'async () => {}'};
        ${over.before ? '' : "acceptBeforePrint = async () => '';"}
-       for (const p of ['meesho', 'flipkart']) printSources[p] = async () => { enter('print', p); await new Promise(r => setTimeout(r, 60000)); leave('print', p); return []; };`);
+       for (const p of ['meesho', 'flipkart']) printSources[p] = async () => { enter('print', p); await new Promise(r => setTimeout(r, 60000)); leave('print', p); return []; };`); };
+  await boot(); await settle();
   return { run, go, local, alarms, events, clash, on, settle, now: () => now, at: (k, w) => (events.find(e => e[0] === k && (!w || e[1] === w)) || [])[2],
     status: () => [...run('turnWaiting')(clone(local))], log: () => (local.kcCheckinLog || []).map(e => e.idleNote || e.acceptNote || e.site).join(' | '), message: (m, url) => run('0') };
 }
@@ -196,6 +201,23 @@ test('a print that comes while the round starts accepting: the next portal is no
   round(w); await w.go(8 * MIN);
   const before = w.events.filter(e => e[0] === 'accept+' && e[2] < w.at('print+')).map(e => e[1]);
   assert.deepStrictEqual(before, ['flipkart']); assert.strictEqual(w.clash.length, 0); assert.ok(w.events.some(e => e[0] === 'round+' && e[2] >= w.at('print-')));
+});
+test('a print that waits for a quiet computer keeps its place when Chrome puts the worker to sleep (the HP, 15 Dec 20:30)', async () => {
+  let active = true; const w = await world({ sleeps: true, active: () => active, local: { ...times('meesho', '10:05') } });
+  await w.go(9 * MIN);
+  assert.strictEqual((w.local.kcPrintRun_meesho || {}).state, 'waiting', 'still waiting, not "the computer was off"');
+  round(w, false); await w.go(1000); assert.strictEqual(w.on.round, 0, 'no round goes before it');
+  active = false; await w.go(10 * MIN);
+  assert.ok(w.at('print+'), 'it prints by itself once the computer is quiet'); assert.strictEqual(w.clash.length, 0);
+  assert.ok(w.events.filter(e => e[0] === 'round+').every(e => e[2] >= w.at('print-')));
+});
+test('a waiting print is asked about, not printed, when the computer was really off', async () => {
+  const w = await world({ local: { ...times('meesho', '20:00'), kcPrintRun_meesho: { at: START - 20 * MIN, state: 'waiting', since: START - 20 * MIN, seen: START - 6 * MIN, msg: 'x' } } });
+  await w.go(3 * MIN); assert.strictEqual(w.local.kcPrintRun_meesho.state, 'offer'); assert.strictEqual(w.at('print+'), undefined);
+});
+test('a waiting print whose alarm Chrome lost a moment ago goes on waiting', async () => {
+  const w = await world({ local: { ...times('meesho', '20:00'), kcPrintRun_meesho: { at: START - 3 * MIN, state: 'waiting', since: START - 3 * MIN, seen: START - MIN, msg: 'x' } } });
+  await w.go(2 * MIN); assert.ok(w.at('print+'));
 });
 test('a round with no print about runs whole, once', async () => {
   const w = await world(); round(w); await w.go(4 * MIN);
