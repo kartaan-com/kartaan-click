@@ -15,7 +15,7 @@ async function page(saved, level = 'granted', ai = {}, grant = true, clipFails =
   const changed = o => heard.forEach(f => f(Object.fromEntries(Object.keys(o).map(k => [k, {}])), 'local'));
   Object.defineProperty(dom.window.navigator, 'clipboard', { value: { writeText: async t => { if (clipFails) throw new Error('no'); copied.push(t); } } });
   dom.window.chrome = {
-    runtime: { getManifest: () => ({ version: '9' }), sendMessage(m, done) { sent.push(m.type); msgs.push(m); if (done) done({ ok: true }); } },
+    runtime: { getManifest: () => ({ version: '9' }), sendMessage(m, done) { sent.push(m.type); msgs.push(m); if (me.hold) me.hold(done); else if (done) done({ ok: true }); } },
     identity: { getAuthToken: async o => { me.google.push(o); if (me.refuse) throw new Error('The user did not approve access.'); return { token: 'T' }; }, clearAllCachedAuthTokens: async () => { me.google.push('forget'); } },
     permissions: { request: async p => { asked.push(p); return grant; } },
     notifications: { getPermissionLevel: async () => level },
@@ -212,6 +212,29 @@ async function printRuns() {
   assert.doesNotMatch((await page({})).d.body.textContent, /print waits for|round waits for/);
 }
 
+// The answer card (R975, D1843): there only while a print waits for his answer, first on Printing, and it goes by itself.
+async function printAnswers() {
+  const at = 1765000000001, paper = Date.now();
+  assert.doesNotMatch((await page({ kcPrintRun_meesho: { state: 'waiting', at } })).shown(), /Did you get/);
+  const p = await page({ kcPrintRun_flipkart: { state: 'asked', at: at + 1, paper, n: 1 }, kcPrintRun_meesho: { state: 'asked', at, paper: paper - 5, n: 12 } });
+  const cards = () => [...p.d.querySelectorAll('.p-body > .p-stack:not([hidden]) .p-card')], card = () => cards()[0];
+  const boxes = () => [...card().querySelectorAll('.p-platform')], press = (i, t) => [...boxes()[i].querySelectorAll('button')].find(b => b.textContent === t);
+  assert.match(card().textContent, /^Did you get your labels\?/);
+  assert.match(boxes()[0].textContent, /^MeeshoPrinted 12 labels, .*Did you get 12\?Yes, got themNoNo = the same labels print again at the next print\.$/);
+  assert.match(boxes()[1].textContent, /^FlipkartPrinted 1 label, .*Did you get 1\?Yes, got themNoYes also presses Mark RTD\. No = Mark RTD is not pressed/);
+  const sentBefore = p.msgs.length; let reply; p.hold = done => { reply = done; };
+  press(0, 'Yes, got them').click(); press(0, 'No').click(); await wait(); assert.strictEqual(p.msgs.length, sentBefore + 1);
+  const { type, platform, print, got } = p.msgs[p.msgs.length - 1];
+  assert.deepStrictEqual([type, platform, print, got], ['KC_PRINT_ANSWER', 'meesho', String(at), true]);
+  assert.ok(press(0, 'No').disabled && !press(1, 'No').disabled, 'one answer at a time per print');
+  await p.set({ kcPrintLog: [] }); await wait(); assert.ok(press(0, 'Yes, got them').disabled, 'a redraw does not let him press twice');
+  reply({ ok: false, reason: 'could not record it' }); await wait(); assert.match(card().textContent, /Meesho: could not record it/); assert.ok(!press(0, 'No').disabled);
+  press(0, 'No').click(); assert.strictEqual(p.msgs[p.msgs.length - 1].got, false); reply({ ok: true });
+  await p.set({ kcPrintRun_meesho: null }); await wait(); assert.strictEqual(boxes().length, 1); assert.match(p.shown(), /Meesho: not marked as printed\./);
+  press(0, 'Yes, got them').click(); reply({ ok: true, said: 'Mark RTD pressed on 1 of 1 order(s).' }); await p.set({ kcPrintRun_flipkart: null }); await wait();
+  assert.doesNotMatch(p.shown(), /Did you get/); assert.match(p.shown(), /Flipkart: marked as printed\. Mark RTD pressed on 1 of 1/);
+}
+
 // The Accepting tab: what is shown is what is saved, a bad number falls to the safe value, and nothing is hidden.
 async function acceptingTab() {
   const fresh = {};
@@ -357,6 +380,7 @@ async function acceptingTab() {
   await aiCardTab();
   await checkinsTab();
   await printRuns();
+  await printAnswers();
   await orderRecordLine();
 
   const { drift } = require('./drift.js');

@@ -3,6 +3,10 @@
 Newest first. Every released version has an entry here — the repository refuses a
 change whose version is not listed.
 
+## 1.8.13 — 15 December 2026
+
+You can answer "did you get your labels?" on the Dispatch panel too, not only on the pop-up. While a print waits for your answer, it is at the top of the Printing tab with **Yes, got them** and **No**; the Yes there does what the pop-up's Yes does, Mark RTD on Flipkart included. Answered in one place, it goes from the other. The question now says what No means, the waiting pop-up says that it prints by itself, and a question left open for more than an hour no longer holds back an update of Dispatch. Your AI app can read the open questions and hand on your answer through MCP.
+
 ## 1.8.12 — 15 December 2026
 
 A print and a check-in never work at the same time. No check-in round, and no accepting after one, starts while a print runs, waits for you to leave the computer, or is due within 10 minutes: the round runs after the print. A print that comes during a round waits for the portal it is on, not for the whole round, and for an accept run until it is finished. After 10 minutes of waiting, that run is told to stop, gets time to end the order it is on, its window is closed, and the print goes. Two print times close together run one after the other. The Status card, and `click_status` over MCP, say which one is waiting. The Order record line says in plain words why Google refused (too much asked at once, a fault at Google, or lines it did not accept, often because the sheet has no empty rows left). Orders that could not be written are dropped after 7 days; Dispatch now says so once on day 5.
