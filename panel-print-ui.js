@@ -97,16 +97,16 @@ function askCard(saved, said) {
   const open = asksOpen(saved);
   if (!open.length) { askFailed.textContent = ''; return []; }
   const box = a => {
-    const answer = (label, cls, got) => { const b = button(label, cls + ' k-button--small', () => {
-      if (asking.has(a.print)) return;
-      asking.add(a.print); askFailed.textContent = ''; said.textContent = nameOf(a.platform) + ': saving your answer…'; draw();
+    const id = a.platform + a.print, answer = (label, cls, got) => { const b = button(label, cls + ' k-button--small', () => {
+      if (asking.has(id)) return;
+      asking.add(id); askFailed.textContent = ''; said.textContent = nameOf(a.platform) + ': saving your answer…'; draw();
       chrome.runtime.sendMessage({ type: 'KC_PRINT_ANSWER', platform: a.platform, print: a.print, got }, r => {
-        void chrome.runtime.lastError; asking.delete(a.print);
+        void chrome.runtime.lastError; asking.delete(id);
         const ok = r && r.ok;
-        said.textContent = ok ? nameOf(a.platform) + ': ' + (got ? 'marked as printed. ' + (r.said || '') : 'not marked as printed.') : '';
-        askFailed.textContent = ok ? '' : nameOf(a.platform) + ': ' + ((r && r.reason) || 'Dispatch did not answer. Press again.'); draw();
+        askFailed.textContent = ok ? '' : nameOf(a.platform) + ': ' + ((r && r.reason) || 'Dispatch did not finish. See "What the last runs did".');
+        said.textContent = ok ? nameOf(a.platform) + ': ' + (got ? 'marked as printed. ' + (r.said || '') : 'not marked as printed.') : askFailed.textContent; draw();
       });
-    }); b.disabled = asking.has(a.print); return b; };
+    }); b.disabled = asking.has(id); return b; };
     const n = el('div', 'p-platform', null, [el('div', 'p-row', null, [el('span', 'p-platform-name', nameOf(a.platform)),
       el('span', '', 'Printed ' + a.labels + (a.labels === 1 ? ' label, ' : ' labels, ') + when(a.paper) + '.'), el('b', '', 'Did you get ' + a.labels + '?'),
       answer('Yes, got them', 'k-button--main', true), answer('No', 'k-button--quiet', false)]), el('p', 'p-note', a.no)]);
@@ -141,7 +141,7 @@ function runsCard(saved) {
     el('div', 'p-actions', null, [button('Clear this list', 'k-button--quiet k-button--small', () => chrome.storage.local.remove('kcPrintLog'))])]);
 }
 
-// The cards, drawn again whenever the saved records change: Status on Today, the other two on Printing.
+// The cards, drawn again whenever the saved records change: Status on Today, the others on Printing.
 // `said` is made once by the caller: what a button said back stays on screen when the cards are drawn again.
 // Answers whether a platform has print times but no cutoff (the dot on the Printing tab).
 async function printingCards(holder, statusHolder, said) {

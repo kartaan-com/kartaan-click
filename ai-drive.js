@@ -102,7 +102,10 @@ else {
   async function aiAnswerPrint(p, at, got) {
     const r = await runGet(p);
     if (!r || r.state !== 'asked' || r.at !== at) return { ok: false, reason: 'That print is already answered, or its id is not one click_status gives.' };
-    printSerial(() => askAnswer(p, at, got)).catch(printLog('answer', 'Something went wrong with your answer: '));
+    printSerial(async () => {
+      const a = await askAnswer(p, at, got);
+      await printNote(p, a.ok ? 'That answer came from your AI app.' : 'An answer from your AI app was not taken: ' + a.reason);
+    }).catch(printLog('answer', 'Something went wrong with your answer: '));
     return { ok: true };
   }
   // One round, started by a one-minute alarm of its own. The round itself is the panel's "do one round now" (it accepts as the Accepting settings say).

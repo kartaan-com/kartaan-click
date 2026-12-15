@@ -405,7 +405,9 @@ async function askAnswer(p, at, got) {
     await printList(p, rec.orderIds, { printed: rec.paper || Date.now() });   // printed when it went to paper, not when he answered
   }
   await runEnd(p);
-  const marked = got && rec.mark && typeof fkwMarkAfterYes === 'function' ? await fkwMarkAfterYes(rec.mark) : '';   // Flipkart: Mark RTD only now, on his Yes
+  const mark = got && rec.mark && typeof fkwMarkAfterYes === 'function';
+  if (mark) await printNote(p, 'Answered: got them. Pressing Mark RTD now; if no line follows, press it yourself on Flipkart > Pending RTD.');   // Chrome can stop the worker meanwhile
+  const marked = mark ? await fkwMarkAfterYes({ ...rec.mark, late: Date.now() - rec.paper > 3600000 }) : '';   // Flipkart: Mark RTD only now, on his Yes
   await printNote(p, got ? 'Answered: got them. Marked as printed.' + (marked ? ' ' + marked : '') : 'Answered: no. Not marked as printed.' + (rec.mark ? ' Mark RTD was not pressed.' : ''));
   const all = /^Mark RTD pressed on (\d+) of \1 order/.exec(marked);   // RTD goes on the list only when every printed order was pressed
   if (all && Number(all[1]) === rec.orderIds.length) await printList(p, rec.orderIds, { rtd: Date.now() });
@@ -465,7 +467,7 @@ const printNow = (p, only = 0) => printSerial(async () => {
 if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage) {
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (sender.url !== chrome.runtime.getURL('panel.html') || !msg || !['KC_PRINT_NOW', 'KC_PRINT_ANSWER'].includes(msg.type)) return;   // only the panel, not a seller page's script
-    (msg.type === 'KC_PRINT_NOW' ? printNow(msg.platform, msg.only === 1 ? 1 : 0) : printSerial(() => askAnswer(msg.platform, Number(msg.print), msg.got === true))).then(sendResponse, e => sendResponse({ ok: false, reason: String(e && e.message || e) }));
+    (msg.type === 'KC_PRINT_NOW' ? printNow(msg.platform, msg.only === 1 ? 1 : 0) : typeof msg.got !== 'boolean' ? Promise.resolve({ ok: false, reason: 'No answer was given.' }) : printSerial(() => askAnswer(msg.platform, Number(msg.print), msg.got))).then(sendResponse, e => sendResponse({ ok: false, reason: String(e && e.message || e) }));
     return true;
   });
 }

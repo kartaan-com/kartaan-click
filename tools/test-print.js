@@ -547,9 +547,11 @@ async function check(name, fn) {
     await main('flipkart', T(15, 18, 0)); const print = String(store.kcPrintRun_flipkart.at), yes = { platform: 'flipkart', print, got: true };
     assert.strictEqual(await answerFrom(yes, 'https://seller.flipkart.com/'), 'not taken');
     assert.strictEqual((await answerFrom({ ...yes, print: String(Number(print) - 1) })).ok, false);
+    for (const got of ['true', 1, undefined]) assert.strictEqual((await answerFrom({ ...yes, got })).ok, false);
     assert.strictEqual((await answerFrom({ ...yes, platform: 'other' })).ok, false); assert.strictEqual(marks.length, 0); assert.ok(idOf('flipkart'), 'the question is still up');
     setNow(T(16, 9, 0)); const r = await answerFrom(yes);   // the next day
-    assert.deepStrictEqual(r, { ok: true, said: 'Mark RTD pressed on 1 of 1 order(s).' }); assert.strictEqual(marks.length, 1);
+    assert.deepStrictEqual(r, { ok: true, said: 'Mark RTD pressed on 1 of 1 order(s).' }); assert.strictEqual(marks.length, 1); assert.strictEqual(marks[0].late, true);
+    assert.ok(store.kcPrintLog.some(e => /Pressing Mark RTD now; if no line follows/.test(e.text)), 'said before the press');
     assert.deepStrictEqual(await marked('flipkart', ['A']), ['A']); assert.strictEqual(idOf('flipkart'), undefined, 'the pop-up is gone'); assert.strictEqual(store.kcPrintRun_flipkart, undefined);
     assert.deepStrictEqual(await answerFrom(yes), { ok: false, reason: 'That print is already answered.' }); assert.strictEqual(marks.length, 1);
     delete global.fkwMarkAfterYes;

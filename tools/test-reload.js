@@ -50,6 +50,7 @@ function build(version, extra = {}, perms = RUNNING) {
     for (const [state, mins, want] of [['asked', 59, 'print run'], ['asked', 61, ''], ['waiting', 61, 'print run'], ['printing', 61, 'print run'], ['offer', 61, 'print run']]) {
       saved.r_flipkart = { state, paper: Date.now() - mins * 60000 }; assert.strictEqual(await busyNow(), want, state + ' ' + mins);
     }
+    saved.r_flipkart = { state: 'asked', at: Date.now() - 61 * 60000 }; assert.strictEqual(await busyNow(), '', 'a record from before 1.8.11 has no print time');
   }
 
   // Same version as running: nothing. No stamp at all (store install): nothing.
