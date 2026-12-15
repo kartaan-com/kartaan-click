@@ -7,7 +7,7 @@ const root = path.join(__dirname, '..'), MIN = 60000, START = new Date(2026, 11,
 
 async function world(over = {}) {
   let now = START, seq = 0;
-  const timers = new Map(), local = { kcCheckin: { enabled: true }, kcCutoff: { meesho: { time: '20:00', remindMin: 0 }, flipkart: { time: '20:00', remindMin: 0 } }, ...over.local }, session = {}, alarms = {}, listeners = [], events = [];
+  const timers = new Map(), local = { kcCheckin: { enabled: true }, kcCutoff: { meesho: { time: '20:00', remindMin: 0 }, flipkart: { time: '20:00', remindMin: 0 } }, ...over.local }, session = { ...over.session }, alarms = {}, listeners = [], events = [];
   const clone = v => v === undefined ? v : JSON.parse(JSON.stringify(v));
   const ev = () => ({ addListener() {}, removeListener() {} });
   const area = o => ({
@@ -65,7 +65,7 @@ async function world(over = {}) {
        for (const p of ['meesho', 'flipkart']) printSources[p] = async () => { enter('print', p); await new Promise(r => setTimeout(r, 60000)); leave('print', p); return []; };`); };
   await boot(); await settle();
   return { run, go, local, alarms, events, clash, on, settle, now: () => now, at: (k, w) => (events.find(e => e[0] === k && (!w || e[1] === w)) || [])[2],
-    status: () => [...run('turnWaiting')(clone(local))], log: () => (local.kcCheckinLog || []).map(e => e.idleNote || e.acceptNote || e.site).join(' | '), message: (m, url) => run('0') };
+    status: () => [...run('turnWaiting')(clone(local))], log: () => (local.kcCheckinLog || []).map(e => e.idleNote || e.acceptNote || e.site).join(' | ') };
 }
 const printNow = (w, p) => { const r = w.run(`printNow('${p}')`); r.catch(() => {}); return r; };
 const round = (w, force = true) => { w.run(`runCheckinRound(${force})`).catch(e => { throw e; }); };
@@ -205,7 +205,7 @@ test('a print that comes while the round starts accepting: the next portal is no
 });
 test('a print that waits for a quiet computer keeps its place when Chrome puts the worker to sleep (the HP, 15 Dec 20:30)', async () => {
   let active = true; const w = await world({ sleeps: true, active: () => active, local: { ...times('meesho', '10:05') } });
-  await w.go(9 * MIN);
+  await w.go(20 * MIN);   // more than 5 minutes past the print time, so the minute-by-minute "looked at again" save is checked
   assert.strictEqual((w.local.kcPrintRun_meesho || {}).state, 'waiting', 'still waiting, not "the computer was off"');
   round(w, false); await w.go(1000); assert.strictEqual(w.on.round, 0, 'no round goes before it');
   active = false; await w.go(10 * MIN);
@@ -230,10 +230,8 @@ test('a waiting print looked at 2 minutes ago and then the browser was opened ag
 });
 test('a worker wake-up for a waiting print looked at 2 minutes ago does not bring its pop-up back', async () => {
   const at = START - 2 * MIN;
-  const w = await world({ local: { ...times('meesho', '20:00') } });
-  await w.run("chrome.storage.session.set({ kcPrintShown: true })");
-  w.local.kcPrintRun_meesho = { at, state: 'waiting', since: at, seen: at, msg: 'x' };
-  await w.run('printRecover()');
+  const w = await world({ session: { kcPrintShown: true }, local: { ...times('meesho', '20:00'), kcPrintRun_meesho: { at, state: 'waiting', since: at, seen: at, msg: 'x' } } });
+  await w.go(30000);
   assert.strictEqual(w.local.kcPrintRun_meesho.state, 'waiting');
   assert.ok(w.alarms.kcPrintWait_meesho, 'the wait alarm is made again');
   assert.strictEqual(w.at('notice', 'kcPrintGo_meesho_' + at), undefined, 'no pop-up is made');

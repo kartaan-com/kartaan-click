@@ -12,7 +12,7 @@
 //         waitsFor: what it is waiting for while a round or an accept run ends its step (words for the status)
 //         or offer ("Print now?", after the computer was off or a print was cut off)
 // A new print time replaces the old run: its pop-up goes, its answer can no longer act. Nothing ever prints
-// by itself after the computer was off or the browser restarted: it asks (D664).
+// by itself after the computer was off: it asks; after a restart, a wait looked at less than 5 minutes ago goes on and prints by itself, only an older one is asked (D664).
 //
 // Where the label files come from is `printSources[platform](shipBy)`: the walk of
 // each platform's panel (round C1b-walk) puts its function there. The source must hand back every order due
@@ -404,7 +404,7 @@ const printClick = (id, button) => printSerial(async () => {
   if (rec.pendingAt && printPlan(await chrome.storage.local.get([PRINT_KEY, 'kcCutoff']), p).due !== null) await printOffer(p, rec.pendingAt, 'Time to print. Print now?');   // the print time that came while this question was open
 });
 
-// At every worker start: a print that was cut off, or a wait whose alarm is gone, is asked about, never printed by itself (D664).
+// At every worker start: a print that was cut off is asked about; a wait whose alarm is gone is asked only if it was looked at more than 5 minutes ago — a newer one goes on and prints by itself (D664).
 async function printRecover() {
   // Closing the browser takes its pop-ups away; the record brings them back, once per browser run (not at every worker wake-up, which would
   // bring back a pop-up he closed on purpose). The mark in session storage goes with the browser.
