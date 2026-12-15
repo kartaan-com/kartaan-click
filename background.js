@@ -731,7 +731,6 @@ let _roundInFlight = false;
 // A print goes first (R1059): a round that came while one runs, waits or is nearly due asks again every minute.
 const CHECKIN_PRINT = 'kcCheckinWaitsPrint';   // { words, force }: the print a round is waiting for
 const printFirst = async () => typeof printTurn !== 'function' ? '' : printTurn().catch(e => { console.log('[Kartaan Click] is a print due: ' + e); return ''; });
-
 // What a print must wait for, as words, or ''. An accept run Dispatch started counts until it is finished; one the seller started is his.
 async function roundBusy() {
   const saved = await chrome.storage.local.get([CHECKIN_LOCK, ...Object.values(ACCEPT_STATE_KEY)]);
