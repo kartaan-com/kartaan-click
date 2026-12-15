@@ -41,16 +41,46 @@ function fkwArrived(before, after) {
   return out;
 }
 
-// What Mark RTD may press after a print of `printed` orders: only what arrived, never more than was printed, never a SKU that was already waiting on
-// Pending RTD before the run (an older order, its label never printed, could be the one pressed), and nothing when the cropper left a label out.
-// -> { mark: { sku: n }, said: why anything was held back (or '') }
-function fkwMarkPlan(before, after, printed, leftOut) {
-  const arrived = fkwArrived(before, after), had = new Set(before.filter(r => r.count > 0).map(r => r.sku)), mark = {}, held = [];
-  if (leftOut) return { mark, said: 'the Label Cropper left ' + leftOut + ' label(s) out, so Mark RTD was NOT pressed; press it yourself on the orders that were printed' };
-  for (const s of Object.keys(arrived)) { if (had.has(s)) held.push(s); else mark[s] = arrived[s]; }
-  const n = Object.values(mark).reduce((a, b) => a + b, 0);
-  if (n > printed) return { mark: {}, said: 'Pending RTD gained ' + n + ' order(s) but only ' + printed + ' label(s) printed, so Mark RTD was NOT pressed; press it yourself' };
-  return { mark, said: held.length ? 'Mark RTD NOT pressed on ' + held.join(', ') + ' (it was already on Pending RTD before this run); press it yourself if its label was printed' : '' };
+// The orders one print put on Pending RTD, by SKU: between its own start (job.before) and the next print's (job.after, or now when it is the
+// newest), without the SKUs in job.had. {} when that is not certain: a label left out, or more orders arrived than labels printed.
+const fkwTotal = rows => rows.reduce((m, r) => (m[r.sku] = (m[r.sku] || 0) + (r.count || 0), m), {});
+const fkwSum = (a, b) => { const out = { ...a }; for (const s of Object.keys(b)) out[s] = (out[s] || 0) + b[s]; return out; };
+const fkwCount = own => Object.values(own).reduce((a, b) => a + b, 0);
+function fkwOwn(job, now) {
+  const own = fkwArrived(job.before, job.after || now);
+  for (const s of job.had) delete own[s];
+  return job.leftOut || fkwCount(own) > job.ordersOut ? {} : own;
+}
+// Those, and the orders of an earlier Yes still waiting for Mark RTD that go with this print (job.owed = { own, ids, pressed }).
+const fkwAll = (job, now) => fkwSum(fkwOwn(job, now), job.owed ? job.owed.own : {});
+const fkwOwe = (a, b) => a ? { own: fkwSum(a.own, b.own), ids: a.ids.concat(b.ids), pressed: a.pressed + b.pressed } : b;
+
+// A new print: closes what the open prints before it put there, and gives the SKUs already on Pending RTD that none of them explains. An older order
+// there, its label never printed, could be the one pressed, so Mark RTD leaves those SKUs alone.
+function fkwHad(openJobs, before) {
+  for (const j of openJobs) j.after = j.after || before;
+  const known = openJobs.reduce((m, j) => fkwSum(m, fkwAll(j, before)), {}), here = fkwTotal(before);
+  return Object.keys(here).filter(s => here[s] > (known[s] || 0));
+}
+
+// What Mark RTD presses after his Yes to one print: only its own orders, and only where every order of that SKU on Pending RTD is one he said Yes to.
+// A SKU that another open print has too waits for that answer: nobody can tell from the page whose row is whose. All of them wait when the page does
+// not show every order of an open print (he pressed some by hand, or its count is not certain).
+// -> { mark: { sku: n }, wait: { sku: n }, said: why anything was held back (or '') }
+function fkwMarkPlan(job, now, open = []) {
+  const here = fkwTotal(now), grew = fkwArrived(job.before, job.after || now), yes = fkwAll(job, now), theirs = open.reduce((m, j) => fkwSum(m, fkwAll(j, now)), {});
+  const unsure = open.some(j => fkwCount(fkwOwn(j, now)) !== j.ordersOut);
+  const mark = {}, wait = {}, held = job.had.filter(s => grew[s]), said = [];
+  for (const s of held) delete grew[s];
+  if (job.leftOut) said.push('the Label Cropper left ' + job.leftOut + ' label(s) out, so Mark RTD was NOT pressed; press it yourself on the orders that were printed');
+  else if (fkwCount(grew) > job.ordersOut) said.push('Pending RTD gained ' + fkwCount(grew) + ' order(s) but only ' + job.ordersOut + ' label(s) printed, so Mark RTD was NOT pressed; press it yourself');
+  for (const s of Object.keys(yes)) {
+    if (!here[s]) continue;   // he pressed it himself
+    if (theirs[s] || unsure) wait[s] = yes[s]; else if (here[s] <= yes[s]) mark[s] = here[s]; else held.push(s);
+  }
+  if (Object.keys(wait).length) said.push('Mark RTD waits on ' + Object.keys(wait).join(', ') + ' until you answer the other print');
+  if (held.length) said.push('Mark RTD NOT pressed on ' + held.join(', ') + ' (other orders of it are already on Pending RTD); press it yourself if its label was printed');
+  return { mark, wait, said: said.join('. ') };
 }
 
 // The page-world catch (injected into the page itself, so it must hold everything it uses). Wraps URL.createObjectURL: a Blob that starts "%PDF-",
@@ -197,8 +227,9 @@ const fkwIo = {
   },
 };
 // His "Yes, got them" on the Dispatch notice: the labels really printed, so now Mark RTD (the Flipkart tab is brought to the front first: a page behind another tab
-// did not switch sub-tabs, seen 10 Dec 07:51). job = { before, labels, ordersOut, leftOut }. Returns the words for him; never throws.
-async function fkwMarkAfterYes(job, io = fkwIo) {
+// did not switch sub-tabs, seen 10 Dec 07:51). job = { before, after, had, ordersOut, leftOut, owed }; `open`: the jobs of the prints he has not answered.
+// Returns { said: the words for him, marked: how many, wait: what waits for another answer }; never throws.
+async function fkwMarkAfterYes(job, open = [], io = fkwIo) {
   let own = null;
   try {
     own = io.own ? await io.own() : null;
@@ -207,12 +238,12 @@ async function fkwMarkAfterYes(job, io = fkwIo) {
     if (io.revive && !(await io.call(tab.id, { type: 'KC_FK_ROWS' }))) await io.revive(tab.id);
     const ask = async msg => { const r = await io.call(tab.id, msg); if (!r || r.ok === false) throw new Error((r && r.reason) || 'no answer from the Flipkart page'); return r; };
     await ask({ type: 'KC_FK_SUB', sub: 'rtd' });
-    const plan = fkwMarkPlan(job.before, (await ask({ type: 'KC_FK_ROWS' })).rows, job.ordersOut, job.leftOut);
+    const plan = fkwMarkPlan(job, (await ask({ type: 'KC_FK_ROWS' })).rows, open);
     let marked = 0;
     for (const sku of Object.keys(plan.mark)) marked += (await ask({ type: 'KC_FK_MARK', sku, n: plan.mark[sku] })).marked;
-    const want = Object.values(plan.mark).reduce((a, b) => a + b, 0);
-    return (want ? 'Mark RTD pressed on ' + marked + ' of ' + want + ' order(s).' : 'Mark RTD NOT pressed: ' + (plan.said || 'no new order showed on Pending RTD') + '.') + (want && plan.said ? ' ' + plan.said + '.' : '');
-  } catch (e) { return 'Mark RTD NOT pressed (' + (e && e.message || e) + '): press it yourself on Flipkart > Pending RTD.'; }
+    const want = fkwCount(plan.mark);
+    return { marked, wait: plan.wait, said: (want ? 'Mark RTD pressed on ' + marked + ' of ' + want + ' order(s).' : 'Mark RTD NOT pressed: ' + (plan.said || 'no new order showed on Pending RTD') + '.') + (want && plan.said ? ' ' + plan.said + '.' : '') };
+  } catch (e) { return { marked: 0, wait: {}, said: 'Mark RTD NOT pressed (' + (e && e.message || e) + '): press it yourself on Flipkart > Pending RTD.' }; }
   finally { if (own && io.close) await io.close().catch(() => {}); }
 }
 // The panel's "Test: mark RTD now": ONLY the Pending RTD step, on the one order that is there (its label is already printed); nothing is printed.
@@ -244,4 +275,4 @@ if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage)
 }
 if (typeof printSources !== 'undefined') printSources.flipkart = (shipBy, opts) => flipkartWalk(shipBy, fkwIo, !!(opts && opts.byHand), opts && opts.only === 1 ? 1 : 0, opts && opts.tab);
 
-if (typeof module !== 'undefined') module.exports = { fkwDueDay, fkwPick, fkwArrived, fkwMarkPlan, flipkartWalk, fkwMarkNow, fkwMarkAfterYes, fkCatchMain };
+if (typeof module !== 'undefined') module.exports = { fkwDueDay, fkwPick, fkwArrived, fkwHad, fkwOwe, fkwMarkPlan, flipkartWalk, fkwMarkNow, fkwMarkAfterYes, fkCatchMain };

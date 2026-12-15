@@ -134,7 +134,7 @@ async function meeshoWalkRun(shipBy, io, byHand, only, ownTab, ids, skip) {
 // Returns { r: the cropper's answer to print, orderIds: what a Yes marks printed, note, missing: no label came, none: nothing left to print }.
 async function mlwCheckFile(got, r, crop, markMade, drop, made = mlwIo.made) {
   const ids = [...new Set(r.rows.map(x => x && x.orderId).filter(Boolean))];
-  const mine = got.openBox ? await made(ids) : [], skip = new Set([...r.alreadyPrinted, ...(got.handMade || []), ...(got.openBox ? ids.filter(id => !mine.includes(id)) : [])]);
+  const mine = got.openBox ? await made(ids) : [], skip = new Set([...r.alreadyPrinted, ...(r.asked || []), ...(got.handMade || []), ...(got.openBox ? ids.filter(id => !mine.includes(id)) : [])]);
   const keep = ids.filter(id => !skip.has(id)), bad = ids.filter(id => skip.has(id)), missing = got.orderIds.filter(id => !ids.includes(id));
   const extra = keep.filter(id => !got.orderIds.includes(id));
   await markMade(keep);

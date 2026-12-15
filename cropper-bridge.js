@@ -18,6 +18,7 @@ const BRIDGE_PATH     = '/label-cropper/';
 const BRIDGE_V        = 1;
 const BRIDGE_TAB      = 'kcBridgeTab';      // session storage: the tab of a run going, so a worker restart can close it
 const BRIDGE_PRINTED  = 'kcPrinted';        // { platform: { orderId: time } }  D652: never twice
+const BRIDGE_ASKS     = 'kcPrintAsks_';     // + platform: prints on paper whose "did you get N?" has no answer yet (print-flow.js)
 const BRIDGE_CONNECT_MS = 20 * 1000;        // the page must connect within this
 const BRIDGE_RUN_MS   = 10 * 60 * 1000;     // and answer within this
 const BRIDGE_TALK_MS  = 2 * 60 * 1000;      // order record messages, which a print may be queued behind, are done within this
@@ -48,11 +49,12 @@ function printedMark(platform, orderIds) {
   markChain = job.catch(() => {});
   return job;
 }
-// Of these order ids, the ones already printed. Kept for the label download (C1b-walk), which must leave
-// an already printed order out BEFORE it fetches its label; nothing calls it until that exists.
+const asksOpen = async p => (await chrome.storage.local.get(BRIDGE_ASKS + p))[BRIDGE_ASKS + p] || [];
+const askedIds = async p => (await asksOpen(p)).flatMap(a => a.orderIds);
+// Of these order ids, the ones already printed, or on paper and waiting for his answer: the label walk leaves them out.
 async function printedAmong(platform, orderIds) {
-  const all = await printedLoad();
-  return (orderIds || []).filter(id => typeof id === 'string' && has(all[platform], id));
+  const all = await printedLoad(), asked = await askedIds(platform);
+  return (orderIds || []).filter(id => typeof id === 'string' && (has(all[platform], id) || asked.includes(id)));
 }
 // Of these rows, the order ids already printed, each looked up on the platform the row itself names.
 async function printedRows(platform, rows) {
@@ -98,7 +100,7 @@ async function bridgeOpenTab() {
 }
 
 // ── one run ──
-// Resolves to { ok:true, outputs, rows, report, leftOut, ignored, count, alreadyPrinted } or { ok:false, reason }.
+// Resolves to { ok:true, outputs, rows, report, leftOut, ignored, count, alreadyPrinted, asked (orders waiting for his answer) } or { ok:false, reason }.
 // It never marks an order printed: printing, and the seller's word on the count, come after.
 // With req.talk (record-send.js) no file is cropped: talk(ask) sends its own messages, one after another, on the same one port.
 async function bridgeRun(req) {
@@ -157,7 +159,7 @@ async function bridgeRun(req) {
         leftOut: Array.isArray(msg.leftOut) ? msg.leftOut : [], ignored: Array.isArray(msg.ignored) ? msg.ignored : [],
         count: bridgeCount(msg),
         notRecorded: why,   // why these orders are not in his order record; '' = they are, or he keeps none
-        alreadyPrinted: await printedRows(platform, rows),
+        alreadyPrinted: await printedRows(platform, rows), asked: await askedIds(platform),
       });
     };
     return await done;
@@ -212,5 +214,5 @@ if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onConnectE
 }
 
 if (typeof module !== 'undefined') module.exports = {
-  BRIDGE_BUSY, bridgeRun, bridgeCount, bridgePortAllowed, bridgeOnConnect, bridgeSenderOk, bridgeCloseLeftover, printedMark, printedAmong,
+  BRIDGE_BUSY, BRIDGE_ASKS, asksOpen, bridgeRun, bridgeCount, bridgePortAllowed, bridgeOnConnect, bridgeSenderOk, bridgeCloseLeftover, printedMark, printedAmong,
 };

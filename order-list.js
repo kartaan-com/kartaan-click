@@ -105,4 +105,14 @@ function turnWaiting(saved) {
   return [...prints, ['Check-in round waits for ', (saved.kcCheckinWaitsPrint || {}).words]].filter(l => l[1]).map(l => l.join(''));
 }
 
-if (typeof module !== 'undefined') module.exports = { turnWaiting, kcOrdersChange, kcOrdersNote, kcOrdersMade, kcOrdersWaiting, kcOrdersSeen, kcOrdersSteps, recordWhy, recordView, RECORD_NOT_ALLOWED, RECORD_IS_OFF };
+// The open "did you get N?" questions (R975), for the pop-up, the panel and MCP: one per print, oldest first. `print` is its id.
+const askNo = p => p === 'flipkart' ? 'Yes also presses Mark RTD. No = Mark RTD is not pressed; print them again yourself from Downloads > Kartaan Dispatch Labels.' : 'No = the same labels print again at the next print.';
+const asksView = saved => ['meesho', 'flipkart', 'amazon'].flatMap(p => (saved['kcPrintAsks_' + p] || []).map(a => ({ platform: p, print: String(a.at), paper: a.paper, labels: a.n, no: askNo(p) }))).sort((a, b) => a.paper - b.paper);
+// The pop-up's words for one platform's open questions.
+function askWords(p, list) {
+  if (list.length === 1) return 'Printed ' + list[0].n + ' — did you get ' + list[0].n + '? ' + askNo(p) + ' ' + list[0].more;
+  const day = ms => new Date(ms).toDateString(), at = ms => (day(ms) === day(Date.now()) ? '' : new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ' ') + new Date(ms).toTimeString().slice(0, 5);
+  return 'Printed ' + list.map(a => a.n + ' at ' + at(a.paper)).join(' and ') + ' — did you get all ' + list.reduce((n, a) => n + a.n, 0) + '? ' + list[list.length - 1].more;
+}
+
+if (typeof module !== 'undefined') module.exports = { askNo, asksView, askWords, turnWaiting, kcOrdersChange, kcOrdersNote, kcOrdersMade, kcOrdersWaiting, kcOrdersSeen, kcOrdersSteps, recordWhy, recordView, RECORD_NOT_ALLOWED, RECORD_IS_OFF };

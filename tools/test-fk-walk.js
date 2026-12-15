@@ -39,18 +39,38 @@ const io = (o = {}) => {
 (async () => {
   // What may be pressed after his Yes: only what arrived, never more than printed, never an order already waiting, nothing when a label was left out.
   { const sk = (n, c = 1) => ({ sku: n, count: c });
-    assert.deepStrictEqual(W.fkwMarkPlan([], [sk('A')], 1, 0), { mark: { A: 1 }, said: '' });
-    assert.deepStrictEqual(W.fkwMarkPlan([sk('B')], [sk('B'), sk('A')], 1, 0).mark, { A: 1 });
-    const same = W.fkwMarkPlan([sk('X')], [sk('X', 2)], 1, 0); assert.deepStrictEqual(same.mark, {}); assert.ok(/already on Pending RTD/.test(same.said));
-    const more = W.fkwMarkPlan([], [sk('A'), sk('C')], 1, 0); assert.deepStrictEqual(more.mark, {}); assert.ok(/only 1 label/.test(more.said));
-    const out = W.fkwMarkPlan([], [sk('A')], 1, 1); assert.deepStrictEqual(out.mark, {}); assert.ok(/left 1 label/.test(out.said));
-    ok('Mark RTD plan: arrived only, capped at printed, an older order never pressed, a left-out label stops it'); }
-  { const job = { before: [], labels: 1, ordersOut: 1, leftOut: 0 };
+    const job = (before, ordersOut, o = {}) => ({ before, ordersOut, leftOut: 0, had: W.fkwHad([], before), ...o });
+    assert.deepStrictEqual(W.fkwMarkPlan(job([], 1), [sk('A')]), { mark: { A: 1 }, wait: {}, said: '' });
+    assert.deepStrictEqual(W.fkwMarkPlan(job([sk('B')], 1), [sk('B'), sk('A')]).mark, { A: 1 });
+    const same = W.fkwMarkPlan(job([sk('X')], 1), [sk('X', 2)]); assert.deepStrictEqual(same.mark, {}); assert.match(same.said, /NOT pressed on X \(other orders of it are already on Pending RTD/);
+    const more = W.fkwMarkPlan(job([], 1), [sk('A'), sk('C')]); assert.deepStrictEqual(more.mark, {}); assert.ok(/gained 2 order\(s\) but only 1 label/.test(more.said));
+    const out = W.fkwMarkPlan(job([], 1, { leftOut: 1 }), [sk('A')]); assert.deepStrictEqual(out.mark, {}); assert.ok(/left 1 label/.test(out.said));
+    assert.deepStrictEqual(W.fkwMarkPlan(job([], 2), []).mark, {}, 'he pressed it himself');
+    ok('Mark RTD plan: arrived only, capped at printed, an older order never pressed, a left-out label stops it');
+    // Two prints open. Print 1 put A x2 and B there, print 2 put A and C there.
+    const two = () => { const one = job([], 3), next = [sk('A', 2), sk('B')], t = job(next, 2, { had: W.fkwHad([one], next) }); return [one, t]; }, page = [sk('A', 3), sk('B'), sk('C')];
+    let [a, b] = two(); assert.deepStrictEqual(a.after, [sk('A', 2), sk('B')]); assert.deepStrictEqual(b.had, [], 'print 1 explains what was there');
+    let p = W.fkwMarkPlan(a, page, [b]); assert.deepStrictEqual([p.mark, p.wait], [{ B: 1 }, { A: 2 }], 'Yes to print 1 never touches C, and A waits: whose row is whose cannot be told'); assert.match(p.said, /waits on A until you answer the other print/);
+    b.owed = W.fkwOwe(undefined, { own: p.wait, ids: ['1', '2', '3'], pressed: 1 });
+    assert.deepStrictEqual(W.fkwMarkPlan(b, [sk('A', 3), sk('C')]), { mark: { A: 3, C: 1 }, wait: {}, said: '' }, 'then Yes to print 2 presses all of it');
+    [a, b] = two(); p = W.fkwMarkPlan(b, page, [a]); assert.deepStrictEqual([p.mark, p.wait], [{ C: 1 }, { A: 1 }], 'the newer answered first: the same the other way round');
+    a.owed = W.fkwOwe(undefined, { own: p.wait, ids: ['4', '5'], pressed: 1 }); assert.deepStrictEqual(W.fkwMarkPlan(a, [sk('A', 3), sk('B')]).mark, { A: 3, B: 1 });
+    [a, b] = two(); p = W.fkwMarkPlan(a, page, []); assert.deepStrictEqual([p.mark, p.wait], [{ B: 1 }, {}], 'No to print 2: its A is still there, so A is left to him'); assert.match(p.said, /NOT pressed on A/);
+    // He pressed one A by hand while both are open: still nobody knows whose the two that are left are.
+    [a, b] = two(); p = W.fkwMarkPlan(a, [sk('A', 2), sk('C')], [b]); assert.deepStrictEqual([p.mark, p.wait], [{}, { A: 2 }]);
+    // An order on Pending RTD that no open print explains keeps its SKU off limits, also for a print with a label left out.
+    a = job([sk('A')], 1); assert.deepStrictEqual(W.fkwHad([a], [sk('A', 2)]), ['A']); a = job([], 1, { leftOut: 1 }); assert.deepStrictEqual(W.fkwHad([a], [sk('A')]), ['A']);
+    const closed = [sk('Z')]; a = job([], 1, { after: closed }); W.fkwHad([a], [sk('A')]); assert.strictEqual(a.after, closed, 'a print already closed by the next one keeps its end');
+    assert.deepStrictEqual(W.fkwHad([job([], 1, { after: [], owed: { own: { A: 1 }, ids: ['9'], pressed: 0 } })], [sk('A')]), [], 'what waits from an earlier Yes is explained too');
+    assert.deepStrictEqual(W.fkwOwe({ own: { A: 1 }, ids: ['1'], pressed: 2 }, { own: { A: 1, B: 1 }, ids: ['2'], pressed: 3 }), { own: { A: 2, B: 1 }, ids: ['1', '2'], pressed: 5 });
+    ok('two Flipkart prints with no answer: each Yes presses only its own orders, a SKU both have waits for the other answer, then all is pressed at once'); }
+  { const job = { before: [], labels: 1, ordersOut: 1, leftOut: 0, had: [] };
     const one = io({ answer: m => m.type === 'KC_FK_ROWS' ? { ok: true, rows: [{ sku: 'A', count: 1 }] } : m.type === 'KC_FK_MARK' ? { ok: true, marked: 1 } : null }); one.front = async () => { one.calls.push('front'); };
-    assert.strictEqual(await W.fkwMarkAfterYes(job, one), 'Mark RTD pressed on 1 of 1 order(s).'); assert.deepStrictEqual(one.calls, ['front', 'KC_FK_SUB:rtd', 'KC_FK_ROWS', 'KC_FK_MARK']);
-    const bad = io({ answer: m => m.type === 'KC_FK_SUB' ? { ok: false, reason: 'could not open the Pending RTD sub-tab' } : null }); const t = await W.fkwMarkAfterYes(job, bad);
-    assert.ok(/NOT pressed/.test(t) && /press it yourself/.test(t) && !bad.calls.includes('KC_FK_MARK'));
-    const lo = io({ answer: m => m.type === 'KC_FK_ROWS' ? { ok: true, rows: [{ sku: 'A', count: 1 }] } : null }); assert.ok(/NOT pressed/.test(await W.fkwMarkAfterYes({ ...job, leftOut: 1 }, lo)) && !lo.calls.includes('KC_FK_MARK'));
+    assert.deepStrictEqual(await W.fkwMarkAfterYes(job, [], one), { marked: 1, wait: {}, said: 'Mark RTD pressed on 1 of 1 order(s).' }); assert.deepStrictEqual(one.calls, ['front', 'KC_FK_SUB:rtd', 'KC_FK_ROWS', 'KC_FK_MARK']);
+    one.calls.length = 0; const w = await W.fkwMarkAfterYes({ ...job, after: [{ sku: 'A', count: 1 }] }, [{ ...job, had: ['A'] }], one); assert.deepStrictEqual([w.marked, w.wait], [0, { A: 1 }]); assert.match(w.said, /^Mark RTD NOT pressed: Mark RTD waits on A until/); assert.ok(!one.calls.includes('KC_FK_MARK'));
+    const bad = io({ answer: m => m.type === 'KC_FK_SUB' ? { ok: false, reason: 'could not open the Pending RTD sub-tab' } : null }); const t = await W.fkwMarkAfterYes(job, [], bad);
+    assert.ok(/NOT pressed/.test(t.said) && /press it yourself/.test(t.said) && !bad.calls.includes('KC_FK_MARK')); assert.deepStrictEqual([t.marked, t.wait], [0, {}]);
+    const lo = io({ answer: m => m.type === 'KC_FK_ROWS' ? { ok: true, rows: [{ sku: 'A', count: 1 }] } : null }); assert.ok(/NOT pressed/.test((await W.fkwMarkAfterYes({ ...job, leftOut: 1 }, [], lo)).said) && !lo.calls.includes('KC_FK_MARK'));
     ok('after his Yes: the Flipkart tab is brought to the front, Mark RTD is pressed once; any fault says so and presses nothing'); }
   // "Test: mark RTD now": only the Pending RTD step, exactly one order, exactly one Mark RTD; anything else presses nothing.
   { const one = io({ answer: m => m.type === 'KC_FK_ROWS' ? { ok: true, rows: [{ sku: 'Bahubali DJ7', count: 1 }] } : m.type === 'KC_FK_MARK' ? { ok: true, marked: 1 } : null });

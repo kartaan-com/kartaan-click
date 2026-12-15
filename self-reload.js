@@ -81,8 +81,9 @@ else {
     if ((await flipkartRunInProgress()) || (await meeshoRunInProgress())) return 'accept run';
     if ((await chrome.storage.session.get('kcAiCheckinAsk')).kcAiCheckinAsk) return 'ask from your AI';
     if (bridgeRunning || (await chrome.storage.session.get(BRIDGE_TAB))[BRIDGE_TAB] != null) return 'label cropper run';
-    // Any print run record (printing, asked, waiting, offer): the labels or the question are still on his screen.
-    for (const p of PRINT_PLATFORMS) if ((await store.get(PRINT_RUN + p))[PRINT_RUN + p]) return 'print run';
+    // Any print run record (printing, waiting, offer). An open "did you get N?" does not count, or one never answered would stop every update;
+    // only labels under an hour old do, because their print box may still be on his screen and a reload closes it.
+    for (const p of PRINT_PLATFORMS) if ((await store.get(PRINT_RUN + p))[PRINT_RUN + p] || (await asksOpen(p)).some(a => Date.now() - a.paper < 3600000)) return 'print run';
     if (isArmed() || Date.now() <= _folderUntil) return 'label download';
     return '';
   }
