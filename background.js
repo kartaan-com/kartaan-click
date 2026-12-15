@@ -754,12 +754,6 @@ async function endAcceptRun(key, stepMs) {
   await closeOwnWindow(key);
 }
 
-// A print has waited long enough: what is in its way ends, window and all.
-async function clearTheWay() {
-  await Promise.all(Object.keys(CHECKIN_SITES).map(async k => { if (ACCEPT_STATE_KEY[k]) await endAcceptRun(k, PRINT_STEP_MS); await closeOwnWindow(k); }));
-  await releaseRoundLock();
-}
-
 // The round waits with the once-a-minute alarm of the wait for a quiet computer.
 async function checkinAfterPrint(force, words) {
   await chrome.storage.local.set({ [CHECKIN_IDLE_SINCE]: Date.now(), [CHECKIN_PRINT]: { words, force: !!force } });

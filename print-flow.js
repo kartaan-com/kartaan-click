@@ -31,8 +31,6 @@ const PRINT_NEXT    = 'kcPrintNext';       // { platform: the print time its ala
 const PRINT_PDFS    = 'kcPrintPdfs_';      // session storage, + platform_at: the finished PDFs print.html shows
 const PRINT_LATE_MS = 5 * 60 * 1000;       // later than this after its time = the computer was off: ask, never print (D664)
 const PRINT_WAIT_MS = 2 * 60 * 60 * 1000;  // a print waiting for a free computer gives up after this
-const PRINT_SOON_MS = 10 * 60 * 1000;      // no check-in round starts this close to a print time
-const PRINT_STEP_MS = 90 * 1000;           // of the 10 minutes a print waits, what an accept run gets to end the order it is on before its window is closed
 const PRINT_WAIT_MSG = 'Time to print. Print now? Otherwise it waits for a quiet moment.';
 const PRINT_MEESHO_LEFT = ' Meesho now shows these labels as Downloaded: they are in your Downloads folder (Sub_Order_Labels files), and Dispatch fetches them again at the next print, so do not print them yourself.';
 const PRINT_MEESHO_KEPT = ' Dispatch keeps these labels and prints them at the next print (for 6 hours, while the browser stays open; after that it fetches them again), so do not print them yourself.';
@@ -120,13 +118,13 @@ async function acceptBeforePrint(p) {
     const off = await acceptOff(p, s);
     if (off) return off[1];
     await startAcceptRun(p, s);
-    for (const t0 = Date.now(); Date.now() - t0 < PRINT_ACCEPT_MAX_MS - PRINT_STEP_MS;) {
+    for (const t0 = Date.now(); Date.now() - t0 < PRINT_ACCEPT_MAX_MS - PRINT_ACCEPT_START_MS;) {
       const st = (await chrome.storage.local.get(ACCEPT_STATE_KEY[p]))[ACCEPT_STATE_KEY[p]];
       if (!st || !st.running) return '';
       if (st.started === false && Date.now() - t0 > PRINT_ACCEPT_START_MS) { await endAcceptRun(p, 0); return 'the orders page did not start accepting'; }
       await new Promise(r => setTimeout(r, 2000));
     }
-    await endAcceptRun(p, PRINT_STEP_MS);   // or it would go on under the print
+    await endAcceptRun(p, PRINT_ACCEPT_START_MS);   // or it would go on under the print
     return 'accepting was still going after 10 minutes';
   } catch (e) { return String(e && e.message || e); } finally { clearInterval(alive); }
 }
@@ -192,7 +190,7 @@ async function printOffer(p, at, message) {
 async function printTurn() {
   const saved = await chrome.storage.local.get([PRINT_NEXT, ...PRINT_PLATFORMS.map(p => PRINT_RUN + p)]), next = saved[PRINT_NEXT] || {}, now = Date.now();
   const open = PRINT_PLATFORMS.find(p => ['printing', 'waiting'].includes((saved[PRINT_RUN + p] || {}).state));
-  const due = PRINT_PLATFORMS.find(p => printSources[p] && next[p] - now <= PRINT_SOON_MS && now - next[p] <= PRINT_LATE_MS);
+  const due = PRINT_PLATFORMS.find(p => printSources[p] && next[p] - now <= PRINT_ACCEPT_MAX_MS && now - next[p] <= PRINT_LATE_MS);
   return open ? 'the ' + printName(open) + ' print' : due ? 'the ' + new Date(next[due]).toTimeString().slice(0, 5) + ' ' + printName(due) + ' print' : '';
 }
 
@@ -203,8 +201,9 @@ async function printTakeTurn(p, rec) {
   try {
     for (let words; (words = await roundBusy());) {
       if (words !== last) await runPut(p, { ...rec, waitsFor: last = words });
-      if (Date.now() - start <= PRINT_ACCEPT_MAX_MS - PRINT_STEP_MS) { await new Promise(r => setTimeout(r, 2000)); continue; }
-      await clearTheWay();
+      if (Date.now() - start <= PRINT_ACCEPT_MAX_MS - PRINT_ACCEPT_START_MS) { await new Promise(r => setTimeout(r, 2000)); continue; }
+      await Promise.all(Object.keys(CHECKIN_SITES).map(async k => { if (ACCEPT_STATE_KEY[k]) await endAcceptRun(k, PRINT_ACCEPT_START_MS); await closeOwnWindow(k); }));
+      await releaseRoundLock();
       return await printNote(p, 'Waited 10 minutes for ' + words + ', so that was closed and the print went on.');
     }
   } finally { clearInterval(alive); if (last) await runPut(p, rec); }

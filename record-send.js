@@ -5,7 +5,7 @@
 // Loaded by background.js with importScripts, after print-flow.js.
 'use strict';
 
-const RECORD_ALARM = 'kcRecord', RECORD_EVERY_MIN = 30, RECORD_KEEP_MS = 7 * 86400000, RECORD_WARN_MS = 5 * 86400000, RECORD_MAX_ROWS = 500, RECORD_PASS_MS = 10 * 1000;
+const RECORD_ALARM = 'kcRecord', RECORD_EVERY_MIN = 30, RECORD_KEEP_MS = 7 * 86400000, RECORD_MAX_ROWS = 500, RECORD_PASS_MS = 10 * 1000;
 const recordGet = async () => (await chrome.storage.local.get('kcRecord')).kcRecord || { held: [] };
 // Read again before every save, so nothing saved meanwhile is lost.
 const recordSet = async patch => chrome.storage.local.set({ kcRecord: { ...(await recordGet()), ...patch } });
@@ -31,7 +31,7 @@ async function recordTrim(held) {
 
 // Asked after a try that left orders waiting: those older than 5 days are said once, two days before they are dropped.
 async function recordWarn() {
-  const { held } = await recordGet(), old = held.filter(b => !b.warned && Date.now() - b.at > RECORD_WARN_MS);
+  const { held } = await recordGet(), old = held.filter(b => !b.warned && Date.now() - b.at > RECORD_KEEP_MS - 2 * 86400000);
   if (!old.length) return;
   for (const b of old) b.warned = true;
   await recordSet({ held });
