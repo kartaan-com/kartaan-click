@@ -102,7 +102,7 @@ function boot(options = {}) {
   const fakeConsole = { log: (...args) => { logs.push(args); } };
 
   // The service worker's other files share one scope with this one; a check stands in for what the test needs of them.
-  const globals = { recordView: require('../order-list.js').recordView, turnWaiting: require('../order-list.js').turnWaiting, ...options.globals };
+  const globals = { recordView: require('../order-list.js').recordView, turnWaiting: require('../order-list.js').turnWaiting, asksOpen: require('../order-list.js').asksOpen, ...options.globals };
   new Function('chrome', 'setTimeout', 'clearTimeout', 'console', ...Object.keys(globals), source)(chrome, setTimeoutFake, clearTimeoutFake, fakeConsole, ...Object.values(globals));
 
   return {
@@ -229,7 +229,7 @@ function boot(options = {}) {
       };
       const expected = {
         version: '9.9.9',
-        minutes_left: 50,
+        open_questions: [], minutes_left: 50,
         waiting_for_the_seller_to_leave_the_computer: [],
         waiting_for_its_turn: [],
         platforms: {
@@ -300,7 +300,7 @@ function boot(options = {}) {
         version: '1.2.3',
         minutes_left: 60,
         waiting_for_the_seller_to_leave_the_computer: [],
-        waiting_for_its_turn: [],
+        waiting_for_its_turn: [], open_questions: [],
         platforms: {
           meesho: { cutoff: null, print_times: [], next_print: null },
           flipkart: { cutoff: null, print_times: [], next_print: null },
@@ -552,12 +552,13 @@ function boot(options = {}) {
 
     // the worker side: the AI's print and check-in, with the other files' parts stood in
     {
-      const local = { kcCutoff: { meesho: { time: '17:00', remindMin: 30 } } }, started = [], said = [], logged = [], rounds = [];
+      const local = { kcCutoff: { meesho: { time: '17:00', remindMin: 30 } } }, started = [], said = [], logged = [], rounds = [], answered = [];
       let runs = {}, inUse = false, enabled = true, locked = false, lastAt = 0, boom = false; const ended = [];
       const globals = {
         PRINT_PLATFORMS: ['meesho', 'flipkart', 'amazon'], printName: p => p[0].toUpperCase() + p.slice(1),
         runGet: async p => runs[p] || null, printCutoffClean: c => !!(c && c.time),
         computerInUse: async () => inUse, printSerial: fn => Promise.resolve().then(fn), printWait: async (p, at, since) => { started.push([p, at === since]); lastAt = at; }, runEnd: async p => { ended.push(p); delete runs[p]; },
+        askAnswer: async (p, at, got) => { answered.push([p, at, got]); return { ok: true }; },
         printLog: () => () => {}, checkinSettings: async () => ({ enabled }), CHECKIN_LOCK: 'lock', LOCK_MAX_MS: 300000, _roundInFlight: false,
         checkinLog: async e => logged.push(e), runCheckinRound: (force, note) => { rounds.push([force, note]); return boom ? Promise.reject(new Error('boom')) : undefined; }
       };
@@ -597,6 +598,17 @@ function boot(options = {}) {
       runs = { meesho: { state: 'asked' } }; assert.deepStrictEqual((await call(20, 'click_status', {})).result.waiting_for_the_seller_to_leave_the_computer, []);
       Object.assign(env.localData, { kcPrintRun_flipkart: { waitsFor: 'the check-in to end its step' }, kcCheckinWaitsPrint: { words: 'the Meesho print' } });
       assert.deepStrictEqual([...(await call(20, 'click_status', {})).result.waiting_for_its_turn], ['Flipkart print waits for the check-in to end its step', 'Check-in round waits for the Meesho print']);
+      // R975: the open questions are read, oldest first, and answered by id; a print already answered, a wrong id and a loose value are refused
+      Object.assign(env.localData, { kcPrintRun_flipkart: { state: 'asked', at: 1765000000002, paper: 1765000000200, n: 8 }, kcPrintRun_meesho: { state: 'asked', at: 1765000000001, paper: 1765000000100, n: 12 } });
+      const open = (await call(50, 'click_status', {})).result.open_questions;
+      assert.deepStrictEqual(open.map(q => [q.platform, q.print, q.labels, q.printed_at]), [['meesho', '1765000000001', 12, new Date(1765000000100).toISOString()], ['flipkart', '1765000000002', 8, new Date(1765000000200).toISOString()]]);
+      assert.match(open[1].what_no_means, /Mark RTD is not pressed/);
+      runs = { meesho: { state: 'asked', at: 1765000000001 }, flipkart: { state: 'printing', at: 1765000000002 } };
+      for (const [args, why] of [[{ platform: 'other', print: '1765000000001', got: true }, /platform must be/], [{ platform: 'meesho', print: 1765000000001, got: true }, /print must be/], [{ platform: 'meesho', print: '1765000000001', got: 'yes' }, /got must be/],
+        [{ platform: 'meesho', print: '1765000000009', got: true }, /already answered/], [{ platform: 'flipkart', print: '1765000000002', got: true }, /already answered/], [undefined, /platform must be/]]) assert.match((await call(51, 'click_answer_print', args)).error, why);
+      assert.deepStrictEqual(answered, []);
+      assert.strictEqual((await call(52, 'click_answer_print', { platform: 'meesho', print: '1765000000001', got: false })).ok, true); assert.deepStrictEqual(answered, [['meesho', 1765000000001, false]]);
+      delete env.localData.kcPrintRun_meesho; env.localData.kcPrintRun_flipkart = {};
       runs = { meesho: { state: 'waiting' } }; assert.deepStrictEqual((await call(21, 'click_status', {})).result.waiting_for_the_seller_to_leave_the_computer, ['Meesho print']); runs = {};
       // the ask's own alarm is cleared when the round starts
       await call(22, 'click_checkin_now', {}); const cleared = env.alarmClears.length; await env.alarm({ name: 'kcAiCheckin' }); await settle();

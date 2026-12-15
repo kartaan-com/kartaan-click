@@ -8,6 +8,7 @@ const aiSlept = (st, now) => { const seen = Math.max(st.tick || 0, st.lastCall |
 const SHOPS = ['meesho', 'flipkart', 'amazon'], TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const aiRecord = saved => (typeof module !== 'undefined' ? require('./order-list.js').recordView : recordView)(saved);
 const aiTurn = saved => (typeof module !== 'undefined' ? require('./order-list.js').turnWaiting : turnWaiting)(saved);
+const aiAsks = saved => (typeof module !== 'undefined' ? require('./order-list.js').asksOpen : asksOpen)(saved).map(a => ({ platform: a.platform, print: a.print, printed_at: iso(a.paper), labels: a.labels, what_no_means: a.no }));
 const iso = v => v == null ? null : new Date(v).toISOString();
 
 function status(saved, version, state, now, waiting) {
@@ -17,7 +18,7 @@ function status(saved, version, state, now, waiting) {
     platforms[p] = { cutoff: c || null, print_times: (t && t.times) || [], next_print: iso(saved.kcPrintNext && saved.kcPrintNext[p]) };
   }
   const ci = saved.kcCheckin || {}, rec = aiRecord(saved);
-  return { version, waiting_for_the_seller_to_leave_the_computer: waiting, waiting_for_its_turn: aiTurn(saved), minutes_left: Math.max(0, Math.ceil((AI_IDLE_MS - (now - (state.lastCall || 0))) / 60000)), platforms, order_record: { orders_waiting_to_be_written: rec.waiting, why: rec.why || null }, checkins: { on: ci.enabled === true, next_round: ci.enabled === true ? iso(saved.kcCheckinNext) : null } };
+  return { version, waiting_for_the_seller_to_leave_the_computer: waiting, waiting_for_its_turn: aiTurn(saved), open_questions: aiAsks(saved), minutes_left: Math.max(0, Math.ceil((AI_IDLE_MS - (now - (state.lastCall || 0))) / 60000)), platforms, order_record: { orders_waiting_to_be_written: rec.waiting, why: rec.why || null }, checkins: { on: ci.enabled === true, next_round: ci.enabled === true ? iso(saved.kcCheckinNext) : null } };
 }
 
 const lastRuns = saved => (Array.isArray(saved.kcPrintLog) ? saved.kcPrintLog : []).slice(0, 20).map(e => ({ at: iso(e && e.ts), platform: e && e.p, what: e && e.text }));
@@ -60,6 +61,11 @@ async function aiCall(deps, tool, args) {
     else if (tool === 'click_print_now') {
       if (!args || !SHOPS.includes(args.platform)) throw new Error('platform must be meesho, flipkart or amazon.');
       result = await ask(() => deps.printNow(args.platform), r => ({ started: true, waiting_for_the_seller_to_leave_the_computer: r.waiting, next: 'Read what happened with click_last_runs. The seller still answers whether the labels came out.' }));
+    } else if (tool === 'click_answer_print') {
+      if (!args || !SHOPS.includes(args.platform)) throw new Error('platform must be meesho, flipkart or amazon.');
+      if (typeof args.print !== 'string' || !/^\d{13}$/.test(args.print)) throw new Error('print must be the id click_status gives in open_questions.');
+      if (typeof args.got !== 'boolean') throw new Error('got must be true or false.');
+      result = await ask(() => deps.answerPrint(args.platform, Number(args.print), args.got), () => ({ started: true, next: 'Read what happened with click_last_runs. On Flipkart, Mark RTD takes about a minute.' }));
     } else if (tool === 'click_checkin_now') result = await ask(() => deps.checkinNow(), r => ({ queued: true, waiting_for_the_seller_to_leave_the_computer: r.waiting, next: 'It starts within a minute once the computer has been left alone for 3 minutes. Read what happened with click_checkin_log.' }));
     else return { ok: false, error: 'Dispatch has no tool called that.' };
     const cur = await deps.getState();   // read again: a Stop pressed while this call ran must stay Stop
@@ -91,6 +97,13 @@ else {
     await chrome.storage.session.set({ [AI_PRINTS]: { ...((await chrome.storage.session.get(AI_PRINTS))[AI_PRINTS] || {}), [p]: now } });
     printSerial(() => printWait(p, now, now)).catch(printLog('ai', 'Something went wrong with the print your AI started: '));
     return { ok: true, waiting: inUse };
+  }
+  // The seller's answer to one print, handed on by his AI: the same step as the panel's Yes and No. Answers at once.
+  async function aiAnswerPrint(p, at, got) {
+    const r = await runGet(p);
+    if (!r || r.state !== 'asked' || r.at !== at) return { ok: false, reason: 'That print is already answered, or its id is not one click_status gives.' };
+    printSerial(() => askAnswer(p, at, got)).catch(printLog('answer', 'Something went wrong with your answer: '));
+    return { ok: true };
   }
   // One round, started by a one-minute alarm of its own. The round itself is the panel's "do one round now" (it accepts as the Accepting settings say).
   async function aiCheckinNow() {
@@ -141,7 +154,7 @@ else {
   async function aiOpen() {
     if (port) return; if (typeof chrome.runtime.connectNative !== 'function') { await aiOff('restart'); return; }
     let p; try { p = chrome.runtime.connectNative('com.kartaan.bridge'); } catch (err) { console.log(err); await aiOff('closed'); return; }
-    port = p; const deps = { now: () => Date.now(), version: chrome.runtime.getManifest().version, getState, setState, off: aiOff, saved, waiting, printNow: aiPrintNow, checkinNow: aiCheckinNow, putCutoff: o => chrome.storage.local.set({ kcCutoff: o }) };
+    port = p; const deps = { now: () => Date.now(), version: chrome.runtime.getManifest().version, getState, setState, off: aiOff, saved, waiting, printNow: aiPrintNow, answerPrint: aiAnswerPrint, checkinNow: aiCheckinNow, putCutoff: o => chrome.storage.local.set({ kcCutoff: o }) };
     p.onMessage.addListener(async m => {
       if (m.bridge === 'kartaan') {
         if (port !== p) return; if (m.refused) { await aiOff('profile'); return; }

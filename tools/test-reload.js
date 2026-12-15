@@ -41,6 +41,17 @@ function build(version, extra = {}, perms = RUNNING) {
   // Same stamp again (the loop guard): no second reload.
   assert.strictEqual(await reloadTick(w.deps), 'nothing'); assert.strictEqual(w.log.reloads, 1);
 
+  // R975: the real "why busy" step: a "did you get N?" holds an update for its first hour only; any other open print always does.
+  {
+    const src = fs.readFileSync(path.join(root, 'self-reload.js'), 'utf8'), body = src.slice(src.indexOf('async function reloadBusy()'), src.indexOf('  const deps = {', src.indexOf('async function reloadBusy()')));
+    const no = async () => false, saved = {};
+    const busyNow = new Function('computerInUse', 'store', 'chrome', 'flipkartRunInProgress', 'meeshoRunInProgress', 'isArmed',
+      'const CHECKIN_LOCK = "l", LOCK_MAX_MS = 1, BRIDGE_TAB = "t", PRINT_RUN = "r_", PRINT_PLATFORMS = ["meesho", "flipkart"], _roundInFlight = false, bridgeRunning = false, _folderUntil = 0;' + body + 'return reloadBusy;')(no, { get: async k => ({ [k]: saved[k] }) }, { storage: { session: { get: async () => ({}) } } }, no, no, () => false);
+    for (const [state, mins, want] of [['asked', 59, 'print run'], ['asked', 61, ''], ['waiting', 61, 'print run'], ['printing', 61, 'print run'], ['offer', 61, 'print run']]) {
+      saved.r_flipkart = { state, paper: Date.now() - mins * 60000 }; assert.strictEqual(await busyNow(), want, state + ' ' + mins);
+    }
+  }
+
   // Same version as running: nothing. No stamp at all (store install): nothing.
   w = world(build('1.8.0')); assert.strictEqual(await reloadTick(w.deps), 'nothing');
   const bare = build('1.8.1'); delete bare['build-stamp.json'];

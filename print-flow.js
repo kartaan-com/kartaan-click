@@ -33,7 +33,7 @@ const PRINT_LATE_MS = 5 * 60 * 1000;       // later than this after its time = t
 const PRINT_WAIT_MS = 2 * 60 * 60 * 1000;  // a print waiting for a free computer gives up after this
 const PRINT_SOON_MS = 10 * 60 * 1000;      // no check-in round starts this close to a print time
 const PRINT_STEP_MS = 90 * 1000;           // of the 10 minutes a print waits, what an accept run gets to end the order it is on before its window is closed
-const PRINT_WAIT_MSG = 'Time to print. Print now? Otherwise it waits for a quiet moment.';
+const PRINT_WAIT_MSG = 'Time to print. It prints by itself once nobody has used this computer for 3 minutes.';
 const PRINT_MEESHO_LEFT = ' Meesho now shows these labels as Downloaded: they are in your Downloads folder (Sub_Order_Labels files), and Dispatch fetches them again at the next print, so do not print them yourself.';
 const PRINT_MEESHO_KEPT = ' Dispatch keeps these labels and prints them at the next print (for 6 hours, while the browser stays open; after that it fetches them again), so do not print them yourself.';
 const PRINT_FLIPKART_KEPT = ' Flipkart already made these labels (the orders are on Pending RTD) and Dispatch keeps them: they print with the next print, or when you press Print now (for 2 days), so do not print them yourself unless that passes. Nothing was marked.';
@@ -322,7 +322,7 @@ async function printStart(p, at, since = Date.now(), byHand = false, only = 0) {
     const out = new Set((r.leftOut || []).map(x => x && x.file)), kept = fetched && fetched.length === files.length ? fetched.filter((id, i) => !out.has(files[i].name)) : fetched;
     const orderIds = came ? came.orderIds : fetched ? kept.filter(id => typeof id === 'string' && !r.alreadyPrinted.includes(id))
       : r.rows.filter(o => o && typeof o.orderId === 'string' && !r.alreadyPrinted.includes(o.orderId)).map(o => o.orderId);
-    const rec = { at, paper: Date.now(), state: 'asked', orderIds, n: r.count.ordersOut, ...(got && !Array.isArray(got) && got.markJob ? { mark: { ...got.markJob, ordersOut: r.count.ordersOut, leftOut: (r.leftOut || []).length } } : {}), msg: 'Printed ' + r.count.ordersOut + ' — did you get ' + r.count.ordersOut + '? ' + r.count.text + (got && !Array.isArray(got) && got.note ? ' ' + got.note : '') + (came && came.note ? ' ' + came.note : '') + (after ? ' ' + after : '') + (r.notRecorded ? ' NOT in your order record yet: ' + r.notRecorded + '. Dispatch sends it again by itself.' : '') };
+    const rec = { at, paper: Date.now(), state: 'asked', orderIds, n: r.count.ordersOut, ...(got && !Array.isArray(got) && got.markJob ? { mark: { ...got.markJob, ordersOut: r.count.ordersOut, leftOut: (r.leftOut || []).length } } : {}), msg: 'Printed ' + r.count.ordersOut + ' — did you get ' + r.count.ordersOut + '? ' + askNo(p) + ' ' + r.count.text + (got && !Array.isArray(got) && got.note ? ' ' + got.note : '') + (came && came.note ? ' ' + came.note : '') + (after ? ' ' + after : '') + (r.notRecorded ? ' NOT in your order record yet: ' + r.notRecorded + '. Dispatch sends it again by itself.' : '') };
     await runPut(p, rec);
     await printList(p, orderIds, { made: Date.now() });
     await printNote(p, rec.msg, 'ok');
@@ -386,24 +386,35 @@ const printClick = (id, button) => printSerial(async () => {
   const [, kind, p, at] = m, rec = await runGet(p);
   if (!rec || String(rec.at) !== at || !(kind === 'Go' ? rec.state === 'offer' || rec.state === 'waiting' : rec.state === 'asked')) return chrome.notifications.clear(id);
   if (kind === 'Go') return button === 0 ? printStart(p, rec.at, rec.since, true) : undefined;
+  return askAnswer(p, rec.at, button === 0);
+});
+
+// His answer to one print, from the pop-up, the panel or MCP (R975): the same for all three. Callers hold the print chain.
+async function askAnswer(p, at, got) {
+  const rec = await runGet(p);
+  if (!rec || rec.at !== at || rec.state !== 'asked') return { ok: false, reason: 'That print is already answered.' };
   // D652: printed means downloaded AND printed, on his word. Marked first; the question goes only once that is recorded.
-  if (button === 0) {
+  if (got) {
     try { await printedMark(p, rec.orderIds); } catch (e) {
+      const reason = 'The labels were printed, but Dispatch could not record it (' + (e && e.message || e) + '). Answer again, or they print again next time.';
       await printShow(p, rec);   // the tapped pop-up is gone: bring it back so he can answer again
-      return printSay(printName(p), 'The labels were printed, but Dispatch could not record it (' + (e && e.message || e) + '). Answer again, or they print again next time.');
+      await printNote(p, reason);
+      await printSay(printName(p), reason);
+      return { ok: false, reason };
     }
     await printList(p, rec.orderIds, { printed: rec.paper || Date.now() });   // printed when it went to paper, not when he answered
   }
   await runEnd(p);
-  const marked = button === 0 && rec.mark && typeof fkwMarkAfterYes === 'function' ? await fkwMarkAfterYes(rec.mark) : '';   // Flipkart: Mark RTD only now, on his Yes
-  await printNote(p, button === 0 ? 'Answered: got them. Marked as printed.' + (marked ? ' ' + marked : '') : 'Answered: no. Not marked as printed.' + (rec.mark ? ' Mark RTD was not pressed.' : ''));
+  const marked = got && rec.mark && typeof fkwMarkAfterYes === 'function' ? await fkwMarkAfterYes(rec.mark) : '';   // Flipkart: Mark RTD only now, on his Yes
+  await printNote(p, got ? 'Answered: got them. Marked as printed.' + (marked ? ' ' + marked : '') : 'Answered: no. Not marked as printed.' + (rec.mark ? ' Mark RTD was not pressed.' : ''));
   const all = /^Mark RTD pressed on (\d+) of \1 order/.exec(marked);   // RTD goes on the list only when every printed order was pressed
   if (all && Number(all[1]) === rec.orderIds.length) await printList(p, rec.orderIds, { rtd: Date.now() });
   printRecord();
   if (marked) await printSay(printName(p), marked);
-  if (button !== 0) await printSay(printName(p), 'Not marked as printed.' + (p === 'meesho' ? PRINT_MEESHO_LEFT : rec.mark ? ' Mark RTD was not pressed: the order(s) wait on Flipkart > Pending RTD.' : ' They will be offered again at the next print time.'));
+  if (!got) await printSay(printName(p), 'Not marked as printed. ' + (p === 'flipkart' ? 'Mark RTD was not pressed: the order(s) wait on Flipkart > Pending RTD.' : 'Dispatch prints these labels again at the next print, so do not print them yourself.'));
   if (rec.pendingAt && printPlan(await chrome.storage.local.get([PRINT_KEY, 'kcCutoff']), p).due !== null) await printOffer(p, rec.pendingAt, 'Time to print. Print now?');   // the print time that came while this question was open
-});
+  return { ok: true, said: marked };
+}
 
 // At every worker start: a print that was cut off, or a wait whose alarm is gone, is asked about, never printed by itself (D664).
 async function printRecover() {
@@ -453,8 +464,8 @@ const printNow = (p, only = 0) => printSerial(async () => {
 });
 if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage) {
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-    if (sender.url !== chrome.runtime.getURL('panel.html') || !msg || msg.type !== 'KC_PRINT_NOW') return;   // only the panel, not a seller page's script
-    printNow(msg.platform, msg.only === 1 ? 1 : 0).then(sendResponse, e => sendResponse({ ok: false, reason: String(e && e.message || e) }));
+    if (sender.url !== chrome.runtime.getURL('panel.html') || !msg || !['KC_PRINT_NOW', 'KC_PRINT_ANSWER'].includes(msg.type)) return;   // only the panel, not a seller page's script
+    (msg.type === 'KC_PRINT_NOW' ? printNow(msg.platform, msg.only === 1 ? 1 : 0) : printSerial(() => askAnswer(msg.platform, Number(msg.print), msg.got === true))).then(sendResponse, e => sendResponse({ ok: false, reason: String(e && e.message || e) }));
     return true;
   });
 }
