@@ -79,6 +79,18 @@ await check('the accepted time is the press that worked: a failed one is replace
   await kcOrdersNote('meesho', ['b'], { pressed: 100 }); await kcOrdersChange('meesho', l => kcOrdersSeen(l, [{ orderId: 'a', due: null, notDownloaded: true }], true, 11 * 60000)); await seen('b');
   assert.equal(all().meesho.b.accepted, 900); assert.deepEqual(kcOrdersSteps(all())[0].orderIds, ['a']);
 });
+await check('Google\'s refusals in plain words', async () => {
+  const { recordWhy } = require('../order-list.js');
+  assert.match(recordWhy('Google answered 400'), /no empty rows left/); assert.match(recordWhy('Google answered 429'), /no more requests for the moment/);
+  for (const c of [500, 503]) assert.match(recordWhy('Google answered ' + c), /fault on its own side/);
+  assert.match(recordWhy('Google answered 403'), /cannot open your order sheet/); assert.equal(recordWhy('Google answered 418'), 'Google answered 418');
+});
+await check('who waits for whom', async () => {
+  const { turnWaiting } = require('../order-list.js');
+  assert.deepEqual(turnWaiting({}), []); assert.deepEqual(turnWaiting({ kcPrintRun_meesho: { state: 'printing' } }), []);
+  assert.deepEqual(turnWaiting({ kcPrintRun_flipkart: { waitsFor: 'the check-in to end its step' }, kcPrintRun_amazon: { waitsFor: 'x' }, kcCheckinWaitsPrint: { words: 'the 13:45 Meesho print' } }),
+    ['Flipkart print waits for the check-in to end its step', 'Amazon print waits for x', 'Check-in round waits for the 13:45 Meesho print']);
+});
 await check('made ids', async () => {
   reset();
   const p = kcOrdersNote('meesho', ['a', 'b'], { made: 1 });

@@ -7,6 +7,7 @@ const AI_OFF = 'Dispatch\'s "Let my AI run Dispatch" switch is off. Ask the sell
 const aiSlept = (st, now) => { const seen = Math.max(st.tick || 0, st.lastCall || 0); return st.tick && now - seen > 3 * 60 * 1000 ? now - seen : 0; };
 const SHOPS = ['meesho', 'flipkart', 'amazon'], TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const aiRecord = saved => (typeof module !== 'undefined' ? require('./order-list.js').recordView : recordView)(saved);
+const aiTurn = saved => (typeof module !== 'undefined' ? require('./order-list.js').turnWaiting : turnWaiting)(saved);
 const iso = v => v == null ? null : new Date(v).toISOString();
 
 function status(saved, version, state, now, waiting) {
@@ -16,7 +17,7 @@ function status(saved, version, state, now, waiting) {
     platforms[p] = { cutoff: c || null, print_times: (t && t.times) || [], next_print: iso(saved.kcPrintNext && saved.kcPrintNext[p]) };
   }
   const ci = saved.kcCheckin || {}, rec = aiRecord(saved);
-  return { version, waiting_for_the_seller_to_leave_the_computer: waiting, minutes_left: Math.max(0, Math.ceil((AI_IDLE_MS - (now - (state.lastCall || 0))) / 60000)), platforms, order_record: { orders_waiting_to_be_written: rec.waiting, why: rec.why || null }, checkins: { on: ci.enabled === true, next_round: ci.enabled === true ? iso(saved.kcCheckinNext) : null } };
+  return { version, waiting_for_the_seller_to_leave_the_computer: waiting, waiting_for_its_turn: aiTurn(saved), minutes_left: Math.max(0, Math.ceil((AI_IDLE_MS - (now - (state.lastCall || 0))) / 60000)), platforms, order_record: { orders_waiting_to_be_written: rec.waiting, why: rec.why || null }, checkins: { on: ci.enabled === true, next_round: ci.enabled === true ? iso(saved.kcCheckinNext) : null } };
 }
 
 const lastRuns = saved => (Array.isArray(saved.kcPrintLog) ? saved.kcPrintLog : []).slice(0, 20).map(e => ({ at: iso(e && e.ts), platform: e && e.p, what: e && e.text }));
@@ -72,7 +73,7 @@ async function aiCall(deps, tool, args) {
 if (typeof module !== 'undefined') module.exports = { aiCall };
 else {
   let port = null, helloTimer = null, queue = Promise.resolve();
-  const saved = () => chrome.storage.local.get(['kcCutoff','kcPrintTimes','kcPrintNext','kcPrintLog','kcCheckin','kcCheckinNext','kcCheckinLog','kcRecord','kcOrders']);
+  const saved = () => chrome.storage.local.get(['kcCutoff','kcPrintTimes','kcPrintNext','kcPrintLog','kcCheckin','kcCheckinNext','kcCheckinLog','kcRecord','kcOrders','kcCheckinWaitsPrint',...SHOPS.map(p => 'kcPrintRun_' + p)]);
   const AI_PRINTS = 'kcAiPrints', CI_ALARM = 'kcAiCheckin', CI_ASK = 'kcAiCheckinAsk', CI_MAX_MS = 30 * 60 * 1000;
   // Everything the AI asked for that is still waiting for the seller to leave the computer alone.
   async function waiting() {

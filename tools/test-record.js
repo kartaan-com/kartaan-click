@@ -54,6 +54,13 @@ let n = 0; const check = async (name, fn) => { reset(); try { await fn(); n++; c
     await recordSend(); assert.strictEqual(opened, 1, 'nothing waits: no tab is opened');
     mem.kcOrders.meesho[11].rtd = T0 + 20; await recordSend(); assert.deepStrictEqual([types()[6], seen.length], ['rtd', 7]);
   });
+  await check('orders that wait 5 days are said once, two days before they go; nothing is said when they are written', async () => {
+    const day = 86400000, refuse = () => ({ saved: false, reason: 'Google answered 400' }), old = () => [{ at: Date.now() - 5.1 * day, rows: [row('1'), row('2')] }, { at: Date.now() - 5.2 * day, rows: [row('3')] }, { at: Date.now() - 4.9 * day, rows: [row('4')] }];
+    mem.kcRecord = { held: old(), asked: true, used: true }; page = refuse; await recordSend(); await recordSend();
+    assert.deepStrictEqual(notes, ['3 order(s) have waited 5 days for your order record and are dropped after 7: put right what the Order record line on the Printing tab says.']); assert.strictEqual(view().waiting, 4);
+    notes.length = 0; mem.kcRecord = { held: old(), asked: true }; page = good; await recordSend(); assert.deepStrictEqual(notes, []);
+    mem.kcRecord = { held: old(), asked: true, why: RECORD_NOT_ALLOWED }; pass = null; await recordSend(); assert.strictEqual(notes.length, 1); assert.strictEqual(mem.kcRecord.why, RECORD_NOT_ALLOWED);
+  });
   await check('a refused pass is dropped and asked for once more, then everything is kept', async () => {
     for (const reason of ['pass refused', 'the pass was not accepted']) {
       reset(); await recordAnswer(ranOut, [row('11')]); page = m => m.pass === 'P1' ? { saved: false, reason } : good(m);

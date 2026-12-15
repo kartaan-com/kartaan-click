@@ -9,6 +9,7 @@
 // ONE record per platform describes its print run: kcPrintRun_<platform> = { at, state, since?, orderIds? }.
 //   at    the print time the run is for; it is also in the pop-up ids, so a tap reaches only its own run
 //   state waiting (computer in use) -> printing -> asked ("got N?") -> answered or expired (record removed);
+//         waitsFor: what it is waiting for while a round or an accept run ends its step (words for the status)
 //         or offer ("Print now?", after the computer was off or a print was cut off)
 // A new print time replaces the old run: its pop-up goes, its answer can no longer act. Nothing ever prints
 // by itself after the computer was off or the browser restarted: it asks (D664).
@@ -30,6 +31,8 @@ const PRINT_NEXT    = 'kcPrintNext';       // { platform: the print time its ala
 const PRINT_PDFS    = 'kcPrintPdfs_';      // session storage, + platform_at: the finished PDFs print.html shows
 const PRINT_LATE_MS = 5 * 60 * 1000;       // later than this after its time = the computer was off: ask, never print (D664)
 const PRINT_WAIT_MS = 2 * 60 * 60 * 1000;  // a print waiting for a free computer gives up after this
+const PRINT_SOON_MS = 10 * 60 * 1000;      // no check-in round starts this close to a print time
+const PRINT_STEP_MS = 90 * 1000;           // of the 10 minutes a print waits, what an accept run gets to end the order it is on before its window is closed
 const PRINT_WAIT_MSG = 'Time to print. Print now? Otherwise it waits for a quiet moment.';
 const PRINT_MEESHO_LEFT = ' Meesho now shows these labels as Downloaded: they are in your Downloads folder (Sub_Order_Labels files), and Dispatch fetches them again at the next print, so do not print them yourself.';
 const PRINT_MEESHO_KEPT = ' Dispatch keeps these labels and prints them at the next print (for 6 hours, while the browser stays open; after that it fetches them again), so do not print them yourself.';
@@ -117,13 +120,14 @@ async function acceptBeforePrint(p) {
     const off = await acceptOff(p, s);
     if (off) return off[1];
     await startAcceptRun(p, s);
-    for (const t0 = Date.now(); Date.now() - t0 < PRINT_ACCEPT_MAX_MS;) {
+    for (const t0 = Date.now(); Date.now() - t0 < PRINT_ACCEPT_MAX_MS - PRINT_STEP_MS;) {
       const st = (await chrome.storage.local.get(ACCEPT_STATE_KEY[p]))[ACCEPT_STATE_KEY[p]];
       if (!st || !st.running) return '';
-      if (st.started === false && Date.now() - t0 > PRINT_ACCEPT_START_MS) return 'the orders page did not start accepting';
+      if (st.started === false && Date.now() - t0 > PRINT_ACCEPT_START_MS) { await endAcceptRun(p, 0); return 'the orders page did not start accepting'; }
       await new Promise(r => setTimeout(r, 2000));
     }
-    return 'accepting was still going after 10 minutes';
+    await endAcceptRun(p, PRINT_STEP_MS);   // or it would go on under the print
+    return 'accepting was still going after 10 minutes, so it was stopped';
   } catch (e) { return String(e && e.message || e); } finally { clearInterval(alive); }
 }
 // The orders page of a platform in a window this run opens itself (null: no address known yet, or Chrome refused: the old way then, an open tab).
@@ -180,6 +184,31 @@ async function printOffer(p, at, message) {
   if (old && old.at === at && old.state === 'offer') return;
   const rec = { at, state: 'offer', msg: message };
   await runPut(p, rec); await printShow(p, rec);
+}
+
+// Which print goes before a check-in round, as words, or '': one that runs or waits first, then one that is due.
+async function printTurn() {
+  const saved = await chrome.storage.local.get([PRINT_NEXT, ...PRINT_PLATFORMS.map(p => PRINT_RUN + p)]), next = saved[PRINT_NEXT] || {}, now = Date.now();
+  const open = PRINT_PLATFORMS.find(p => ['printing', 'waiting'].includes((saved[PRINT_RUN + p] || {}).state));
+  const due = PRINT_PLATFORMS.find(p => printSources[p] && next[p] - now <= PRINT_SOON_MS && now - next[p] <= PRINT_LATE_MS);
+  return open ? 'the ' + printName(open) + ' print' : due ? 'the ' + new Date(next[due]).toTimeString().slice(0, 5) + ' ' + printName(due) + ' print' : '';
+}
+
+// A print waits here for a round or an accept run to end its step. After 10 minutes that is closed and the print goes.
+async function printTakeTurn(p, rec) {
+  if (typeof roundBusy !== 'function') return;
+  const alive = setInterval(() => chrome.runtime.getPlatformInfo(() => void chrome.runtime.lastError), 20000), start = Date.now();
+  let last = '';
+  try {
+    for (let words; (words = await roundBusy());) {
+      if (words !== last) await runPut(p, { ...rec, waitsFor: last = words });
+      if (Date.now() - start > PRINT_ACCEPT_MAX_MS - PRINT_STEP_MS) {
+        await clearTheWay();
+        return await printNote(p, 'Waited 10 minutes for ' + words + ', so that was closed and the print went on.');
+      }
+      await new Promise(r => setTimeout(r, 2000));
+    }
+  } finally { clearInterval(alive); if (last) await runPut(p, rec); }
 }
 
 // The platform's print times, and its next print time; null when it has no times or no cutoff to print for.
@@ -254,6 +283,7 @@ async function printStart(p, at, since = Date.now(), byHand = false, only = 0) {
       left = p === 'meesho' ? PRINT_MEESHO_KEPT : PRINT_FLIPKART_KEPT;
       return true;
     };
+    await printTakeTurn(p, { at, state: 'printing', since });
     if (p === 'flipkart' || p === 'meesho') { const why = await acceptBeforePrint(p); if (why) await printNote(p, 'Before printing, not all orders may be accepted: ' + why); }
     // Flipkart and Meesho: the run opens its OWN maximised window for the orders page (as check-ins do) and closes it when the labels are in, so a seller tab he left open, or none, does not matter.
     const own = !reuse && (p === 'flipkart' || p === 'meesho') ? await printOwn(p) : null;

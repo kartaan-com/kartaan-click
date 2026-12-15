@@ -37,6 +37,8 @@ jobs:
           node tools/test-ai-drive.js
       - name: Order record checks
         run: node tools/test-record.js
+      - name: Print and check-in turn checks
+        run: node tools/test-turn.js
       - name: Zip checks
         run: node tools/test-zip.js
       - name: Release rules

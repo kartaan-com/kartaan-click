@@ -102,7 +102,7 @@ function boot(options = {}) {
   const fakeConsole = { log: (...args) => { logs.push(args); } };
 
   // The service worker's other files share one scope with this one; a check stands in for what the test needs of them.
-  const globals = { recordView: require('../order-list.js').recordView, ...options.globals };
+  const globals = { recordView: require('../order-list.js').recordView, turnWaiting: require('../order-list.js').turnWaiting, ...options.globals };
   new Function('chrome', 'setTimeout', 'clearTimeout', 'console', ...Object.keys(globals), source)(chrome, setTimeoutFake, clearTimeoutFake, fakeConsole, ...Object.values(globals));
 
   return {
@@ -231,6 +231,7 @@ function boot(options = {}) {
         version: '9.9.9',
         minutes_left: 50,
         waiting_for_the_seller_to_leave_the_computer: [],
+        waiting_for_its_turn: [],
         platforms: {
           meesho: { cutoff: { time: '10:00', remindMin: 5 }, print_times: ['10:00', '10:30'], next_print: iso(1000) },
           flipkart: { cutoff: { time: '11:00', remindMin: 10 }, print_times: [], next_print: iso(2000) },
@@ -299,6 +300,7 @@ function boot(options = {}) {
         version: '1.2.3',
         minutes_left: 60,
         waiting_for_the_seller_to_leave_the_computer: [],
+        waiting_for_its_turn: [],
         platforms: {
           meesho: { cutoff: null, print_times: [], next_print: null },
           flipkart: { cutoff: null, print_times: [], next_print: null },
@@ -593,6 +595,8 @@ function boot(options = {}) {
       await env.alarm({ name: 'kcAiCheckin' }); await settle(); assert.strictEqual(rounds.length, 1, 'no ask, no round');
       // a print that is only open (asked) is not "waiting"; one that is waiting is listed by name
       runs = { meesho: { state: 'asked' } }; assert.deepStrictEqual((await call(20, 'click_status', {})).result.waiting_for_the_seller_to_leave_the_computer, []);
+      Object.assign(env.localData, { kcPrintRun_flipkart: { waitsFor: 'the check-in to end its step' }, kcCheckinWaitsPrint: { words: 'the Meesho print' } });
+      assert.deepStrictEqual([...(await call(20, 'click_status', {})).result.waiting_for_its_turn], ['Flipkart print waits for the check-in to end its step', 'Check-in round waits for the Meesho print']);
       runs = { meesho: { state: 'waiting' } }; assert.deepStrictEqual((await call(21, 'click_status', {})).result.waiting_for_the_seller_to_leave_the_computer, ['Meesho print']); runs = {};
       // the ask's own alarm is cleared when the round starts
       await call(22, 'click_checkin_now', {}); const cleared = env.alarmClears.length; await env.alarm({ name: 'kcAiCheckin' }); await settle();

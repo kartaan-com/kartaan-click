@@ -728,6 +728,46 @@ const CHECKIN_LOCK = 'kcCheckinRunning';
 const LOCK_MAX_MS  = 5 * 60 * 1000;
 let _roundInFlight = false;
 
+// A print goes first (R1059): a round that came while one runs, waits or is nearly due asks again every minute.
+const CHECKIN_PRINT = 'kcCheckinWaitsPrint';   // { words, force }: the print a round is waiting for
+const printFirst = async () => typeof printTurn !== 'function' ? '' : printTurn().catch(e => { console.log('[Kartaan Click] is a print due: ' + e); return ''; });
+
+// What a print must wait for, as words, or ''. An accept run Dispatch started counts until it is finished; one the seller started is his.
+async function roundBusy() {
+  const saved = await chrome.storage.local.get([CHECKIN_LOCK, ...Object.values(ACCEPT_STATE_KEY)]);
+  if (_roundInFlight || Date.now() - (saved[CHECKIN_LOCK] || 0) < LOCK_MAX_MS) return 'the check-in to end its step';
+  const key = Object.keys(ACCEPT_STATE_KEY).find(k => (saved[ACCEPT_STATE_KEY[k]] || {}).auto && runLooksAlive(saved[ACCEPT_STATE_KEY[k]]));
+  return key ? CHECKIN_SITES[key].name + ' accepting to finish' : '';
+}
+
+// Tells an accept run Dispatch started to stop, gives it time to end the order it is on, then closes its window.
+async function endAcceptRun(key, stepMs) {
+  const sk = ACCEPT_STATE_KEY[key], halt = async () => {
+    const st = (await chrome.storage.local.get(sk))[sk];
+    if (!st || !st.running || !st.auto) return false;
+    await chrome.storage.local.set({ [sk]: { ...st, running: false } });
+    return true;
+  };
+  if (!(await halt())) return;
+  for (const until = Date.now() + stepMs; Date.now() < until && await ownWindowId(key) !== null;) await new Promise(r => setTimeout(r, 1000));
+  await halt();   // its own heartbeat can have written "running" back
+  await closeOwnWindow(key);
+}
+
+// A print has waited long enough: what is in its way ends, window and all.
+async function clearTheWay() {
+  await Promise.all(Object.keys(ACCEPT_STATE_KEY).map(k => endAcceptRun(k, PRINT_STEP_MS)));
+  await Promise.all(Object.keys(CHECKIN_SITES).map(closeOwnWindow));
+  await releaseRoundLock();
+}
+
+// The round waits with the once-a-minute alarm of the wait for a quiet computer.
+async function checkinAfterPrint(force, words) {
+  await chrome.storage.local.set({ [CHECKIN_IDLE_SINCE]: Date.now(), [CHECKIN_PRINT]: { words, force: !!force } });
+  chrome.alarms.create(CHECKIN_IDLE_ALARM, { delayInMinutes: 1 });
+  if (!((await chrome.storage.local.get(CHECKIN_NEXT))[CHECKIN_NEXT] > Date.now())) await scheduleCheckin('a print goes first');
+}
+
 async function takeRoundLock() {
   if (_roundInFlight) return false;
   const held = (await chrome.storage.local.get(CHECKIN_LOCK))[CHECKIN_LOCK];
@@ -758,6 +798,10 @@ async function runCheckinRound(force, waitNote) {
     return;
   }
 
+  // Asked with the lock held: a print looks at the lock after saying it is there, so the two cannot miss each other.
+  const first = await printFirst();
+  if (first) { await releaseRoundLock(); return checkinAfterPrint(force, first); }
+
   // The next time is set now, not only when this round ends - a round that is
   // cut short (computer shut down mid-round) must not leave the old time behind.
   await healCheckinTime();
@@ -767,6 +811,7 @@ async function runCheckinRound(force, waitNote) {
   await endIdleWait();
 
   const stopKeepAwake = keepAwake();
+  let cut = false;   // a print came: the rest of this round is done after it
   try {
     if (waitNote) await checkinLog({ site: '—', done: [], idleNote: waitNote });
 
@@ -776,6 +821,7 @@ async function runCheckinRound(force, waitNote) {
 
     for (const key of Object.keys(CHECKIN_SITES)) {
       if (!s.sites[key]) continue;
+      if (await printFirst()) { cut = true; break; }
       if (key === 'flipkart' && await flipkartRunInProgress()) {
         await checkinLog({ site: 'Flipkart', done: [], stoppedAt: null, skipped: true });
         continue;
@@ -850,16 +896,17 @@ async function runCheckinRound(force, waitNote) {
     // awake, and no next round ever scheduled: check-ins over for good, silently.
     // Nothing below may depend on this having finished.
     try {
-      await Promise.race([
+      cut = await Promise.race([
         startAcceptPasses(),
         new Promise(res => setTimeout(res, 60000)),
-      ]);
+      ]) || cut;
     } catch (e) {
       console.log('[Kartaan Click] accept pass failed to start: ' + ((e && e.message) || e));
     }
     stopKeepAwake();
     await releaseRoundLock();
     await scheduleCheckin('round finished');
+    if (cut) await checkinAfterPrint(force, await printFirst() || 'a print');
   }
 }
 
@@ -887,22 +934,23 @@ async function computerInUse() {
 
 async function endIdleWait() {
   await chrome.alarms.clear(CHECKIN_IDLE_ALARM);
-  await chrome.storage.local.remove(CHECKIN_IDLE_SINCE);
+  await chrome.storage.local.remove([CHECKIN_IDLE_SINCE, CHECKIN_PRINT]);
 }
 
 // `fromWait` — the once-a-minute check, rather than the round's own timer.
 async function roundWhenComputerFree(fromWait) {
   const s = await checkinSettings();
-  const since = (await chrome.storage.local.get(CHECKIN_IDLE_SINCE))[CHECKIN_IDLE_SINCE];
+  const { [CHECKIN_IDLE_SINCE]: since, [CHECKIN_PRINT]: print } = await chrome.storage.local.get([CHECKIN_IDLE_SINCE, CHECKIN_PRINT]);
 
   if (fromWait && !since) return;   // the wait was already ended
+  if (fromWait && print && print.force) { await endIdleWait(); return runCheckinRound(true, 'waited for ' + print.words); }   // he asked for this one himself
 
   // The round's own timer has come round again while the last one was still
   // waiting (or check-ins were switched off, or the hours ended): the waiting
   // one is dropped.
   if (since && (!fromWait || !s.enabled || !insideHours(Date.now(), s))) {
     await endIdleWait();
-    const why = !fromWait ? 'computer in use all along'
+    const why = !fromWait ? (print ? 'it waited for ' + print.words : 'computer in use all along')
               : !s.enabled ? 'check-ins were switched off while it waited'
               : 'working hours ended while it waited';
     await checkinLog({ site: '—', done: [], idleNote: 'skipped — ' + why, idleSkipped: true });
@@ -923,7 +971,7 @@ async function roundWhenComputerFree(fromWait) {
   }
 
   const waitedFrom = fromWait ? since : null;
-  const note = waitedFrom
+  const note = waitedFrom && print ? 'waited for ' + print.words : waitedFrom
     ? 'waited ' + Math.max(1, Math.round((Date.now() - waitedFrom) / 60000)) + ' min — computer in use'
     : null;
   // Ended here, not only inside the round: if another round holds the lock, the
@@ -1557,6 +1605,7 @@ async function startAcceptPasses() {
   }
 
   for (const key of ['flipkart', 'meesho']) {
+    if (await printFirst()) return true;   // the round is cut here and done again after the print
     const off = await acceptOff(key, s);
     if (off) {
       await sayOnce(key + off[0], off[1], CHECKIN_SITES[key].name);

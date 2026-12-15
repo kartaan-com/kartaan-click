@@ -206,6 +206,10 @@ async function printRuns() {
   assert.deepStrictEqual(heads(table), ['Date', 'Time', 'Platform', 'What happened']);
   assert.deepStrictEqual(rows(table).map(r => [r.cls, ...r.cells.slice(2)]), [['bad', 'Meesho', 'Did not answer'], ['', 'Flipkart', '7 labels'], ['', 'Amazon', '<b>x</b>']]);
   assert.match((await page({})).shown(), /Nothing has printed yet\./);
+  // Status says who waits for whom, and nothing when nobody does (R1059).
+  const w = (await page({ kcPrintRun_meesho: { waitsFor: 'the check-in to end its step' }, kcCheckinWaitsPrint: { words: 'the Meesho print' } })).d.body.textContent;
+  assert.match(w, /WaitingMeesho print waits for the check-in to end its step/); assert.match(w, /WaitingCheck-in round waits for the Meesho print/);
+  assert.doesNotMatch((await page({})).d.body.textContent, /print waits for|round waits for/);
 }
 
 // The Accepting tab: what is shown is what is saved, a bad number falls to the safe value, and nothing is hidden.
