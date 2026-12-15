@@ -390,7 +390,7 @@ const printClick = (id, button) => printSerial(async () => {
 });
 
 // His answer to one print, from the pop-up, the panel or MCP (R975): the same for all three. Callers hold the print chain.
-async function askAnswer(p, at, got) {
+async function askAnswer(p, at, got, by = '') {
   const rec = await runGet(p);
   if (!rec || rec.at !== at || rec.state !== 'asked') return { ok: false, reason: 'That print is already answered.' };
   // D652: printed means downloaded AND printed, on his word. Marked first; the question goes only once that is recorded.
@@ -406,9 +406,9 @@ async function askAnswer(p, at, got) {
   }
   await runEnd(p);
   const mark = got && rec.mark && typeof fkwMarkAfterYes === 'function';
-  if (mark) await printNote(p, 'Answered: got them. Pressing Mark RTD now; if no line follows, press it yourself on Flipkart > Pending RTD.');   // Chrome can stop the worker meanwhile
-  const marked = mark ? await fkwMarkAfterYes({ ...rec.mark, late: Date.now() - rec.paper > 3600000 }) : '';   // Flipkart: Mark RTD only now, on his Yes
-  await printNote(p, got ? 'Answered: got them. Marked as printed.' + (marked ? ' ' + marked : '') : 'Answered: no. Not marked as printed.' + (rec.mark ? ' Mark RTD was not pressed.' : ''));
+  if (mark) await printNote(p, 'Answered' + by + ': got them. Pressing Mark RTD now; if no line follows, press it yourself on Flipkart > Pending RTD.');   // Chrome can stop the worker meanwhile
+  const marked = mark ? await fkwMarkAfterYes({ ...rec.mark, late: Date.now() - (rec.paper || rec.at) > 3600000 }) : '';   // Flipkart: Mark RTD only now, on his Yes
+  await printNote(p, got ? 'Answered' + by + ': got them. Marked as printed.' + (marked ? ' ' + marked : '') : 'Answered' + by + ': no. Not marked as printed.' + (rec.mark ? ' Mark RTD was not pressed.' : ''));
   const all = /^Mark RTD pressed on (\d+) of \1 order/.exec(marked);   // RTD goes on the list only when every printed order was pressed
   if (all && Number(all[1]) === rec.orderIds.length) await printList(p, rec.orderIds, { rtd: Date.now() });
   printRecord();
@@ -472,4 +472,4 @@ if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage)
   });
 }
 
-if (typeof module !== 'undefined') module.exports = { printAskHand, printTimesClean, printNextTime, printShipBy, printSources };
+if (typeof module !== 'undefined') module.exports = { askAnswer, printAskHand, printTimesClean, printNextTime, printShipBy, printSources };

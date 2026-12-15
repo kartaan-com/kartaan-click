@@ -561,6 +561,14 @@ async function check(name, fn) {
     handlers.button(id, 0); const r = await answerFrom({ platform: 'meesho', print, got: false }); await settle();
     assert.strictEqual(r.ok, false); assert.deepStrictEqual(await marked('meesho', ['A', 'B']), ['A', 'B']);
   });
+  await check('R975: an answer from MCP is named in the runs list, a very old print counts as late', async () => {
+    for (const [got, want] of [[true, /^Answered \(from your AI app\): got them/], [false, /^Answered \(from your AI app\): no/]]) {
+      const marks = []; global.fkwMarkAfterYes = async job => { marks.push(job); return 'x'; };
+      await setup(['18:00'], ['flipkart']); store.kcPrintRun_flipkart = { state: 'asked', at: Date.now() - 7200000, orderIds: ['A'], n: 1, msg: 'm', mark: { before: [] } };
+      await P.askAnswer('flipkart', store.kcPrintRun_flipkart.at, got, ' (from your AI app)'); delete global.fkwMarkAfterYes;
+      assert.ok(store.kcPrintLog.every(e => want.test(e.text)), JSON.stringify(store.kcPrintLog)); assert.strictEqual(store.kcPrintLog.length, got ? 2 : 1); if (got) assert.strictEqual(marks[0].late, true);
+    }
+  });
   await check('R975: a No in the panel marks nothing; a Yes that cannot be recorded keeps the question and says why', async () => {
     await setup(); await main('meesho', T(15, 18, 0)); const ans = got => ({ platform: 'meesho', print: String(store.kcPrintRun_meesho.at), got });
     markImpl = async () => { throw new Error('disk full'); }; const r = await answerFrom(ans(true)); markImpl = B.printedMark;

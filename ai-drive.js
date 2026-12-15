@@ -103,8 +103,8 @@ else {
     const r = await runGet(p);
     if (!r || r.state !== 'asked' || r.at !== at) return { ok: false, reason: 'That print is already answered, or its id is not one click_status gives.' };
     printSerial(async () => {
-      const a = await askAnswer(p, at, got);
-      await printNote(p, a.ok ? 'That answer came from your AI app.' : 'An answer from your AI app was not taken: ' + a.reason);
+      const a = await askAnswer(p, at, got, ' (from your AI app)');
+      if (!a.ok) await printNote(p, 'An answer from your AI app was not taken: ' + a.reason);
     }).catch(printLog('answer', 'Something went wrong with your answer: '));
     return { ok: true };
   }

@@ -558,7 +558,7 @@ function boot(options = {}) {
         PRINT_PLATFORMS: ['meesho', 'flipkart', 'amazon'], printName: p => p[0].toUpperCase() + p.slice(1),
         runGet: async p => runs[p] || null, printCutoffClean: c => !!(c && c.time),
         computerInUse: async () => inUse, printSerial: fn => Promise.resolve().then(fn), printWait: async (p, at, since) => { started.push([p, at === since]); lastAt = at; }, runEnd: async p => { ended.push(p); delete runs[p]; },
-        askAnswer: async (p, at, got) => { answered.push([p, at, got]); return late ? { ok: false, reason: 'That print is already answered.' } : { ok: true }; }, printNote: async (p, t) => { notes.push(t); },
+        askAnswer: async (p, at, got, by) => { answered.push([p, at, got, by]); return late ? { ok: false, reason: 'That print is already answered.' } : { ok: true }; }, printNote: async (p, t) => { notes.push(t); },
         printLog: () => () => {}, checkinSettings: async () => ({ enabled }), CHECKIN_LOCK: 'lock', LOCK_MAX_MS: 300000, _roundInFlight: false,
         checkinLog: async e => logged.push(e), runCheckinRound: (force, note) => { rounds.push([force, note]); return boom ? Promise.reject(new Error('boom')) : undefined; }
       };
@@ -607,8 +607,8 @@ function boot(options = {}) {
       for (const [args, why] of [[{ platform: 'other', print: '1765000000001', got: true }, /platform must be/], [{ platform: 'meesho', print: 1765000000001, got: true }, /print must be/], [{ platform: 'meesho', print: '1765000000001', got: 'yes' }, /got must be/],
         [{ platform: 'meesho', print: '1765000000009', got: true }, /already answered/], [{ platform: 'flipkart', print: '1765000000002', got: true }, /already answered/], [undefined, /platform must be/]]) assert.match((await call(51, 'click_answer_print', args)).error, why);
       assert.deepStrictEqual(answered, []);
-      assert.strictEqual((await call(52, 'click_answer_print', { platform: 'meesho', print: '1765000000001', got: false })).ok, true); assert.deepStrictEqual(answered, [['meesho', 1765000000001, false]]); assert.match(notes[0], /came from your AI app/);
-      late = true; await call(53, 'click_answer_print', { platform: 'meesho', print: '1765000000001', got: true }); await settle(); assert.match(notes[1], /was not taken: That print is already answered/); late = false;
+      assert.strictEqual((await call(52, 'click_answer_print', { platform: 'meesho', print: '1765000000001', got: false })).ok, true); assert.deepStrictEqual(answered, [['meesho', 1765000000001, false, ' (from your AI app)']]); assert.deepStrictEqual(notes, []);
+      late = true; await call(53, 'click_answer_print', { platform: 'meesho', print: '1765000000001', got: true }); await settle(); assert.match(notes[0], /was not taken: That print is already answered/); late = false;
       delete env.localData.kcPrintRun_meesho; env.localData.kcPrintRun_flipkart = {};
       runs = { meesho: { state: 'waiting' } }; assert.deepStrictEqual((await call(21, 'click_status', {})).result.waiting_for_the_seller_to_leave_the_computer, ['Meesho print']); runs = {};
       // the ask's own alarm is cleared when the round starts
