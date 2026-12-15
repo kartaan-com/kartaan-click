@@ -1,0 +1,17 @@
+{
+ "record": "working",
+ "code": "R1059-D1",
+ "commit": "49ccbf406ebe2b1e8ded7f8d1f0d752070055625",
+ "run_at": "2026-12-15",
+ "tool": "Real Chrome 158 on the Dell, a new profile, this commit loaded unpacked, driven through the panel's own messages; the real seller pages of Flipkart, Meesho and Amazon, signed out. No order, no sign-in, no printer.",
+ "invoked_as": "node d1live.js <this folder> <new profile>, 10:22 to 10:26",
+ "ran_by": "worker R1059-D1 (Opus 5.5)",
+ "result": "PASS",
+ "tried": [
+  { "what": "Check-in round running, Print now pressed for Flipkart", "result": "the print waited 37 s, until the check-in was done on Flipkart; Status said 'Flipkart print waits for the check-in to end its step'; the round stopped there, gave back its turn, and the print started 1 s later", "pass": true },
+  { "what": "The rest of the round", "result": "ran whole, 6 s after the print ended (its once-a-minute look); Status said 'Check-in round waits for the Flipkart print' meanwhile", "pass": true },
+  { "what": "A round asked for 5 minutes before a print time", "result": "held: 'Check-in round waits for the 10:27 Flipkart print'; it started by itself within a minute once the print time was taken away", "pass": true },
+  { "what": "Both at once", "result": "0 times in 231 s, looked at about twice a second", "pass": true }
+ ],
+ "not_seen_here": "An accept run on real orders ending before a print, and a real label: the profile is signed out, so the print itself stopped at Flipkart's page. Seen at the next print time once this build is on the HP. The MCP switch was not touched by this round."
+}
