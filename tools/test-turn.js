@@ -25,7 +25,8 @@ async function world(over = {}) {
     windows: anyChrome({ create: async o => { const id = ++win; events.push(['open', o.url, now]); return { id, tabs: [{ id: id + 1000, windowId: id, url: o.url }] }; }, remove: async id => { events.push(['close', id, now]); const w = local.kcClickWins || {}; for (const k of Object.keys(w)) if (w[k] === id) delete w[k]; }, update: async () => ({}), get: async () => { throw new Error('gone'); } }),
     tabs: anyChrome({ query: async () => [], create: async o => { events.push(['tab', o.url, now]); return { id: 1, url: o.url }; } }),
   };
-  for (const k of ['notifications', 'downloads', 'identity', 'action', 'scripting', 'permissions', 'contextMenus', 'sidePanel', 'webRequest', 'webNavigation', 'declarativeNetRequest', 'management']) chrome[k] = anyChrome(k === 'notifications' ? { getAll: async () => ({}) } : {});
+  const notices = {};
+  for (const k of ['notifications', 'downloads', 'identity', 'action', 'scripting', 'permissions', 'contextMenus', 'sidePanel', 'webRequest', 'webNavigation', 'declarativeNetRequest', 'management']) chrome[k] = anyChrome(k === 'notifications' ? { getAll: async () => clone(notices), create: async (id, opts) => { notices[id || ''] = opts; events.push(['notice', id || '', now]); }, clear: async id => { delete notices[id]; } } : {});
   class D extends Date { constructor(...a) { a.length ? super(...a) : super(now); } static now() { return now; } }
   const add = (f, ms, every) => { const id = ++seq; timers.set(id, { f, at: now + (ms || 0), every }); return id; };
   let c; const on = { round: 0, print: 0, accept: 0 }, clash = [];
@@ -218,6 +219,24 @@ test('a waiting print is asked about, not printed, when the computer was really 
 test('a waiting print whose alarm Chrome lost a moment ago goes on waiting', async () => {
   const w = await world({ local: { ...times('meesho', '20:00'), kcPrintRun_meesho: { at: START - 3 * MIN, state: 'waiting', since: START - 3 * MIN, seen: START - MIN, msg: 'x' } } });
   await w.go(2 * MIN); assert.ok(w.at('print+'));
+});
+test('a waiting print looked at 2 minutes ago and then the browser was opened again: the wait goes on and its pop-up is back', async () => {
+  const at = START - 2 * MIN;
+  const w = await world({ local: { ...times('meesho', '20:00'), kcPrintRun_meesho: { at, state: 'waiting', since: at, seen: at, msg: 'x' } } });
+  await w.go(30000);
+  assert.strictEqual(w.local.kcPrintRun_meesho.state, 'waiting');
+  assert.ok(w.at('notice', 'kcPrintGo_meesho_' + at), 'its Print now? pop-up is there again');
+  assert.strictEqual(w.at('print+'), undefined);
+});
+test('a worker wake-up for a waiting print looked at 2 minutes ago does not bring its pop-up back', async () => {
+  const at = START - 2 * MIN;
+  const w = await world({ local: { ...times('meesho', '20:00') } });
+  await w.run("chrome.storage.session.set({ kcPrintShown: true })");
+  w.local.kcPrintRun_meesho = { at, state: 'waiting', since: at, seen: at, msg: 'x' };
+  await w.run('printRecover()');
+  assert.strictEqual(w.local.kcPrintRun_meesho.state, 'waiting');
+  assert.ok(w.alarms.kcPrintWait_meesho, 'the wait alarm is made again');
+  assert.strictEqual(w.at('notice', 'kcPrintGo_meesho_' + at), undefined, 'no pop-up is made');
 });
 test('a round with no print about runs whole, once', async () => {
   const w = await world(); round(w); await w.go(4 * MIN);
