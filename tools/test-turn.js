@@ -87,6 +87,7 @@ test('no round starts while a print runs; one he asked for runs after it without
   assert.strictEqual(w.on.round, 0); assert.deepStrictEqual(w.status(), ['Check-in round waits for the Meesho print']);
   assert.strictEqual(w.local.kcCheckinRunning, undefined, 'the lock is given back');
   await w.go(3 * MIN); assert.ok(w.at('round+') >= w.at('print-')); assert.strictEqual(w.clash.length, 0);
+  assert.strictEqual((w.log().match(/waited for/g) || []).length, 1, 'one line for the whole wait, not one a minute');
 });
 test('a timed round goes back to its own rules after the print: it still waits for a quiet computer', async () => {
   let active = false; const w = await world({ active: () => active });
@@ -130,19 +131,33 @@ test('two print times 5 minutes apart run one after the other with no check-in b
   assert.strictEqual(w.events.filter(e => e[0] === 'print+').length, 2);
   assert.ok(!w.events.some(e => e[0] === 'round+' && e[2] > START + 10 * MIN && e[2] < last)); assert.ok(w.events.some(e => e[0] === 'round+' && e[2] >= last)); assert.strictEqual(w.clash.length, 0);
 });
+test('three print times a minute apart all print, however long the first is held; Status names the ones behind it', async () => {
+  const w = await world({ local: { kcOrdersBot: acceptRun(), kcPrintTimes: { meesho: { times: ['10:01'] }, flipkart: { times: ['10:02'] }, amazon: { times: ['10:03'] } }, kcCutoff: Object.fromEntries(['meesho', 'flipkart', 'amazon'].map(p => [p, { time: '20:00', remindMin: 0 }])) } });
+  w.run("printSources.amazon = async () => { enter('print', 'amazon'); leave('print', 'amazon'); return []; }"); await w.go(4 * MIN, t => { w.local.kcOrdersBot.ts = t; });
+  assert.deepStrictEqual(w.status(), ['Meesho print waits for Flipkart accepting to finish', 'Flipkart print waits for the print before it', 'Amazon print waits for the print before it']);
+  await w.go(20 * MIN); assert.deepStrictEqual(w.events.filter(e => e[0] === 'print+').map(e => e[1]), ['meesho', 'flipkart', 'amazon']); assert.deepStrictEqual(w.status(), []);
+  const v = await world({ local: { kcPrintQueued: ['meesho'] } }); assert.deepStrictEqual(v.status(), [], 'a queue left by a worker that died is gone');
+});
+test('a Meesho batch already pressed is settled before the run is told to stop', async () => {
+  const w = await world({ local: { kcMeeshoBot: acceptRun(), kcMeeshoPending: { n: 5 }, kcClickWins: { meesho: 8 } } }); w.run("endAcceptRun('meesho', 90000)"); await w.go(20000);
+  assert.strictEqual(w.local.kcMeeshoBot.running, true); delete w.local.kcMeeshoPending; await w.go(2000); assert.strictEqual(w.local.kcMeeshoBot.running, false); assert.strictEqual(w.at('close'), undefined);
+  await w.go(90000); assert.ok(w.at('close'));
+  const v = await world({ local: { kcMeeshoBot: acceptRun(), kcMeeshoPending: { n: 5 }, kcClickWins: { meesho: 8 } } }); v.run("endAcceptRun('meesho', 90000)"); await v.go(92000);
+  assert.strictEqual(v.local.kcMeeshoBot.running, false, 'one that never settles does not hold a print for ever'); assert.ok(v.at('close'));
+});
 test('a stuck round: its window is closed first, then the print goes, 10 minutes at most', async () => {
   const w = await world({ visitMs: 60 * MIN, local: { kcClickWins: { flipkart: 7, meesho: 8, amazon: 9 } } });
   round(w); await w.go(2000); printNow(w, 'meesho'); await w.go(12 * MIN);
   const closed = w.events.filter(e => e[0] === 'close').map(e => e[1]);
   for (const id of [7, 8, 9]) assert.ok(closed.includes(id), 'window ' + id);
-  assert.ok(w.at('print+') >= w.at('close')); assert.ok(w.at('print+') - START <= 10 * MIN + 5000 && w.at('print+') - START >= 8 * MIN);
+  assert.strictEqual(w.local.kcCheckinRunning, undefined, 'its lock is given back'); assert.ok(w.at('print+') >= w.at('close')); assert.ok(w.at('print+') - START <= 10 * MIN + 5000 && w.at('print+') - START >= 8 * MIN);
   assert.match(JSON.stringify(w.local.kcPrintLog), /Waited 10 minutes for the check-in to end its step, so that was closed/);
 });
 const acceptRun = (o = {}) => ({ running: true, auto: true, started: true, startedAt: START, ts: START, done: 0, ...o });
 test('an accept run counts until it is finished, not when it starts', async () => {
   const w = await world({ local: { kcOrdersBot: acceptRun() } }); printNow(w, 'meesho'); await w.go(3 * MIN);
   assert.strictEqual(w.at('print+'), undefined); assert.deepStrictEqual(w.status(), ['Meesho print waits for Flipkart accepting to finish']);
-  w.local.kcOrdersBot.running = false; await w.go(5000); assert.ok(w.at('print+'));
+  w.local.kcOrdersBot.running = false; await w.go(5000); assert.ok(w.at('print+')); assert.deepStrictEqual(w.status(), [], 'it prints, it waits no more');
 });
 test('an accept run that does not finish is told to stop, gets time to end its order, and only then loses its window', async () => {
   const w = await world({ local: { kcMeeshoBot: acceptRun(), kcClickWins: { meesho: 8 } } }); let stopped = 0, back = false;
@@ -159,7 +174,7 @@ test("the print's own accept run never goes on under it: stopped after 10 minute
     printNow(w, 'meesho'); await w.go(12 * MIN);
     assert.strictEqual(w.local.kcMeeshoBot.running, false); assert.ok(w.at('close', 8) <= w.at('print+'), 'closed first');
     assert.ok(w.at('print+') - START >= from * MIN && w.at('print+') - START <= to * MIN, String((w.at('print+') - START) / MIN));
-    assert.match(JSON.stringify(w.local.kcPrintLog), started ? /after 10 minutes, so it was stopped/ : /did not start accepting/);
+    assert.match(JSON.stringify(w.local.kcPrintLog), started ? /still going after 10 minutes/ : /did not start accepting/);
   }
 });
 test('a run whose window closes by itself does not cost the whole step time', async () => {

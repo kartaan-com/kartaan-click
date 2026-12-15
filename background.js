@@ -743,21 +743,21 @@ async function roundBusy() {
 // Tells an accept run Dispatch started to stop, gives it time to end the order it is on, then closes its window.
 async function endAcceptRun(key, stepMs) {
   const sk = ACCEPT_STATE_KEY[key], halt = async () => {
-    const st = (await chrome.storage.local.get(sk))[sk];
-    if (!st || !st.running || !st.auto) return false;
-    await chrome.storage.local.set({ [sk]: { ...st, running: false } });
-    return true;
+    const st = (await chrome.storage.local.get(sk))[sk], on = !!st && !!st.running && !!st.auto;
+    if (on) await chrome.storage.local.set({ [sk]: { ...st, running: false } });
+    return on;
   };
+  const until = Date.now() + stepMs, waitWhile = async busy => { while (Date.now() < until && await busy()) await new Promise(r => setTimeout(r, 1000)); };
+  if (key === 'meesho') await waitWhile(async () => !!(await chrome.storage.local.get('kcMeeshoPending')).kcMeeshoPending);   // a batch already pressed is counted only by a run that is still on
   if (!(await halt())) return;
-  for (const until = Date.now() + stepMs; Date.now() < until && await ownWindowId(key) !== null;) await new Promise(r => setTimeout(r, 1000));
+  await waitWhile(async () => await ownWindowId(key) !== null);
   await halt();   // its own heartbeat can have written "running" back
   await closeOwnWindow(key);
 }
 
 // A print has waited long enough: what is in its way ends, window and all.
 async function clearTheWay() {
-  await Promise.all(Object.keys(ACCEPT_STATE_KEY).map(k => endAcceptRun(k, PRINT_STEP_MS)));
-  await Promise.all(Object.keys(CHECKIN_SITES).map(closeOwnWindow));
+  await Promise.all(Object.keys(CHECKIN_SITES).map(async k => { if (ACCEPT_STATE_KEY[k]) await endAcceptRun(k, PRINT_STEP_MS); await closeOwnWindow(k); }));
   await releaseRoundLock();
 }
 
@@ -811,7 +811,7 @@ async function runCheckinRound(force, waitNote) {
   await endIdleWait();
 
   const stopKeepAwake = keepAwake();
-  let cut = false;   // a print came: the rest of this round is done after it
+  let cut = false;   // a print came: the round is done again after it
   try {
     if (waitNote) await checkinLog({ site: '—', done: [], idleNote: waitNote });
 

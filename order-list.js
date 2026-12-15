@@ -101,7 +101,7 @@ function recordView({ kcRecord, kcOrders }) {
 
 // Who waits for whom (R1059), for the panel's Status and MCP: a print for a check-in or accept run to end its step, a round for a print.
 function turnWaiting(saved) {
-  const prints = ['Meesho', 'Flipkart', 'Amazon'].map(n => [n + ' print waits for ', (saved['kcPrintRun_' + n.toLowerCase()] || {}).waitsFor]);
+  const prints = ['Meesho', 'Flipkart', 'Amazon'].map(n => [n + ' print waits for ', (saved['kcPrintRun_' + n.toLowerCase()] || {}).waitsFor || ((saved.kcPrintQueued || []).includes(n.toLowerCase()) && 'the print before it')]);
   return [...prints, ['Check-in round waits for ', (saved.kcCheckinWaitsPrint || {}).words]].filter(l => l[1]).map(l => l.join(''));
 }
 

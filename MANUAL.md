@@ -327,10 +327,10 @@ has touched the computer for 3 minutes (a locked screen counts as left alone). I
 you are busy it opens nothing and checks again every minute, then goes as soon as
 you step away; the log says `waited N min — computer in use`. If you are busy right
 up to the next round's time, the waiting one is dropped and the log says `skipped —
-computer in use all along`. **Do one round now** does not wait for that.
+computer in use all along`. **Do one round now** never waits.
 
 **A print goes first.** No round starts while a print runs, waits for you to leave the
-computer, or is due within 10 minutes; it runs after the print. The Status card says which waits.
+computer, or is due within 10 minutes; it runs after the print, also one you asked for. The Status card says which waits.
 
 The round on each portal is:
 
