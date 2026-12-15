@@ -1,14 +1,15 @@
 {
  "record": "security",
- "commit": "012d58e375e38b6d1a0f63df54d27b71a3102b22",
- "run_at": "2026-12-15",
- "tool": "The same Fable sub-agent, a security section of its own in both reads",
- "invoked_as": "same runs as review.json",
- "ran_by": "worker R1059-D1 (Opus 5.5); the reader wrote none of the code",
+ "commit": "8ce7027f2ffab4b6177c821cf470da422bbf7645",
+ "run_at": "2026-12-16",
+ "tool": "Fresh sub-agents, read only, wrote none of it: Fable on 15 Dec, Opus 5.5 on 16 Dec",
+ "invoked_as": "First read by DeepSeek V4 Pro on ac472f2, final read by a fresh Opus 5.5 sub-agent on a823ec0: the whole diff v1.8.11..a823ec0, 8 lines taken out one by one, 480 made-up runs. 8ce7027 after it changes one check, takes an unused piece out of that check file and puts two comments right; Control read that diff",
+ "ran_by": "Kartaan Control (Opus 5.5) commissioned the final read",
  "permissions_added": [],
  "found": [
   "Nothing a web page can newly start: no new listener, permission, download, fetch or eval; manifest.json changes the version only.",
   "Nothing private newly shown or logged: the new stored words hold a platform name, a time and fixed words. Google's 400, 429 and 5xx now give fixed words instead of the raw reason.",
-  "MCP: click_status returns only those words; the print records it reads (they hold order numbers) are not returned by any tool."
+  "MCP: click_status returns only those words; the print records it reads (they hold order numbers) are not returned by any tool.",
+  "16 Dec, a823ec0: nothing found. No new message accepted from a page, no new permission or site, nothing new leaves the computer, everything new on the panel is plain text."
  ]
 }
