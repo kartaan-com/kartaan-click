@@ -1,11 +1,11 @@
 {
  "record": "working",
  "code": "R1059-D1",
- "commit": "012d58e375e38b6d1a0f63df54d27b71a3102b22",
- "run_at": "2026-12-15",
- "tool": "Real Chrome 158 on the Dell, a new profile, this commit loaded unpacked, driven through the panel's own messages; the real seller pages of Flipkart, Meesho and Amazon, signed out. No order, no sign-in, no printer.",
- "invoked_as": "node d1live.js <this folder> <new profile>: 10:22 on 49ccbf4, and again 10:36 to 10:40 on this commit after the review fixes, same result",
- "ran_by": "worker R1059-D1 (Opus 5.5)",
+ "commit": "17a416caebfef24a22cc6d4b2772840947b787ff",
+ "run_at": "2026-12-16",
+ "tool": "His own Chrome on the HP, signed in, real orders and the real printer: test build 1.8.11.9, which is the program of 8ce7027 with a test version number (50 files compared, 0 differ). The commit named here has the same program files; only records and version.json differ.",
+ "invoked_as": "Loaded 06:43 on 16 Dec; the 07:00 print times came round by themselves; the record was read from the extension's own saved data.",
+ "ran_by": "Kartaan Control, with the owner at the HP",
  "result": "PASS",
  "tried": [
   {
@@ -27,7 +27,39 @@
    "what": "Both at once",
    "result": "0 times, looked at about twice a second for the whole of both runs (231 s and 236 s)",
    "pass": true
+  },
+  {
+   "what": "Three print times at 07:00 while the computer is used",
+   "result": "all three waited from 07:00, looked again every minute, and never said the computer was off; Meesho started by itself at 07:07",
+   "pass": true
+  },
+  {
+   "what": "A check-in falls due while a print waits or runs",
+   "result": "due 07:06 and each minute after; it stood aside for the Meesho print every time",
+   "pass": true
+  },
+  {
+   "what": "Accept run, then a real Meesho print",
+   "result": "9 accepted 07:11, 8 labels made and printed 07:12; the ninth is due a day later",
+   "pass": true
+  },
+  {
+   "what": "Flipkart after Meesho, the computer touched in between",
+   "result": "5 accepted 07:12, back to waiting when he came back, printed 5 of 5 at 07:18, RTD pressed on 5 of 5",
+   "pass": true
+  },
+  {
+   "what": "Order record",
+   "result": "all 14 orders in his sheet with their times",
+   "pass": true
   }
  ],
- "not_seen_here": "An accept run on real orders ending before a print, and a real label: the profile is signed out, so the print itself stopped at Flipkart's page. Seen at the next print time once this build is on the HP. The MCP switch was not touched by this round."
+ "not_seen_here": "A run that hangs for 10 minutes on real orders. The Flipkart ready copy was saved under the wrong name, as in the live version (R1106).",
+ "earlier_run": {
+  "commit": "012d58e375e38b6d1a0f63df54d27b71a3102b22",
+  "run_at": "2026-12-15",
+  "tool": "Real Chrome 158 on the Dell, a new profile, this commit loaded unpacked, driven through the panel's own messages; the real seller pages of Flipkart, Meesho and Amazon, signed out. No order, no sign-in, no printer.",
+  "invoked_as": "node d1live.js <this folder> <new profile>: 10:22 on 49ccbf4, and again 10:36 to 10:40 on this commit after the review fixes, same result",
+  "ran_by": "worker R1059-D1 (Opus 5.5)"
+ }
 }
