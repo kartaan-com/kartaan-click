@@ -1,6 +1,6 @@
 {
  "record": "security",
- "commit": "49a16bb3fbd8c4a0400a6f519d1818215b688197",
+ "commit": "b59a847dc44018b6ebb2ba7fd3f7f081c268ed33",
  "run_at": "2026-12-16",
  "tool": "Security read of the whole change since v1.8.13 by Kartaan Control, once (D1893); the code is by DeepSeek V4 Pro",
  "invoked_as": "the same diff read for what a web page, an MCP client or a stranger can reach",
