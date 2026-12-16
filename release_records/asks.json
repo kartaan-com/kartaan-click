@@ -15,8 +15,8 @@
      "BUILD 1"
     ]
    },
-   "status": "partly",
-   "seen_how": "Real Chrome on the Dell, signed out, 15 Dec: a print waited for the check-in on Flipkart, the round came back after it; a round was held 5 minutes before a print time; both at once 0 times in three runs. NOT seen yet: the same with a real accept run and a real label (HP, the 20:30 print)."
+   "status": "works",
+   "seen_how": "Real Chrome on the Dell, signed out, 15 Dec: a print waited for the check-in on Flipkart, the round came back after it; a round was held 5 minutes before a print time; both at once 0 times in three runs. Seen for real on the HP, 16 Dec, test build 1.8.11.9 of the same program (8ce7027): the 07:00 prints waited while the computer was used, started by themselves at 07:07; the Meesho print accepted 9 and printed 8 (the ninth is due a day later), Flipkart accepted 5 and printed 5 at 07:18, one after the other; a check-in fell due at 07:06 and each minute after, and stood aside every time."
   },
   {
    "id": "2",
