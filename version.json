@@ -1,5 +1,5 @@
 {
-  "version": "1.8.12",
+  "version": "1.8.13",
   "url": "https://github.com/kartaan-com/kartaan-click/releases/latest/download/kartaan-click.zip",
-  "notes": "A print and a check-in never work at the same time."
+  "notes": "You can answer \"did you get your labels?\" on the Dispatch panel too, not only on the pop-up."
 }
