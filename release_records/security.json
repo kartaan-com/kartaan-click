@@ -1,6 +1,6 @@
 {
  "record": "security",
- "commit": "0d4fb5261d32b56939ee4467a744210929277b41",
+ "commit": "a1ca6a10c87d089ebaaa11a547d8c2555c0918e1",
  "run_at": "2026-12-16",
  "tool": "Fable sub-agent on 15 Dec (39aa7ae..c63292e, it wrote none of it); DeepSeek V4 Pro on 16 Dec (v1.8.12..891ac06); last read of the whole change by Kartaan Control",
  "invoked_as": "the same diff read for what a web page, an MCP client or a stranger can reach",
