@@ -1,6 +1,6 @@
 {
  "record": "review",
- "commit": "8ce7027f2ffab4b6177c821cf470da422bbf7645",
+ "commit": "e946cf22d56598c91d9e2e15dfb0448b0eb7f8dd",
  "run_at": "2026-12-16",
  "tool": "Fresh sub-agents, read only, wrote none of it: Fable on 15 Dec, Opus 5.5 on 16 Dec",
  "invoked_as": "First read by DeepSeek V4 Pro on ac472f2, final read by a fresh Opus 5.5 sub-agent on a823ec0: the whole diff v1.8.11..a823ec0, 8 lines taken out one by one, 480 made-up runs. 8ce7027 after it changes one check, takes an unused piece out of that check file and puts two comments right; Control read that diff",
@@ -21,7 +21,8 @@
   "LOW, left: a round freed after being stuck goes on without its lock; needs Chrome itself to hang.",
   "LOW, left: a waiting print gives up after 2 hours in use, as before; one passing notice, no line in the run list.",
   "LOW, left: two limits share one name with the same value.",
-  "LOW FIXED in 8ce7027: two comments no longer true, one unused piece in a check file."
+  "LOW FIXED in 8ce7027: two comments no longer true, one unused piece in a check file.",
+  "The commit named here has the program files of 44ab8c7; only the working and asks records were saved after it."
  ],
  "builder": "R1059-D1 (Opus 5.5, DeepSeek)",
  "reader": "fresh Opus 5.5 sub-agent, wrote none of it",

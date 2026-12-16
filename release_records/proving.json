@@ -1,13 +1,14 @@
 {
  "record": "proving",
- "commit": "8ce7027f2ffab4b6177c821cf470da422bbf7645",
+ "commit": "e946cf22d56598c91d9e2e15dfb0448b0eb7f8dd",
  "run_at": "2026-12-16",
  "tool": "A line-removal helper (each changed line taken out alone, the file's checks must go red) run through tools/proving_gate.py, base v1.8.11",
  "invoked_as": "proving_gate.py here R1059-D1 kartaan-click 8ce7027 (3 min)",
  "ran_by": "Kartaan Control (Opus 5.5); code by Opus 5.5 and DeepSeek V4 Pro",
  "found": [
   "67 faults tried, 65 turned a check red, 2 survived, the same two as on 15 Dec. 20 lines cannot be removed alone; 31 are blank or comment lines.",
-  "No survivor showed a fault in the code."
+  "No survivor showed a fault in the code.",
+  "The commit named here has the program files of 44ab8c7; only the working and asks records were saved after it."
  ],
  "survivors": [
   {
