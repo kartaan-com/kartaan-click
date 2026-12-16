@@ -1,7 +1,7 @@
 {
  "record": "working",
  "code": "R975-D5",
- "commit": "929d226d3c153c2ee7d1f4e80db993d7b75abb81",
+ "commit": "0d4fb5261d32b56939ee4467a744210929277b41",
  "run_at": "2026-12-16",
  "tool": "The built extension loaded in real Chrome 158 on the Dell, its own empty profile, made-up print records, not signed in to any seller page. The HP has not seen this version. Tried on bfd4e47; the commit named here has the same program files: only the date in CHANGELOG.md and the working and asks records differ.",
  "invoked_as": "node D:/Kartaan/work/r975-tools/d5live.js D:/Kartaan/work/r975-d5 <empty profile> <pictures>, 16 Dec 11:24",
