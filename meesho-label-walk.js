@@ -75,10 +75,11 @@ async function mlwTake(tabId, io, ask) {
 }
 async function meeshoWalkRun(shipBy, io, byHand, only, ownTab, ids, skip) {
   const stopIfUsed = async () => { if (!byHand && !(await io.idle())) throw Object.assign(new Error('you came back to the computer, so Dispatch stopped.'), { used: true }); };
+  const fail = r => new Error('the Meesho Ready to Ship page is not as Dispatch knows it (' + (r && r.reason || 'no answer from the page: reload the Meesho tab (F5) and press again') + '). Dispatch stopped.' + (r && r.seen ? ' Seen on the page: ' + JSON.stringify(r.seen) : ''));
   const ask = async (tabId, msg, afterPress = false) => {   // afterPress: the labels are already made, so the dialog's Label goes on even if he came back (else the box stays open and they are lost)
     if (!afterPress) await stopIfUsed();
     const r = await io.call(tabId, msg);
-    if (!r || r.ok === false) throw new Error('the Meesho Ready to Ship page is not as Dispatch knows it (' + (r && r.reason || 'no answer from the page: reload the Meesho tab (F5) and press again') + '). Dispatch stopped.' + (r && r.seen ? ' Seen on the page: ' + JSON.stringify(r.seen) : ''));
+    if (!r || (r.ok === false && !(r.none && msg.type === 'KC_LABEL_CHECK'))) throw fail(r);   // "no orders" comes only from the check; every other message throws as before
     return r;
   };
   const found = ownTab || await io.tab();   // ownTab: the window this print run opened itself (print-flow.js)
@@ -88,14 +89,26 @@ async function meeshoWalkRun(shipBy, io, byHand, only, ownTab, ids, skip) {
   // After Click reloads itself, the open Meesho tab can still hold the old script and not answer: put the script back in, once, and ask again.
   if (io.revive && !(await io.call(tab.id, { type: 'KC_LABEL_CHECK' }))) await io.revive(tab.id);
   // 14 Dec: the table stayed empty for 20 s, twice. Wait a minute, then load the page once more and wait again; nothing is pressed yet.
+  let read = null, noneBefore = false;   // 16 Dec: with a reload, "no orders" is believed only when one check before and one after both said it
   if (io.reload) {
     let c = await io.call(tab.id, { type: 'KC_LABEL_CHECK', waitMs: 60000 });
-    if (c && !c.ok && /orders table/.test(c.reason)) { await io.reload(tab.id); c = await io.call(tab.id, { type: 'KC_LABEL_CHECK', waitMs: 60000 }); }
+    noneBefore = !!(c && c.none);
+    if (c && !c.ok && (c.none || /orders table/.test(c.reason))) { await io.reload(tab.id); c = await io.call(tab.id, { type: 'KC_LABEL_CHECK', waitMs: 60000 }); }
     if (c && c.openBox) return { files: [await mlwTake(tab.id, io, ask)], orderIds: [], openBox: c.openBox };   // which orders they are is read from the file (mlwCheckFile)
+    if (c && c.none) {
+      if (noneBefore) read = { ok: true, tab: 0, rows: [] };
+      else throw fail(c);   // a missing table followed by "no orders" after one reload is not two agreeing checks
+    }
   }
-  await ask(tab.id, { type: 'KC_LABEL_CHECK', waitMs: 60000 });
+  if (!read) {
+    const c = await ask(tab.id, { type: 'KC_LABEL_CHECK', waitMs: 60000 });
+    if (c && c.none) {
+      if (io.reload) throw fail(c);   // one "no orders" from the last check is not enough when a reload is available
+      read = { ok: true, tab: 0, rows: [] };
+    }
+  }
   // The list is read again, twice at most, while it shows fewer rows than its tab's number (a page that fills late); what is still missing is said, never passed over.
-  let read = await ask(tab.id, { type: 'KC_LABEL_ROWS' });
+  if (!read) read = await ask(tab.id, { type: 'KC_LABEL_ROWS' });
   for (let again = 0; again < 2 && read.tab > (read.rows || []).length; again++) { await (io.wait || (ms => new Promise(r => setTimeout(r, ms))))(3000); read = await ask(tab.id, { type: 'KC_LABEL_ROWS' }); }
   const rows = read.rows || [];
   const seenOrders = new Set(rows.map(x => x.orderId)).size;

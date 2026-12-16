@@ -166,6 +166,28 @@ const bulkAnswer = a => m => m.type === 'KC_LABEL_BULK' ? a : (m.type === 'KC_LA
   const late = await send({ type: 'KC_LABEL_CHECK', waitMs: 600 }); assert.strictEqual(late.ok, false); assert.ok(Date.now() - t0 >= 550 && /Dispatch Date column is missing/.test(late.reason)); ok('page: a table that never comes is reported only after the wait');
   send = load(html); window.document.querySelector('table').remove(); setTimeout(() => window.document.body.appendChild(Object.assign(window.document.createElement('p'), { textContent: 'x' })), 100);
   const t1 = Date.now(); const rowsLate = await send({ type: 'KC_LABEL_ROWS', waitMs: 500 }); assert.strictEqual(rowsLate.ok, false); assert.ok(Date.now() - t1 >= 450); ok('page: reading the rows waits for the table too');
+  // 16 Dec: with no table, "no orders" is only said while the tab has been (0) at every look; a tab with no number, or one that changes, stays today's error.
+  const rtTab = text => {
+    const d = window.document;
+    for (const x of d.querySelectorAll('[role=tab], button[id^="tab-"]')) if (/^\s*ready to ship/i.test(x.textContent)) x.remove();
+    const t = d.createElement('div'); t.setAttribute('role', 'tab'); t.textContent = text; d.body.appendChild(t); return t;
+  };
+  send = load(html); window.document.querySelector('table').remove(); rtTab('Ready to Ship (0)');
+  assert.deepStrictEqual(await send({ type: 'KC_LABEL_CHECK', waitMs: 300 }), { ok: false, none: true, reason: 'The Ready to Ship list shows no orders.' }); ok('page: a missing table and a steady (0) tab are no orders');
+  send = load(html); const holder0 = window.document.querySelector('table').parentElement, tbl0 = window.document.querySelector('table'), next0 = tbl0.nextSibling; tbl0.remove(); rtTab('Ready to Ship (0)');
+  setTimeout(() => holder0.insertBefore(tbl0, next0), 200);
+  const tb0 = Date.now(); const filled = await send({ type: 'KC_LABEL_ROWS', waitMs: 5000 });
+  assert.strictEqual(filled.ok, true); assert.strictEqual(filled.rows.length, 13); assert.ok(Date.now() - tb0 < 1500, 'the table is read as soon as it is there'); ok('page: a table that comes while the tab says (0) is read, not called empty');
+  send = load(html); window.document.querySelector('table').remove(); const tabC = rtTab('Ready to Ship (0)');
+  setTimeout(() => { tabC.textContent = 'Ready to Ship (3)'; }, 150);
+  const changed = await send({ type: 'KC_LABEL_CHECK', waitMs: 600 });
+  assert.strictEqual(changed.ok, false); assert.strictEqual(changed.none, undefined); assert.match(changed.reason, /Dispatch Date column is missing/); ok('page: a tab that changes off (0) is never no orders');
+  send = load(html); window.document.querySelector('table').remove(); rtTab('Ready to Ship');
+  const unnumbered = await send({ type: 'KC_LABEL_CHECK', waitMs: 300 });
+  assert.strictEqual(unnumbered.ok, false); assert.strictEqual(unnumbered.none, undefined); assert.match(unnumbered.reason, /Dispatch Date column is missing/); ok('page: a tab with no number is never no orders');
+  send = load(html); window.document.querySelector('table').remove(); rtTab('Ready to Ship (0)'); window.document.body.insertAdjacentHTML('beforeend', '<div role="dialog"><h3>Labels generated successfully for 21 orders</h3><button>Label</button></div>');
+  const boxed = await send({ type: 'KC_LABEL_CHECK', waitMs: 300 });
+  assert.deepStrictEqual([boxed.ok, boxed.openBox], [false, 21]); ok('page: an open box over an empty list is still taken first');
 
   // 14 Dec, live: the labels of an earlier run wait in their box at page load, over an empty list or a full one.
   const openBox = n => window.document.body.insertAdjacentHTML('beforeend', '<div role="dialog"><h3>Labels generated successfully for ' + n + ' orders</h3><button>Label</button></div>');
@@ -357,6 +379,47 @@ const bulkAnswer = a => m => m.type === 'KC_LABEL_BULK' ? a : (m.type === 'KC_LA
     const u = io({ reload: async () => { u.calls.push('RELOAD'); }, answer: () => ({ ok: false, reason: 'the orders table is missing' }) });
     await assert.rejects(W.meeshoLabelWalk(day(18, 12), u), /orders table is missing/); assert.strictEqual(u.calls.filter(c => c === 'RELOAD').length, 1); }
   ok('a list that stays empty is loaded once more, only once, with nothing pressed');
+  // 16 Dec: a page that says "no orders" is believed only after a reload; a table that comes back is used, and a second missing table stays today's error.
+  { const seen = [];
+    const t = io({ reload: async () => { t.calls.push('RELOAD'); },
+      answer: m => m.type === 'KC_LABEL_CHECK' ? { ok: false, none: true, reason: 'The Ready to Ship list shows no orders.' } : { ok: true },
+      seen: async (r, whole) => { seen.push([r, whole]); return []; } });
+    const got = await W.meeshoLabelWalk(day(18, 12), t);
+    assert.deepStrictEqual([got.files, got.orderIds], [[], []]); assert.strictEqual(got.note, 'The Ready to Ship list shows no orders.');
+    assert.deepStrictEqual(seen, [[[], true]]); assert.deepStrictEqual(t.calls, ['KC_LABEL_CHECK', 'RELOAD', 'KC_LABEL_CHECK']);
+    assert.ok(!t.calls.some(c => c.startsWith('KC_LABEL_ROWS') || c.startsWith('KC_LABEL_BULK') || c === 'KC_LABEL_SAVE')); }
+  ok('two no-orders answers with a reload: an empty print with the same words, list seen whole, nothing pressed, rows never asked');
+  { const t = io({ answer: m => m.type === 'KC_LABEL_CHECK' ? { ok: false, none: true, reason: 'The Ready to Ship list shows no orders.' } : { ok: true } });
+    const got = await W.meeshoLabelWalk(day(18, 12), t);
+    assert.deepStrictEqual([got.files, got.orderIds, got.note], [[], [], 'The Ready to Ship list shows no orders.']); assert.deepStrictEqual(t.calls, ['KC_LABEL_CHECK']); }
+  ok('with no reload, one no-orders answer is enough');
+  { let checks = 0;
+    const t = io({ reload: async () => { t.calls.push('RELOAD'); },
+      answer: m => {
+        if (m.type === 'KC_LABEL_CHECK') { checks++; return checks === 1 ? { ok: false, none: true, reason: 'The Ready to Ship list shows no orders.' } : { ok: true }; }
+        if (m.type === 'KC_LABEL_ROWS') return { ok: true, tab: 1, rows: [{ orderId: 'G', sub: 'G_1', due: '17 Nov', notDownloaded: true }] };
+        return { ok: true };
+      } });
+    const got = await W.meeshoLabelWalk(day(18, 12), t);
+    assert.deepStrictEqual(got.orderIds, ['G']); assert.strictEqual(got.files.length, 1); assert.deepStrictEqual(t.calls.filter(c => c.startsWith('KC_LABEL_BULK')), ['KC_LABEL_BULK:G_1']); }
+  ok('a table that is there after the reload is read and its due order taken');
+  { let checks = 0;
+    const t = io({ reload: async () => { t.calls.push('RELOAD'); },
+      answer: m => m.type === 'KC_LABEL_CHECK' ? (++checks === 1 ? { ok: false, none: true, reason: 'The Ready to Ship list shows no orders.' } : { ok: false, reason: 'the orders table with a Dispatch Date column is missing', seen: { path: '/x', tables: 0 } }) : { ok: true } });
+    await assert.rejects(W.meeshoLabelWalk(day(18), t), /not as Dispatch knows it.*Dispatch Date column is missing/);
+    assert.deepStrictEqual(t.calls.filter(c => c === 'RELOAD').length, 1); }
+  ok('no orders, then still no table with no (0): today\'s error, reloaded only once');
+  { const t = io({ answer: m => m.type === 'KC_LABEL_CHECK' ? { ok: true } : m.type === 'KC_LABEL_ROWS' ? { ok: false, none: true, reason: 'The Ready to Ship list shows no orders.' } : { ok: true } });
+    await assert.rejects(W.meeshoLabelWalk(day(18), t), /not as Dispatch knows it/);
+    assert.ok(!t.calls.some(c => c.startsWith('KC_LABEL_BULK') || c === 'KC_LABEL_SAVE')); }
+  ok('a no-orders answer from the rows, not the check, is a fault; nothing pressed');
+  { let checks = 0;
+    const t = io({ reload: async () => { t.calls.push('RELOAD'); },
+      answer: m => m.type === 'KC_LABEL_CHECK' ? (++checks === 1 ? { ok: false, reason: 'the orders table with a Dispatch Date column is missing' } : { ok: false, none: true, reason: 'The Ready to Ship list shows no orders.' }) : { ok: true } });
+    await assert.rejects(W.meeshoLabelWalk(day(18), t), /not as Dispatch knows it/);
+    assert.strictEqual(t.calls.filter(c => c === 'RELOAD').length, 1);
+    assert.ok(!t.calls.some(c => c.startsWith('KC_LABEL_ROWS') || c.startsWith('KC_LABEL_BULK'))); }
+  ok('a missing table that reloads into no orders is still a fault; rows never asked, nothing pressed');
   { const row = (orderId, page) => ({ orderId, page }), made = []; let cut;
     const got = { files: [{ name: 'Meesho_labels.pdf', base64: 'ALL' }], orderIds: [], openBox: 4 };
     const out = await W.mlwCheckFile(got, { rows: [row('NEW', 1), row('NEW', 2), row('PRINTED', 3), row('HAND', 4)], alreadyPrinted: ['PRINTED'] },

@@ -1,19 +1,23 @@
 {
  "record": "proving",
- "commit": "a1ca6a10c87d089ebaaa11a547d8c2555c0918e1",
+ "commit": "b59a847dc44018b6ebb2ba7fd3f7f081c268ed33",
  "run_at": "2026-12-16",
- "tool": "A line-removal helper (each changed line taken out alone, the file's checks must go red) run through tools/proving_gate.py, base v1.8.12",
- "invoked_as": "proving_gate.py here R975-D5 kartaan-click 891ac06 (4 min)",
- "ran_by": "Kartaan Control (Opus 5.5); code by worker R975-D5 (Opus 5.5)",
+ "tool": "A line-removal helper (each changed line taken out alone, the file's checks must go red) run through tools/proving_gate.py, base v1.8.13",
+ "invoked_as": "proving_gate.py here R1118 kartaan-click 0802607 (10 min); after it only asks.json and WORKING_R1118.json were added",
+ "ran_by": "Kartaan Control (Opus 5.5); code by DeepSeek V4 Pro",
  "found": [
-  "52 faults tried, 51 turned a check red, 1 survived, the same one as on 15 Dec. 14 lines cannot be removed alone; 18 are blank or comment lines.",
-  "The survivor showed no fault in the code.",
-  "The program files are those of 891ac06, checked with git diff; after it only version.json, the date in CHANGELOG.md and the records changed."
+  "15 faults tried, 13 turned a check red, 2 survived. 5 lines cannot be removed alone; 4 are blank or comment lines.",
+  "Both survivors were tried by hand in their own case, each taken out alone and both together: no fault in the code, one saved check is missing (row R1124).",
+  "All the other check files passed on 0802607."
  ],
  "survivors": [
   {
-   "survivors": "panel-print-ui.js line 113",
-   "why": "The colour at the edge of each platform's box on the card. Looks only: no check reads a colour; seen in real Chrome on 16 Dec."
+   "survivors": "meesho-label-walk.js line 100",
+   "why": "No table, then \"no orders\" after one new load: taken out alone, line 106 stops the same case one look later and the fault is still told. Kept: it says so at once. Both out: \"Nothing to print\" would be said wrongly."
+  },
+  {
+   "survivors": "meesho-label-walk.js line 106",
+   "why": "No table twice, then \"no orders\" at the last look: taken out, \"Nothing to print\" is said from one look only, seen by hand on 16 Dec 13:21. The line is needed and right; no saved check has this case yet. It goes into v1.8.15, row R1124."
   }
  ]
 }

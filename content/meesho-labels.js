@@ -65,11 +65,16 @@
   // The page fills its table a few seconds after the tab opens (seen live 18 Nov): wait for it before deciding the page differs.
   // Only a missing table is waited for: a page that is not Ready to Ship at all, or a table with a wrong heading, is final at once.
   async function ready(waitMs) {
-    for (const t0 = Date.now(); ; await sleep(300)) {
+    const noneMs = Math.min(waitMs, 10000);   // 16 Dec: the tab must stay (0) for 10 s straight, but never past the wait we were asked for
+    for (let t0 = Date.now(), noneSince = 0; ; await sleep(300)) {
       const c = check(), d = doneDialog();
       // 14 Dec: the labels of an earlier run wait in their box, over an empty list, until the box's Label is pressed.
       if (d) return { ok: false, openBox: Number(DONE.exec(txt(d.line))[1]), reason: 'labels made before are waiting in an open box' };
-      if (c.ok || !/orders table/.test(c.reason) || Date.now() - t0 >= waitMs) return c;
+      if (c.ok || !/orders table/.test(c.reason)) return c;
+      // 16 Dec: only a missing table on Ready to Ship whose tab has said (0) at every look for 10 s is an empty list; any other tab number, or none, is today's error.
+      noneSince = tabCount() === 0 ? (noneSince || Date.now()) : 0;
+      if (noneSince && Date.now() - noneSince >= noneMs) return { ok: false, none: true, reason: 'The Ready to Ship list shows no orders.' };
+      if (Date.now() - t0 >= waitMs) return c;
     }
   }
 

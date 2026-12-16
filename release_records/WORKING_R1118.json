@@ -1,0 +1,36 @@
+{
+ "record": "working",
+ "code": "R1118",
+ "commit": "49a16bb3fbd8c4a0400a6f519d1818215b688197",
+ "run_at": "2026-12-16",
+ "tool": "The built extension loaded in real Chrome on the Dell, hidden, its own empty profile, not signed in anywhere. A made-up Meesho Ready to Ship page; every request of every tab answered on this computer, no name outside it reachable. The HP has not seen this version. Tried on 0802607; the commit named here adds only the asks and working records.",
+ "invoked_as": "node empty1118b.js D:/Kartaan/work/r1118 <empty profile> none | fills | missing, 16 Dec 13:19 to 13:27; Print now sent from the extension's own panel page",
+ "ran_by": "Kartaan Control (Opus 5.5)",
+ "result": "PASS",
+ "tried": [
+  {
+   "what": "Ready to Ship (0), no table, stays so",
+   "result": "after 34 s, the page loaded once more in between: \"Nothing to print. The Ready to Ship list shows no orders.\"",
+   "pass": true
+  },
+  {
+   "what": "Ready to Ship says (0) first and (2) after 4 s, no table",
+   "result": "told as a fault, with what was seen on the page; not \"Nothing to print\"",
+   "pass": true
+  },
+  {
+   "what": "Ready to Ship without a number, no table",
+   "result": "told as a fault, as before; not \"Nothing to print\"",
+   "pass": true
+  },
+  {
+   "what": "The print that ended",
+   "result": "nothing left open in all three: the next print is free to start",
+   "pass": true
+  }
+ ],
+ "not_tried": [
+  "The real Meesho page with an empty list: looked at on the HP when it next happens.",
+  "The AI switch after a self-reload: this change touches none of its files; not looked at again."
+ ]
+}
