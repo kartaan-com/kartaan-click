@@ -1,199 +1,139 @@
 {
  "record": "review",
- "commit": "35892d3e3c6e6eda9f8090b2264e0a264b57f9f9",
+ "commit": "929d226d3c153c2ee7d1f4e80db993d7b75abb81",
  "run_at": "2026-12-16",
- "tool": "Fresh sub-agents, read only, wrote none of it: Fable on 15 Dec, Opus 5.5 on 16 Dec",
- "invoked_as": "First read by DeepSeek V4 Pro on ac472f2, final read by a fresh Opus 5.5 sub-agent on a823ec0: the whole diff v1.8.11..a823ec0, 8 lines taken out one by one, 480 made-up runs. 8ce7027 after it changes one check, takes an unused piece out of that check file and puts two comments right; Control read that diff",
- "ran_by": "Kartaan Control (Opus 5.5) commissioned the final read",
+ "tool": "Fable sub-agent on 15 Dec (39aa7ae..c63292e, it wrote none of it); DeepSeek V4 Pro on 16 Dec (v1.8.12..891ac06); last read of the whole change by Kartaan Control",
+ "invoked_as": "whole diff of the program files since v1.8.12, read line by line",
+ "ran_by": "Kartaan Control (Opus 5.5)",
  "found": [
-  "No HIGH in either read.",
-  "MEDIUM: with three print times close together, the third was offered as 'the computer was off' instead of printed. FIXED in 19021ec; check added.",
-  "MEDIUM: a print behind another print showed nothing on the Status card. FIXED for print times; a pressed Print now behind another print still shows nothing (LOW, left).",
-  "MEDIUM: a Meesho batch pressed just before the stop was counted late. FIXED: the run settles it before it is told to stop, inside the same 90 s; check added.",
-  "MEDIUM, left: a print that hangs for good keeps check-ins out while the MCP switch is on (the page message in fk-label-walk.js:160 and meesho-label-walk.js:266, and the label download at meesho-label-walk.js:234, have no time limit). They were there before this round. Reported to Control.",
-  "LOW, left: a queued third print time is lost without a question if Chrome stops Dispatch's worker during the print before it. Two platforms are enough (final read, 16 Dec); also in v1.8.11.",
-  "LOW, FIXED: an untrue 'so it was stopped', a comment, and a manual line.",
-  "LOW, left: a lock from a dead worker makes Print now wait up to 5 minutes; a round he asked for is dropped when the next timed round comes; in the worst case a print starts 20 minutes late.",
-  "16 Dec, a823ec0: no HIGH. 480 made-up runs, about 1,220 print times: a check-in on top of a print 0 times, a label printed twice without his tap 0 times.",
-  "MEDIUM FIXED in 8ce7027: no check failed when the waiting print's minute-by-minute save was taken out; the check now runs past 5 minutes and fails without it.",
-  "LOW, left: 'the computer was off' can still be untrue in three rare cases; it then asks and prints nothing by itself.",
-  "LOW, left: an accept run its page picks up after 90 seconds can start under another platform's print, in another window.",
-  "LOW, left: a round freed after being stuck goes on without its lock; needs Chrome itself to hang.",
-  "LOW, left: a waiting print gives up after 2 hours in use, as before; one passing notice, no line in the run list.",
-  "LOW, left: two limits share one name with the same value.",
-  "LOW FIXED in 8ce7027: two comments no longer true, one unused piece in a check file.",
-  "The commit named here has the program files of 44ab8c7; only the working and asks records were saved after it.",
-  "The commit named here is main after the merge. Its program files are those of 8ce7027, checked with git diff; besides records only version.json differs, main's own announcement of 1.8.11, which is no program file."
+  "No HIGH in any read. Findings of 15 Dec fixed in c63292e and e4d71fb.",
+  "DeepSeek 1, two platforms can share a question id: not a fault; the id always goes with its platform and both are checked.",
+  "DeepSeek 2, MEDIUM, left: a Yes over an hour late checks only the number of orders still on Pending RTD, not which ones. v1.8.12 checks nothing here, so this is safer than what is live. Row R1085.",
+  "DeepSeek 3, LOW, left: labels are compared with orders, so an order in two parcels looks missing; then Mark RTD is not pressed and he is told to press it. With R1085.",
+  "DeepSeek 4, LOW, left: if Chrome stops the worker in the moment between closing the question and writing its line, no line says so; the orders are marked printed. With R1085.",
+  "DeepSeek 5: by design, MCP is told 'started' and the result is in the list of last runs, a refused answer too.",
+  "LOW, left: a failed answer is said twice while the card is open.",
+  "The program files are those of 891ac06, checked with git diff; after it only version.json, the date in CHANGELOG.md and the records changed."
  ],
- "builder": "R1059-D1 (Opus 5.5, DeepSeek)",
- "reader": "fresh Opus 5.5 sub-agent, wrote none of it",
+ "builder": "worker R975-D5 (Opus 5.5)",
+ "reader": "Kartaan Control, wrote none of it",
  "changes": [
   {
-   "what": "No check-in round, no next portal of a round and no accept run after a round starts while a print runs, waits for the computer, or is due within 10 minutes; the round runs after the print, also one asked for by hand",
+   "what": "The card 'Did you get your labels?' at the top of Printing, shown only while a print waits, with Yes and No",
    "files": [
-    "background.js",
-    "print-flow.js"
-   ],
-   "belongs_to": {
-    "BRIEF_R1059-D1-DISPATCH-PRINT-FIRST.md": [
-     "YES 1",
-     "BUILD 1"
-    ]
-   }
-  },
-  {
-   "what": "A print waits for the portal visit a round is on and for an accept run Dispatch started until it is finished",
-   "files": [
-    "background.js",
-    "print-flow.js"
-   ],
-   "belongs_to": {
-    "BRIEF_R1059-D1-DISPATCH-PRINT-FIRST.md": [
-     "BUILD 1",
-     "BUILD 3"
-    ]
-   }
-  },
-  {
-   "what": "After 10 minutes of waiting the accept run is told to stop, gets up to 90 seconds to end its order (a Meesho batch already pressed is counted first), its window is closed and the print goes; a line in the run list says so",
-   "files": [
-    "background.js",
-    "print-flow.js"
-   ],
-   "belongs_to": {
-    "BRIEF_R1059-D1-DISPATCH-PRINT-FIRST.md": [
-     "BUILD 1",
-     "BUILD 2"
-    ]
-   }
-  },
-  {
-   "what": "The print's own accept step is ended and its window closed when it passes its time or never starts, so it cannot go on under the print",
-   "files": [
-    "print-flow.js"
-   ],
-   "belongs_to": {
-    "BRIEF_R1059-D1-DISPATCH-PRINT-FIRST.md": [
-     "BUILD 1",
-     "BUILD 2"
-    ]
-   }
-  },
-  {
-   "what": "Print times close together run one after the other; one waiting behind another is no longer offered as 'the computer was off'",
-   "files": [
-    "print-flow.js"
-   ],
-   "belongs_to": {
-    "BRIEF_R1059-D1-DISPATCH-PRINT-FIRST.md": [
-     "BUILD 3"
-    ]
-   }
-  },
-  {
-   "what": "The Status card and click_status over MCP say who waits for whom",
-   "files": [
-    "order-list.js",
     "panel-print-ui.js",
-    "ai-drive.js",
-    "background.js",
-    "print-flow.js"
-   ],
-   "belongs_to": {
-    "BRIEF_R1059-D1-DISPATCH-PRINT-FIRST.md": [
-     "BUILD 3"
-    ]
-   }
-  },
-  {
-   "what": "The check-in list says a round waited for, or was dropped because of, a print",
-   "files": [
-    "background.js"
-   ],
-   "belongs_to": {
-    "BRIEF_R1059-D1-DISPATCH-PRINT-FIRST.md": [
-     "BUILD 3"
-    ]
-   }
-  },
-  {
-   "what": "A print waiting for a quiet computer keeps waiting when Chrome wakes the worker; it is asked about as 'the computer was off' only when nobody looked at it for 5 minutes",
-   "files": [
-    "print-flow.js"
-   ],
-   "needed_by": {
-    "BRIEF_R1059-D1-DISPATCH-PRINT-FIRST.md": [
-     "BUILD 1"
-    ]
-   },
-   "reason": "without it the waiting print stopped waiting after a minute and a check-in ran before it (seen on the HP, 15 Dec 20:30)"
-  },
-  {
-   "what": "That waiting print's 'Print now?' pop-up is shown again once after Chrome is opened again",
-   "files": [
-    "print-flow.js"
-   ],
-   "needed_by": {
-    "BRIEF_R1059-D1-DISPATCH-PRINT-FIRST.md": [
-     "BUILD 1"
-    ]
-   },
-   "reason": "the line above replaced the question that used to appear there, so without this the waiting print would have no pop-up"
-  },
-  {
-   "what": "Google's refusals 400, 429 and 500 to 599 in plain words on the Order record line",
-   "files": [
     "order-list.js"
    ],
    "belongs_to": {
-    "BRIEF_R1059-D1-DISPATCH-PRINT-FIRST.md": [
-     "BUILD 4"
+    "BRIEF_R975-D5-DISPATCH-PANEL-PRINT-ANSWER.md": [
+     "YES 2",
+     "BUILD 1"
     ]
    }
   },
   {
-   "what": "One line on day 5 before waiting orders are dropped on day 7",
+   "what": "One step takes the answer from the pop-up, the panel and MCP; Yes marks printed and goes on to Mark RTD; a second answer is refused",
    "files": [
-    "record-send.js"
+    "print-flow.js"
    ],
    "belongs_to": {
-    "BRIEF_R1059-D1-DISPATCH-PRINT-FIRST.md": [
+    "BRIEF_R975-D5-DISPATCH-PANEL-PRINT-ANSWER.md": [
+     "YES 2",
+     "YES 3",
+     "BUILD 1"
+    ]
+   }
+  },
+  {
+   "what": "A Flipkart Yes over an hour late presses Mark RTD only when all orders of that print are still there",
+   "files": [
+    "fk-label-walk.js",
+    "print-flow.js"
+   ],
+   "needed_by": {
+    "BRIEF_R975-D5-DISPATCH-PANEL-PRINT-ANSWER.md": [
+     "YES 3"
+    ]
+   },
+   "reason": "he may have pressed some himself before a late Yes, and newer orders could be pressed in their place"
+  },
+  {
+   "what": "The waiting pop-up says that it prints by itself after 3 quiet minutes",
+   "files": [
+    "print-flow.js"
+   ],
+   "belongs_to": {
+    "BRIEF_R975-D5-DISPATCH-PANEL-PRINT-ANSWER.md": [
+     "BUILD 3"
+    ]
+   }
+  },
+  {
+   "what": "Each question says what No does, on the pop-up and the panel",
+   "files": [
+    "order-list.js",
+    "print-flow.js"
+   ],
+   "belongs_to": {
+    "BRIEF_R975-D5-DISPATCH-PANEL-PRINT-ANSWER.md": [
      "BUILD 4"
     ]
    }
   },
   {
-   "what": "Version 1.8.12, what changed, the manual's paragraph and the store file name",
+   "what": "A question over an hour old no longer holds back an update of Dispatch",
+   "files": [
+    "self-reload.js"
+   ],
+   "belongs_to": {
+    "BRIEF_R975-D5-DISPATCH-PANEL-PRINT-ANSWER.md": [
+     "BUILD 4"
+    ]
+   }
+  },
+  {
+   "what": "MCP: click_status lists the open questions, click_answer_print hands on a Yes or No",
+   "files": [
+    "ai-drive.js",
+    "order-list.js"
+   ],
+   "belongs_to": {
+    "BRIEF_R975-D5-DISPATCH-PANEL-PRINT-ANSWER.md": [
+     "BUILD 5"
+    ]
+   }
+  },
+  {
+   "what": "Version 1.8.13, its CHANGELOG entry, manual and store text; version.json is the announcement of 1.8.12, made when that went out",
    "files": [
     "manifest.json",
+    "version.json",
     "CHANGELOG.md",
     "MANUAL.md",
     "STORE-LISTING.md"
    ],
    "needed_by": {
-    "BRIEF_R1059-D1-DISPATCH-PRINT-FIRST.md": [
-     "BUILD 1"
+    "BRIEF_R975-D5-DISPATCH-PANEL-PRINT-ANSWER.md": [
+     "YES 1"
     ]
    },
-   "reason": "every released version must be listed and described"
+   "reason": "a release needs its number, and the manual must say what the screen does"
   },
   {
-   "what": "Checks for all of the above, run on GitHub too",
+   "what": "Checks for all of the above",
    "files": [
-    "tools/test-turn.js",
     "tools/test-ai-drive.js",
-    "tools/test-order-list.js",
+    "tools/test-fk-walk.js",
     "tools/test-panel-page.js",
     "tools/test-print.js",
-    "tools/test-record.js",
-    ".github/workflows/check.yml"
+    "tools/test-reload.js"
    ],
    "needed_by": {
-    "BRIEF_R1059-D1-DISPATCH-PRINT-FIRST.md": [
-     "BUILD 1"
+    "BRIEF_R975-D5-DISPATCH-PANEL-PRINT-ANSWER.md": [
+     "YES 1"
     ]
    },
-   "reason": "the round is proved by them"
+   "reason": "every changed line must turn a check red when it is taken out"
   }
  ]
 }

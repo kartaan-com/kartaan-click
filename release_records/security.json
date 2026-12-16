@@ -1,17 +1,15 @@
 {
  "record": "security",
- "commit": "35892d3e3c6e6eda9f8090b2264e0a264b57f9f9",
+ "commit": "929d226d3c153c2ee7d1f4e80db993d7b75abb81",
  "run_at": "2026-12-16",
- "tool": "Fresh sub-agents, read only, wrote none of it: Fable on 15 Dec, Opus 5.5 on 16 Dec",
- "invoked_as": "First read by DeepSeek V4 Pro on ac472f2, final read by a fresh Opus 5.5 sub-agent on a823ec0: the whole diff v1.8.11..a823ec0, 8 lines taken out one by one, 480 made-up runs. 8ce7027 after it changes one check, takes an unused piece out of that check file and puts two comments right; Control read that diff",
- "ran_by": "Kartaan Control (Opus 5.5) commissioned the final read",
+ "tool": "Fable sub-agent on 15 Dec (39aa7ae..c63292e, it wrote none of it); DeepSeek V4 Pro on 16 Dec (v1.8.12..891ac06); last read of the whole change by Kartaan Control",
+ "invoked_as": "the same diff read for what a web page, an MCP client or a stranger can reach",
+ "ran_by": "Kartaan Control (Opus 5.5)",
  "permissions_added": [],
  "found": [
-  "Nothing a web page can newly start: no new listener, permission, download, fetch or eval; manifest.json changes the version only.",
-  "Nothing private newly shown or logged: the new stored words hold a platform name, a time and fixed words. Google's 400, 429 and 5xx now give fixed words instead of the raw reason.",
-  "MCP: click_status returns only those words; the print records it reads (they hold order numbers) are not returned by any tool.",
-  "16 Dec, a823ec0: nothing found. No new message accepted from a page, no new permission or site, nothing new leaves the computer, everything new on the panel is plain text.",
-  "The commit named here has the program files of 44ab8c7; only the working and asks records were saved after it.",
-  "The commit named here is main after the merge. Its program files are those of 8ce7027, checked with git diff; besides records only version.json differs, main's own announcement of 1.8.11, which is no program file."
+  "Nothing found. The new panel message is taken only from the extension's own panel.html (print-flow.js:468); a seller page's script cannot answer a print.",
+  "MCP: click_answer_print takes only a known platform, a 13-digit id and true or false, and works only while the seller's own switch for it is on. click_status shows platform, time and number of labels, no order numbers.",
+  "Every word on the new card is written as text, never as page code. No new permission, address, download, key or stored personal data; manifest.json changes the version only.",
+  "The program files are those of 891ac06, checked with git diff; after it only version.json, the date in CHANGELOG.md and the records changed."
  ]
 }
