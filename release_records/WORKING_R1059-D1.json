@@ -1,7 +1,7 @@
 {
  "record": "working",
  "code": "R1059-D1",
- "commit": "17a416caebfef24a22cc6d4b2772840947b787ff",
+ "commit": "4442a77d71e5be3e4a29aa2d69692e7cc509ef51",
  "run_at": "2026-12-16",
  "tool": "His own Chrome on the HP, signed in, real orders and the real printer: test build 1.8.11.9, which is the program of 8ce7027 with a test version number (50 files compared, 0 differ). The commit named here has the same program files; only records and version.json differ.",
  "invoked_as": "Loaded 06:43 on 16 Dec; the 07:00 print times came round by themselves; the record was read from the extension's own saved data.",
@@ -51,6 +51,11 @@
   {
    "what": "Order record",
    "result": "all 14 orders in his sheet with their times",
+   "pass": true
+  },
+  {
+   "what": "The stuck run and Google's refusals, again on the final code in real Chrome on the Dell, 16 Dec 07:43 to 07:57",
+   "result": "the stuck window closed after 10 minutes, then Meesho, Flipkart and the check-in one after the other; 400, 429, 500 and the 5 and 7 day lines in plain words",
    "pass": true
   }
  ],
