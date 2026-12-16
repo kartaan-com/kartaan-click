@@ -43,11 +43,15 @@ const io = (o = {}) => {
     assert.deepStrictEqual(W.fkwMarkPlan([sk('B')], [sk('B'), sk('A')], 1, 0).mark, { A: 1 });
     const same = W.fkwMarkPlan([sk('X')], [sk('X', 2)], 1, 0); assert.deepStrictEqual(same.mark, {}); assert.ok(/already on Pending RTD/.test(same.said));
     const more = W.fkwMarkPlan([], [sk('A'), sk('C')], 1, 0); assert.deepStrictEqual(more.mark, {}); assert.ok(/only 1 label/.test(more.said));
+    // R975: a late Yes: one of two pressed by hand and a new order there = nothing pressed; all still there = pressed; not late = as before
+    const late = W.fkwMarkPlan([], [sk('C')], 2, 0, true); assert.deepStrictEqual(late.mark, {}); assert.ok(/only 1 of the 2/.test(late.said));
+    assert.deepStrictEqual(W.fkwMarkPlan([], [sk('A', 2)], 2, 0, true).mark, { A: 2 }); assert.deepStrictEqual(W.fkwMarkPlan([], [sk('A')], 2, 0).mark, { A: 1 });
     const out = W.fkwMarkPlan([], [sk('A')], 1, 1); assert.deepStrictEqual(out.mark, {}); assert.ok(/left 1 label/.test(out.said));
     ok('Mark RTD plan: arrived only, capped at printed, an older order never pressed, a left-out label stops it'); }
   { const job = { before: [], labels: 1, ordersOut: 1, leftOut: 0 };
     const one = io({ answer: m => m.type === 'KC_FK_ROWS' ? { ok: true, rows: [{ sku: 'A', count: 1 }] } : m.type === 'KC_FK_MARK' ? { ok: true, marked: 1 } : null }); one.front = async () => { one.calls.push('front'); };
     assert.strictEqual(await W.fkwMarkAfterYes(job, one), 'Mark RTD pressed on 1 of 1 order(s).'); assert.deepStrictEqual(one.calls, ['front', 'KC_FK_SUB:rtd', 'KC_FK_ROWS', 'KC_FK_MARK']);
+    assert.ok(/only 1 of the 2/.test(await W.fkwMarkAfterYes({ ...job, ordersOut: 2, late: true }, io({ answer: m => m.type === 'KC_FK_ROWS' ? { ok: true, rows: [{ sku: 'A', count: 1 }] } : null }))));
     const bad = io({ answer: m => m.type === 'KC_FK_SUB' ? { ok: false, reason: 'could not open the Pending RTD sub-tab' } : null }); const t = await W.fkwMarkAfterYes(job, bad);
     assert.ok(/NOT pressed/.test(t) && /press it yourself/.test(t) && !bad.calls.includes('KC_FK_MARK'));
     const lo = io({ answer: m => m.type === 'KC_FK_ROWS' ? { ok: true, rows: [{ sku: 'A', count: 1 }] } : null }); assert.ok(/NOT pressed/.test(await W.fkwMarkAfterYes({ ...job, leftOut: 1 }, lo)) && !lo.calls.includes('KC_FK_MARK'));

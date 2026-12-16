@@ -44,9 +44,12 @@ function fkwArrived(before, after) {
 // What Mark RTD may press after a print of `printed` orders: only what arrived, never more than was printed, never a SKU that was already waiting on
 // Pending RTD before the run (an older order, its label never printed, could be the one pressed), and nothing when the cropper left a label out.
 // -> { mark: { sku: n }, said: why anything was held back (or '') }
-function fkwMarkPlan(before, after, printed, leftOut) {
+// `late` (R975): answered over an hour after the print, so he may have pressed some himself and other orders may have come: all must still be there.
+function fkwMarkPlan(before, after, printed, leftOut, late) {
   const arrived = fkwArrived(before, after), had = new Set(before.filter(r => r.count > 0).map(r => r.sku)), mark = {}, held = [];
   if (leftOut) return { mark, said: 'the Label Cropper left ' + leftOut + ' label(s) out, so Mark RTD was NOT pressed; press it yourself on the orders that were printed' };
+  const came = Object.values(arrived).reduce((a, b) => a + b, 0);
+  if (late && came < printed) return { mark, said: 'Pending RTD shows only ' + came + ' of the ' + printed + ' order(s) printed; press it yourself on those still there' };
   for (const s of Object.keys(arrived)) { if (had.has(s)) held.push(s); else mark[s] = arrived[s]; }
   const n = Object.values(mark).reduce((a, b) => a + b, 0);
   if (n > printed) return { mark: {}, said: 'Pending RTD gained ' + n + ' order(s) but only ' + printed + ' label(s) printed, so Mark RTD was NOT pressed; press it yourself' };
@@ -207,7 +210,7 @@ async function fkwMarkAfterYes(job, io = fkwIo) {
     if (io.revive && !(await io.call(tab.id, { type: 'KC_FK_ROWS' }))) await io.revive(tab.id);
     const ask = async msg => { const r = await io.call(tab.id, msg); if (!r || r.ok === false) throw new Error((r && r.reason) || 'no answer from the Flipkart page'); return r; };
     await ask({ type: 'KC_FK_SUB', sub: 'rtd' });
-    const plan = fkwMarkPlan(job.before, (await ask({ type: 'KC_FK_ROWS' })).rows, job.ordersOut, job.leftOut);
+    const plan = fkwMarkPlan(job.before, (await ask({ type: 'KC_FK_ROWS' })).rows, job.ordersOut, job.leftOut, job.late);
     let marked = 0;
     for (const sku of Object.keys(plan.mark)) marked += (await ask({ type: 'KC_FK_MARK', sku, n: plan.mark[sku] })).marked;
     const want = Object.values(plan.mark).reduce((a, b) => a + b, 0);
