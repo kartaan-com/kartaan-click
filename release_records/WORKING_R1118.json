@@ -1,9 +1,9 @@
 {
  "record": "working",
  "code": "R1118",
- "commit": "08026072aabec517ade2539bc09dc5bbb5efcf81",
+ "commit": "49a16bb3fbd8c4a0400a6f519d1818215b688197",
  "run_at": "2026-12-16",
- "tool": "The built extension loaded in real Chrome on the Dell, hidden, its own empty profile, not signed in anywhere. A made-up Meesho Ready to Ship page; every request of every tab answered on this computer, no name outside it reachable. The HP has not seen this version.",
+ "tool": "The built extension loaded in real Chrome on the Dell, hidden, its own empty profile, not signed in anywhere. A made-up Meesho Ready to Ship page; every request of every tab answered on this computer, no name outside it reachable. The HP has not seen this version. Tried on 0802607; the commit named here adds only the asks and working records.",
  "invoked_as": "node empty1118b.js D:/Kartaan/work/r1118 <empty profile> none | fills | missing, 16 Dec 13:19 to 13:27; Print now sent from the extension's own panel page",
  "ran_by": "Kartaan Control (Opus 5.5)",
  "result": "PASS",
