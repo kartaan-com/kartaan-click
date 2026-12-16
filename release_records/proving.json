@@ -1,6 +1,6 @@
 {
  "record": "proving",
- "commit": "be7a45199d3a12329170c3cdc9961708d02ba217",
+ "commit": "f42ad7cf60f559a00ade807672eaeeec1033b9b0",
  "run_at": "2026-12-16",
  "tool": "A line-removal helper (each changed line taken out alone, the file's checks must go red) run through tools/proving_gate.py, base v1.8.11",
  "invoked_as": "proving_gate.py here R1059-D1 kartaan-click 8ce7027 (3 min)",
