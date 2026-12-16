@@ -1,135 +1,65 @@
 {
  "record": "review",
- "commit": "a1ca6a10c87d089ebaaa11a547d8c2555c0918e1",
+ "commit": "49a16bb3fbd8c4a0400a6f519d1818215b688197",
  "run_at": "2026-12-16",
- "tool": "Fable sub-agent on 15 Dec (39aa7ae..c63292e, it wrote none of it); DeepSeek V4 Pro on 16 Dec (v1.8.12..891ac06); last read of the whole change by Kartaan Control",
- "invoked_as": "whole diff of the program files since v1.8.12, read line by line",
+ "tool": "Read of the whole change since v1.8.13 by Kartaan Control, once (D1893); the code is by DeepSeek V4 Pro in three rounds",
+ "invoked_as": "git diff v1.8.13 0802607, every program line read; two cases tried by hand outside the product",
  "ran_by": "Kartaan Control (Opus 5.5)",
  "found": [
-  "No HIGH in any read. Findings of 15 Dec fixed in c63292e and e4d71fb.",
-  "DeepSeek 1, two platforms can share a question id: not a fault; the id always goes with its platform and both are checked.",
-  "DeepSeek 2, MEDIUM, left: a Yes over an hour late checks only the number of orders still on Pending RTD, not which ones. v1.8.12 checks nothing here, so this is safer than what is live. Row R1085.",
-  "DeepSeek 3, LOW, left: labels are compared with orders, so an order in two parcels looks missing; then Mark RTD is not pressed and he is told to press it. With R1085.",
-  "DeepSeek 4, LOW, left: if Chrome stops the worker in the moment between closing the question and writing its line, no line says so; the orders are marked printed. With R1085.",
-  "DeepSeek 5: by design, MCP is told 'started' and the result is in the list of last runs, a refused answer too.",
-  "LOW, left: a failed answer is said twice while the card is open.",
-  "The program files are those of 891ac06, checked with git diff; after it only version.json, the date in CHANGELOG.md and the records changed."
+  "No HIGH, no MEDIUM left.",
+  "Round 1, fixed in round 2: \"no orders\" was believed from one look, and from any message. Now it comes only from the check of the page, after the tab said (0) for 10 s, and only when a look before and a look after a new load both said it.",
+  "LOW, left: no saved check fails when line 106 of meesho-label-walk.js is taken out (proving.json). Tried by hand: the line is right. The check goes with v1.8.15, row R1124.",
+  "After 0802607 only asks.json and WORKING_R1118.json were added."
  ],
- "builder": "worker R975-D5 (Opus 5.5)",
- "reader": "Kartaan Control, wrote none of it",
+ "builder": "DeepSeek V4 Pro; Kartaan Control corrected one dash in CHANGELOG.md and the file name in STORE-LISTING.md",
+ "reader": "Kartaan Control, wrote none of the program",
  "changes": [
   {
-   "what": "The card 'Did you get your labels?' at the top of Printing, shown only while a print waits, with Yes and No",
+   "what": "The page check tells an empty Ready to Ship list, tab (0) for 10 seconds and no table, from a page it does not know",
    "files": [
-    "panel-print-ui.js",
-    "order-list.js"
+    "content/meesho-labels.js"
    ],
    "belongs_to": {
-    "BRIEF_R975-D5-DISPATCH-PANEL-PRINT-ANSWER.md": [
-     "YES 2",
+    "BRIEF_R1118-DISPATCH-EMPTY-MEESHO.md": [
+     "YES 1",
      "BUILD 1"
     ]
    }
   },
   {
-   "what": "One step takes the answer from the pop-up, the panel and MCP; Yes marks printed and goes on to Mark RTD; a second answer is refused",
+   "what": "The print believes it only when a look before and one after a new load agree, and then ends with \"Nothing to print\"; everything else is told as a fault as before",
    "files": [
-    "print-flow.js"
+    "meesho-label-walk.js"
    ],
    "belongs_to": {
-    "BRIEF_R975-D5-DISPATCH-PANEL-PRINT-ANSWER.md": [
-     "YES 2",
-     "YES 3",
-     "BUILD 1"
+    "BRIEF_R1118-DISPATCH-EMPTY-MEESHO.md": [
+     "YES 1",
+     "BUILD 1",
+     "BUILD 2"
     ]
    }
   },
   {
-   "what": "A Flipkart Yes over an hour late presses Mark RTD only when all orders of that print are still there",
+   "what": "Version 1.8.14, its CHANGELOG entry and the file name in the store text; version.json is the announcement of 1.8.13, made when that went out",
    "files": [
-    "fk-label-walk.js",
-    "print-flow.js"
-   ],
-   "needed_by": {
-    "BRIEF_R975-D5-DISPATCH-PANEL-PRINT-ANSWER.md": [
-     "YES 3"
-    ]
-   },
-   "reason": "he may have pressed some himself before a late Yes, and newer orders could be pressed in their place"
-  },
-  {
-   "what": "The waiting pop-up says that it prints by itself after 3 quiet minutes",
-   "files": [
-    "print-flow.js"
+    "manifest.json",
+    "version.json",
+    "CHANGELOG.md",
+    "STORE-LISTING.md"
    ],
    "belongs_to": {
-    "BRIEF_R975-D5-DISPATCH-PANEL-PRINT-ANSWER.md": [
+    "BRIEF_R1118-DISPATCH-EMPTY-MEESHO.md": [
      "BUILD 3"
     ]
    }
   },
   {
-   "what": "Each question says what No does, on the pop-up and the panel",
+   "what": "Checks for the above",
    "files": [
-    "order-list.js",
-    "print-flow.js"
-   ],
-   "belongs_to": {
-    "BRIEF_R975-D5-DISPATCH-PANEL-PRINT-ANSWER.md": [
-     "BUILD 4"
-    ]
-   }
-  },
-  {
-   "what": "A question over an hour old no longer holds back an update of Dispatch",
-   "files": [
-    "self-reload.js"
-   ],
-   "belongs_to": {
-    "BRIEF_R975-D5-DISPATCH-PANEL-PRINT-ANSWER.md": [
-     "BUILD 4"
-    ]
-   }
-  },
-  {
-   "what": "MCP: click_status lists the open questions, click_answer_print hands on a Yes or No",
-   "files": [
-    "ai-drive.js",
-    "order-list.js"
-   ],
-   "belongs_to": {
-    "BRIEF_R975-D5-DISPATCH-PANEL-PRINT-ANSWER.md": [
-     "BUILD 5"
-    ]
-   }
-  },
-  {
-   "what": "Version 1.8.13, its CHANGELOG entry, manual and store text; version.json is the announcement of 1.8.12, made when that went out",
-   "files": [
-    "manifest.json",
-    "version.json",
-    "CHANGELOG.md",
-    "MANUAL.md",
-    "STORE-LISTING.md"
+    "tools/test-meesho-walk.js"
    ],
    "needed_by": {
-    "BRIEF_R975-D5-DISPATCH-PANEL-PRINT-ANSWER.md": [
-     "YES 1"
-    ]
-   },
-   "reason": "a release needs its number, and the manual must say what the screen does"
-  },
-  {
-   "what": "Checks for all of the above",
-   "files": [
-    "tools/test-ai-drive.js",
-    "tools/test-fk-walk.js",
-    "tools/test-panel-page.js",
-    "tools/test-print.js",
-    "tools/test-reload.js"
-   ],
-   "needed_by": {
-    "BRIEF_R975-D5-DISPATCH-PANEL-PRINT-ANSWER.md": [
+    "BRIEF_R1118-DISPATCH-EMPTY-MEESHO.md": [
      "YES 1"
     ]
    },
