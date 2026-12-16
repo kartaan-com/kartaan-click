@@ -1,6 +1,6 @@
 {
  "record": "review",
- "commit": "4acc93f3b40a210601cd038d5d52820395221422",
+ "commit": "0d4fb5261d32b56939ee4467a744210929277b41",
  "run_at": "2026-12-16",
  "tool": "Fable sub-agent on 15 Dec (39aa7ae..c63292e, it wrote none of it); DeepSeek V4 Pro on 16 Dec (v1.8.12..891ac06); last read of the whole change by Kartaan Control",
  "invoked_as": "whole diff of the program files since v1.8.12, read line by line",
