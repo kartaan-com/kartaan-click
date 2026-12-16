@@ -1,69 +1,44 @@
 {
  "record": "asks",
  "product": "Kartaan Dispatch",
- "round": "R975-D5, v1.8.13",
- "commit": "929d226d3c153c2ee7d1f4e80db993d7b75abb81",
+ "round": "R1118, v1.8.14",
+ "commit": "08026072aabec517ade2539bc09dc5bbb5efcf81",
  "run_at": "2026-12-16",
- "ran_by": "worker R975-D5 (Opus 5.5), and again by Kartaan Control on bfd4e47, whose program files are those of the commit named here (only the date in CHANGELOG.md and two records differ)",
+ "ran_by": "Kartaan Control (Opus 5.5); the code is by DeepSeek V4 Pro",
  "asks": [
   {
    "id": "1",
-   "ask": "Every print whose question has no answer is on the panel, top of Printing, until he answers; Yes does what the pop-up's Yes does, Mark RTD included; answered in one place it goes from the other",
+   "ask": "Meesho Ready to Ship at 0 orders says \"Nothing to print\", believed only when the tab says (0) for 10 seconds and again after the page was loaded once more",
    "covers": {
-    "BRIEF_R975-D5-DISPATCH-PANEL-PRINT-ANSWER.md": [
+    "BRIEF_R1118-DISPATCH-EMPTY-MEESHO.md": [
      "YES 1",
-     "YES 2",
-     "YES 3",
-     "YES 4",
      "BUILD 1"
     ]
    },
    "status": "works",
-   "seen_how": "Real Chrome 158 on the Dell, 16 Dec 11:24, built 1.8.13 (bfd4e47), made-up print records, signed out. The card came by itself with both platforms, stayed through a reload, a Yes took the pop-up away, Flipkart's Yes went on to Mark RTD (signed out: it said it was not pressed and where to press it). A real Mark RTD from the panel is looked at on the HP after the release."
+   "seen_how": "Real Chrome on the Dell, 16 Dec 13:20, the built 1.8.14, a made-up Meesho page with Ready to Ship (0) and no table: after 34 s and one more load, \"Nothing to print. The Ready to Ship list shows no orders.\" The run ended, nothing left open. The real page is looked at on the HP when it next is empty."
   },
   {
    "id": "2",
-   "ask": "An open question never holds the next print",
+   "ask": "Any other page without a table is still told as a fault",
    "covers": {
-    "BRIEF_R975-D5-DISPATCH-PANEL-PRINT-ANSWER.md": [
+    "BRIEF_R1118-DISPATCH-EMPTY-MEESHO.md": [
      "BUILD 2"
     ]
    },
-   "status": "other release",
-   "row": "R949"
+   "status": "works",
+   "seen_how": "Same try: a tab that says (0) and then (2), and a tab with no number: both told as a fault with what was seen on the page. 93 checks in tools/test-meesho-walk.js passed."
   },
   {
    "id": "3",
-   "ask": "The waiting pop-up says that it prints by itself once the computer is free for 3 minutes",
+   "ask": "Version 1.8.14 with its changelog entry",
    "covers": {
-    "BRIEF_R975-D5-DISPATCH-PANEL-PRINT-ANSWER.md": [
+    "BRIEF_R1118-DISPATCH-EMPTY-MEESHO.md": [
      "BUILD 3"
     ]
    },
    "status": "works",
-   "seen_how": "The check files of the extension, all passed on bfd4e47 on 16 Dec. tools/test-print.js checks the words and that the pop-up goes when the print starts or ends. Not seen on a screen on this version."
-  },
-  {
-   "id": "4",
-   "ask": "No says what it means; an open question no longer blocks Dispatch's own updates",
-   "covers": {
-    "BRIEF_R975-D5-DISPATCH-PANEL-PRINT-ANSWER.md": [
-     "BUILD 4"
-    ]
-   },
-   "status": "works",
-   "seen_how": "Real Chrome 158 on the Dell, 16 Dec 11:24, built 1.8.13 (bfd4e47), made-up print records, signed out. The words stand under each question. Updates: tools/test-reload.js, a question over an hour old no longer holds a reload, and it is still there after it."
-  },
-  {
-   "id": "5",
-   "ask": "MCP reads the open questions and answers each one. Dispatch's side is in 1.8.13 and checked in tools/test-ai-drive.js; an AI can use it once the Bridge offers the tool",
-   "covers": {
-    "BRIEF_R975-D5-DISPATCH-PANEL-PRINT-ANSWER.md": [
-     "BUILD 5"
-    ]
-   },
-   "status": "other release",
-   "row": "R1081"
+   "seen_how": "The loaded extension says 1.8.14; tools/check.js and tools/test-zip.js passed on 0802607."
   }
  ]
 }
