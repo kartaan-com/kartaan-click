@@ -2,9 +2,9 @@
  "record": "asks",
  "product": "Kartaan Dispatch",
  "round": "R975-D5, v1.8.13",
- "commit": "bfd4e47fe5459c9b2d5d29952bcfc29061542738",
+ "commit": "929d226d3c153c2ee7d1f4e80db993d7b75abb81",
  "run_at": "2026-12-16",
- "ran_by": "worker R975-D5 (Opus 5.5), and again by Kartaan Control on the final code",
+ "ran_by": "worker R975-D5 (Opus 5.5), and again by Kartaan Control on bfd4e47, whose program files are those of the commit named here (only the date in CHANGELOG.md and two records differ)",
  "asks": [
   {
    "id": "1",
