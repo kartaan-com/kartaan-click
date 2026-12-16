@@ -3,6 +3,10 @@
 Newest first. Every released version has an entry here — the repository refuses a
 change whose version is not listed.
 
+## 1.8.14 — 16 December 2026
+
+When Meesho has nothing to ship, Dispatch now says "Nothing to print". Until now it waited, loaded the page again and then said that something went wrong. It says so only when Meesho's Ready to Ship tab shows (0) for 10 seconds, and again after the page was loaded once more; anything else is still told as a fault.
+
 ## 1.8.13 — 16 December 2026
 
 You can answer "did you get your labels?" on the Dispatch panel too, not only on the pop-up. While a print waits for your answer, it is at the top of the Printing tab with **Yes, got them** and **No**; the Yes there does what the pop-up's Yes does, Mark RTD on Flipkart included. Answered in one place, it goes from the other. The question now says what No means, the waiting pop-up says that it prints by itself, and a question left open for more than an hour no longer holds back an update of Dispatch. Your AI app can read the open questions and hand on your answer through MCP, as soon as the Kartaan Bridge offers it.
