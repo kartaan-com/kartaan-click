@@ -1,5 +1,5 @@
 {
-  "version": "1.8.13",
+  "version": "1.8.14",
   "url": "https://github.com/kartaan-com/kartaan-click/releases/latest/download/kartaan-click.zip",
-  "notes": "You can answer \"did you get your labels?\" on the Dispatch panel too, not only on the pop-up."
+  "notes": "When Meesho has nothing to ship, Dispatch now says \"Nothing to print\"."
 }
