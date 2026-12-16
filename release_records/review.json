@@ -104,9 +104,10 @@
    }
   },
   {
-   "what": "Version 1.8.13, its CHANGELOG entry, manual and store text",
+   "what": "Version 1.8.13, its CHANGELOG entry, manual and store text; version.json is the announcement of 1.8.12, made when that went out",
    "files": [
     "manifest.json",
+    "version.json",
     "CHANGELOG.md",
     "MANUAL.md",
     "STORE-LISTING.md"
