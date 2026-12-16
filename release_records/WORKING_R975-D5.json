@@ -1,0 +1,51 @@
+{
+ "record": "working",
+ "code": "R975-D5",
+ "commit": "bfd4e47fe5459c9b2d5d29952bcfc29061542738",
+ "run_at": "2026-12-16",
+ "tool": "The built extension loaded in real Chrome 158 on the Dell, its own empty profile, made-up print records, not signed in to any seller page. The HP has not seen this version.",
+ "invoked_as": "node D:/Kartaan/work/r975-tools/d5live.js D:/Kartaan/work/r975-d5 <empty profile> <pictures>, 16 Dec 11:24",
+ "ran_by": "Kartaan Control (Opus 5.5)",
+ "result": "PASS",
+ "tried": [
+  {
+   "what": "No print waits for an answer",
+   "result": "no card on the Printing tab",
+   "pass": true
+  },
+  {
+   "what": "A Meesho and a Flipkart print wait",
+   "result": "the card comes by itself, first on Printing, with platform, number and time, Yes and No, and what No means",
+   "pass": true
+  },
+  {
+   "what": "Dispatch reloaded while both wait",
+   "result": "both questions and both pop-ups are there again",
+   "pass": true
+  },
+  {
+   "what": "Yes on the panel, Meesho",
+   "result": "marked as printed, its pop-up goes, the Flipkart question stays",
+   "pass": true
+  },
+  {
+   "what": "The same print answered a second time",
+   "result": "refused: already answered",
+   "pass": true
+  },
+  {
+   "what": "No on the panel, Flipkart",
+   "result": "not marked, Mark RTD not pressed, the card goes by itself",
+   "pass": true
+  },
+  {
+   "what": "Yes on the panel, Flipkart",
+   "result": "goes on to Mark RTD; signed out it says that it was NOT pressed and where to press it",
+   "pass": true
+  }
+ ],
+ "not_tried": [
+  "A real Mark RTD from the panel on real orders: looked at on the HP after the release.",
+  "Answering through MCP end to end: the Bridge offers that tool only with R1081; here only Dispatch's side, in its checks."
+ ]
+}
