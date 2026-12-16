@@ -2,9 +2,9 @@
  "record": "asks",
  "product": "Kartaan Dispatch",
  "round": "R1059-D1, v1.8.12",
- "commit": "012d58e375e38b6d1a0f63df54d27b71a3102b22",
- "run_at": "2026-12-15",
- "ran_by": "worker R1059-D1 (Opus 5.5)",
+ "commit": "962fa307d7b63dae33ffb9279c91759b45ff06d2",
+ "run_at": "2026-12-16",
+ "ran_by": "worker R1059-D1 (Opus 5.5), and again by Kartaan Control on the final code",
  "asks": [
   {
    "id": "1",
@@ -27,7 +27,7 @@
     ]
    },
    "status": "works",
-   "seen_how": "Real Chrome on the Dell, 15 Dec 17:44 to 17:54: a Flipkart accept run made to hang on purpose (a made-up heartbeat that ignored the stop). The Meesho print of 17:44 waited, the stuck window was closed at 17:54:01, then the print went; the print log says so. Not seen with a real hung run: that cannot be made on his orders."
+   "seen_how": "Real Chrome on the Dell, 15 Dec 17:44 to 17:54: a Flipkart accept run made to hang on purpose (a made-up heartbeat that ignored the stop). The Meesho print of 17:44 waited, the stuck window was closed at 17:54:01, then the print went; the print log says so. Not seen with a real hung run: that cannot be made on his orders. Seen again on the final code (962fa30), 16 Dec 07:46 to 07:56, the same made-up stuck run: the Meesho print waited, the window was closed at 07:56:01, then the print went."
   },
   {
    "id": "3",
@@ -38,7 +38,7 @@
     ]
    },
    "status": "works",
-   "seen_how": "Real Chrome on the Dell, 15 Dec. Print now during a check-in: 10:22 and 10:36. Two print times, 17:44 Meesho and 17:45 Flipkart, with a check-in asked for at 17:45: Meesho, then Flipkart, then the check-in at 17:55:11; the Status card named all three and what each waited for. Signed out, so the prints ended at the sign-in page: no label."
+   "seen_how": "Real Chrome on the Dell, 15 Dec. Print now during a check-in: 10:22 and 10:36. Two print times, 17:44 Meesho and 17:45 Flipkart, with a check-in asked for at 17:45: Meesho, then Flipkart, then the check-in at 17:55:11; the Status card named all three and what each waited for. Signed out, so the prints ended at the sign-in page: no label. Seen again on the final code (962fa30), 16 Dec 07:46 to 07:57: Meesho, then Flipkart, then the check-in at 07:57:10; the Status card named what each waited for; a round and a print at once 0 times. And on the HP, 16 Dec, the real Meesho and Flipkart prints went one after the other."
   },
   {
    "id": "4",
@@ -49,7 +49,7 @@
     ]
    },
    "status": "works",
-   "seen_how": "Real Chrome on the Dell, 15 Dec 17:45 to 18:05, the live Label Cropper page, made-up orders, and a stand-in for Google that answered 400, 429 and 500: each shown in its own words on the Order record line; the day 5 line once, not again at the next try; day 7 dropped and said; a 200 wrote them and nothing waited. Not seen from Google itself."
+   "seen_how": "Real Chrome on the Dell, 15 Dec 17:45 to 18:05, the live Label Cropper page, made-up orders, and a stand-in for Google that answered 400, 429 and 500: each shown in its own words on the Order record line; the day 5 line once, not again at the next try; day 7 dropped and said; a 200 wrote them and nothing waited. Not seen from Google itself. Seen again on the final code (962fa30), 16 Dec 07:43 to 07:45, with the live Label Cropper v0.1.32 and the stand-in for Google: 400, 429, 500, the day 5 line once, day 7 dropped and said, 200 wrote them."
   }
  ]
 }
