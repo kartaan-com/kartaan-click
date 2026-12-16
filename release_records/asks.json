@@ -1,87 +1,55 @@
 {
  "record": "asks",
  "product": "Kartaan Dispatch",
- "round": "R981 with Round B (R943-F1) and R953D, v1.8.11",
- "commit": "the commit that carries this file",
- "run_at": "2026-12-14",
- "ran_by": "worker R953D run 1 (Opus 5.5) and worker R981 run 2 (Sonnet 5.5)",
+ "round": "R1059-D1, v1.8.12",
+ "commit": "012d58e375e38b6d1a0f63df54d27b71a3102b22",
+ "run_at": "2026-12-15",
+ "ran_by": "worker R1059-D1 (Opus 5.5)",
  "asks": [
   {
    "id": "1",
-   "ask": "Every order Dispatch prints is written to his order record by itself, with nobody signed in on the Label Cropper page",
-   "expected": "Every order Dispatch prints is written to his order record by itself, with nobody signed in on the Label Cropper page",
-   "status": "built, seen live",
-   "seen_how": "14 Dec HP, the final code: the real prints of 17:33, 17:34 and 20:31 wrote their 6 orders by themselves, one row each, read in the sheet"
+   "ask": "One thing at a time: no check-in and no accept run starts while a print runs, waits for the computer, or is due in 10 minutes; a print waits for a running one to end its step, and for an accept run until it is finished",
+   "covers": {
+    "BRIEF_R1059-D1-DISPATCH-PRINT-FIRST.md": [
+     "YES 1",
+     "BUILD 1"
+    ]
+   },
+   "status": "works",
+   "seen_how": "Real Chrome on the Dell, signed out, 15 Dec: a print waited for the check-in on Flipkart, the round came back after it; a round was held 5 minutes before a print time; both at once 0 times in three runs. Seen for real on the HP, 16 Dec, test build 1.8.11.9 of the same program (8ce7027): the 07:00 prints waited while the computer was used, started by themselves at 07:07; the Meesho print accepted 9 and printed 8 (the ninth is due a day later), Flipkart accepted 5 and printed 5 at 07:18, one after the other; a check-in fell due at 07:06 and each minute after, and stood aside every time."
   },
   {
    "id": "2",
-   "ask": "What could not be written waits and is sent again by itself; a print never waits for it and nothing is written twice",
-   "expected": "What could not be written waits and is sent again by itself; a print never waits for it and nothing is written twice",
-   "status": "built, seen live",
-   "seen_how": "14 Dec HP: no pass, and the Cropper page closed half way: the order waited and was written on the next send; sent again, still one row. Offline and a sheet that cannot be opened: test Chrome with a stand-in for Google"
+   "ask": "A stuck run never blocks a print: after 10 minutes its window is closed first, then the print goes",
+   "covers": {
+    "BRIEF_R1059-D1-DISPATCH-PRINT-FIRST.md": [
+     "BUILD 2"
+    ]
+   },
+   "status": "works",
+   "seen_how": "Real Chrome on the Dell, 15 Dec 17:44 to 17:54: a Flipkart accept run made to hang on purpose (a made-up heartbeat that ignored the stop). The Meesho print of 17:44 waited, the stuck window was closed at 17:54:01, then the print went; the print log says so. Not seen with a real hung run: that cannot be made on his orders."
   },
   {
    "id": "3",
-   "ask": "The Accepted, Printed and RTD times are sent too, only true ones",
-   "expected": "The Accepted, Printed and RTD times are sent too, only true ones",
-   "status": "built, seen live",
-   "seen_how": "14 Dec HP, the final code: accepted 17:23 and 19:45, printed 17:33 and 17:34 (the print, not his answer at 17:45), RTD 17:45, read in the sheet"
+   "ask": "Print now during a check-in waits for that step only; two print times close together go one after the other, no check-in between; the status says which one waits",
+   "covers": {
+    "BRIEF_R1059-D1-DISPATCH-PRINT-FIRST.md": [
+     "BUILD 3"
+    ]
+   },
+   "status": "works",
+   "seen_how": "Real Chrome on the Dell, 15 Dec. Print now during a check-in: 10:22 and 10:36. Two print times, 17:44 Meesho and 17:45 Flipkart, with a check-in asked for at 17:45: Meesho, then Flipkart, then the check-in at 17:55:11; the Status card named all three and what each waited for. Signed out, so the prints ended at the sign-in page: no label."
   },
   {
    "id": "4",
-   "ask": "One Allow button and one line saying how many orders wait, as drawn (D1800)",
-   "expected": "One Allow button and one line saying how many orders wait, as drawn (D1800)",
-   "status": "built, seen live",
-   "seen_how": "14 Dec HP: he pressed Allow; the same button comes back when Chrome's Google account does not own the sheet (checks only)"
-  },
-  {
-   "id": "5",
-   "ask": "A test never writes into a list he sees (R1044)",
-   "expected": "A test never writes into a list he sees (R1044)",
-   "status": "built",
-   "seen_how": "tools/make-stamp.js refuses such an HP build; tools/test-reload.js checks it"
-  },
-  {
-   "id": "6",
-   "ask": "An unanswered \"did you get N?\" never holds the next print (R949)",
-   "expected": "An unanswered \"did you get N?\" never holds the next print (R949)",
-   "status": "missing",
-   "seen_how": "round 2, after this one is live"
-  },
-  {
-   "id": "R981-1",
-   "ask": "\"It has to work\": accept, print and RTD from one list, nothing left without being named",
-   "expected": "\"It has to work\": accept, print and RTD from one list, nothing left without being named",
-   "status": "partly",
-   "seen_how": "14 Dec HP: the earlier build of this round printed 13 Meesho labels for 12 orders (07:32); build 1.8.10.21 read 21 of 21 rows with nothing to print (07:52). The order list, extra tries, the hand-print question and ticking rows further down were checked on made-up and saved pages only. Flipkart has no order check after Accept: its pages show no order number. RTD is not on the list for Meesho. 14 Dec 11:43 and 11:46, build 1.8.10.23: 4 orders, all already printed, none printed twice, 15 gone orders named once; no real print yet. 14 Dec on build 1.8.11.7 (contains 9ef12a4): Meesho 1 of 1 at 17:33 and 2 of 2 at 20:31, Flipkart 3 of 3 at 17:34 with Mark RTD 3 of 3, no order printed twice in the Meesho files. Accept not seen; Meesho RTD is not on the list"
-  },
-  {
-   "id": "R981-2",
-   "ask": "Retry a label that was not made at every print, and remind (R1004)",
-   "expected": "Retry a label that was not made at every print, and remind (R1004)",
-   "status": "partly",
-   "seen_how": "made-up pages: asked for twice more in the same print and picked again at the next one. The reminder is not built"
-  },
-  {
-   "id": "R981-3",
-   "ask": "One question for all platforms (R1005)",
-   "expected": "One question for all platforms (R1005)",
-   "status": "missing",
-   "seen_how": "not built in this round"
-  },
-  {
-   "id": "R981-4",
-   "ask": "A log in his Drive, deleted after 180 days (R1018 B)",
-   "expected": "A log in his Drive, deleted after 180 days (R1018 B)",
-   "status": "missing",
-   "seen_how": "not built in this round"
-  },
-  {
-   "id": "R981-B",
-   "ask": "Round B (R943-F1, inside this release): all due labels in one press, own window per run, accept before printing, Mark RTD only on his Yes",
-   "expected": "Round B (R943-F1, inside this release): all due labels in one press, own window per run, accept before printing, Mark RTD only on his Yes",
-   "status": "partly",
-   "seen_how": "12 and 13 Dec HP, Flipkart: 6 of 6 and 4 of 4 printed, Mark RTD 4 of 4 on 13 Dec; on 12 Dec Mark RTD was not pressed (no answer from the page), still open"
+   "ask": "Google's refusals in plain words: 400, 429, 500; one line on day 5 before orders are dropped on day 7",
+   "covers": {
+    "BRIEF_R1059-D1-DISPATCH-PRINT-FIRST.md": [
+     "BUILD 4"
+    ]
+   },
+   "status": "works",
+   "seen_how": "Real Chrome on the Dell, 15 Dec 17:45 to 18:05, the live Label Cropper page, made-up orders, and a stand-in for Google that answered 400, 429 and 500: each shown in its own words on the Order record line; the day 5 line once, not again at the next try; day 7 dropped and said; a 200 wrote them and nothing waited. Not seen from Google itself."
   }
  ]
 }

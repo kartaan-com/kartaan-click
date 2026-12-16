@@ -83,6 +83,9 @@ function recordWhy(reason, used) {
   if (/pass (was not accepted|refused)/.test(r)) return 'Google did not accept the sign-in just now';
   if (/user agent|user activation/i.test(r)) return 'Chrome has to be allowed to write your CSV file again: press Crop labels once on the Label Cropper page and keep that page open';
   if (/Google answered 40[34]/.test(r)) return RECORD_OTHER_ACCOUNT;
+  if (/Google answered 400/.test(r)) return 'Google did not accept the new lines (often the sheet has no empty rows left: add some at the bottom)';
+  if (/Google answered 429/.test(r)) return 'Google takes no more requests for the moment';
+  if (/Google answered 5\d\d/.test(r)) return 'Google has a fault on its own side for the moment';
   if (/Failed to fetch/.test(r)) return 'the computer is offline';
   return /ya29\./.test(r) ? 'no reason given' : r.slice(0, 160);   // a pass is never saved or shown
 }
@@ -96,4 +99,10 @@ function recordView({ kcRecord, kcOrders }) {
   return { waiting: ids.size, why, off, allowed: !!allowed, other: why === RECORD_OTHER_ACCOUNT };
 }
 
-if (typeof module !== 'undefined') module.exports = { kcOrdersChange, kcOrdersNote, kcOrdersMade, kcOrdersWaiting, kcOrdersSeen, kcOrdersSteps, recordWhy, recordView, RECORD_NOT_ALLOWED, RECORD_IS_OFF };
+// Who waits for whom (R1059), for the panel's Status and MCP: a print for a check-in or accept run to end its step, a round for a print.
+function turnWaiting(saved) {
+  const prints = ['Meesho', 'Flipkart', 'Amazon'].map(n => [n + ' print waits for ', (saved['kcPrintRun_' + n.toLowerCase()] || {}).waitsFor || ((saved.kcPrintQueued || []).includes(n.toLowerCase()) && 'the print before it')]);
+  return [...prints, ['Check-in round waits for ', (saved.kcCheckinWaitsPrint || {}).words]].filter(l => l[1]).map(l => l.join(''));
+}
+
+if (typeof module !== 'undefined') module.exports = { turnWaiting, kcOrdersChange, kcOrdersNote, kcOrdersMade, kcOrdersWaiting, kcOrdersSeen, kcOrdersSteps, recordWhy, recordView, RECORD_NOT_ALLOWED, RECORD_IS_OFF };

@@ -329,6 +329,9 @@ you step away; the log says `waited N min — computer in use`. If you are busy 
 up to the next round's time, the waiting one is dropped and the log says `skipped —
 computer in use all along`. **Do one round now** never waits.
 
+**A print goes first.** No round starts while a print runs, waits for you to leave the
+computer, or is due within 10 minutes, not even **Do one round now**: it runs after the print. The Status card says which waits.
+
 The round on each portal is:
 
 | Portal | It opens | Then clicks |

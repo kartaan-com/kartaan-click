@@ -359,7 +359,7 @@ async function check(name, fn) {
   });
   await check('a print time with a worker restart in the middle of waiting asks instead of printing', async () => {
     await setup(); idleActive = true; await main('meesho', T(15, 18, 0)); delete alarms.kcPrintWait_meesho; idleActive = false;
-    await load(); assert.strictEqual(bridgeCalls.length, 0); assert.ok(idOf('meesho') && /computer was off/.test(live[idOf('meesho')].message));
+    setNow(T(15, 18, 6)); await load(); assert.strictEqual(bridgeCalls.length, 0); assert.ok(idOf('meesho') && /computer was off/.test(live[idOf('meesho')].message));
   });
   await check('a listener error is said and logged', async () => {
     await setup(); const real = console.log; let logged = ''; console.log = m => { logged += m; };

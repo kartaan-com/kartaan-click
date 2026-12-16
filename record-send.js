@@ -29,6 +29,15 @@ async function recordTrim(held) {
   return kept.filter(b => b.rows.length);
 }
 
+// Asked after a try that left orders waiting: those older than 5 days are said once, two days before they are dropped.
+async function recordWarn() {
+  const { held } = await recordGet(), old = held.filter(b => !b.warned && Date.now() - b.at > RECORD_KEEP_MS - 2 * 86400000);
+  if (!old.length) return;
+  for (const b of old) b.warned = true;
+  await recordSet({ held });
+  await printNote(old[0].rows[0].platform, old.reduce((sum, b) => sum + b.rows.length, 0) + ' order(s) have waited 5 days for your order record and are dropped after 7: put right what the Order record line on the Printing tab says.');
+}
+
 // The page keeps no order record (set to Off, or never connected): nothing waits any more. Said once to a seller who had one.
 async function recordOff(platform) {
   const st = await recordGet(), n = st.held.reduce((sum, b) => sum + b.rows.length, 0);
@@ -65,7 +74,7 @@ async function recordSend() {
   const st = await recordGet(), { kcOrders } = await chrome.storage.local.get('kcOrders');
   if (st.off || !recordView({ kcRecord: st, kcOrders }).waiting) return;
   await recordSet({ held: await recordTrim(st.held) });   // first: names and addresses never stay longer than 7 days, sent or not
-  if (!(await recordPass()) && st.why === RECORD_NOT_ALLOWED) return;   // he has not pressed Allow: no tab is opened for nothing
+  if (!(await recordPass()) && st.why === RECORD_NOT_ALLOWED) return recordWarn();   // he has not pressed Allow: no tab is opened for nothing
   let refused = null;
   const r = await bridgeRun({ talk: async ask => {
     const send = async body => {
@@ -90,6 +99,7 @@ async function recordSend() {
   if (!r.ok && r.reason === BRIDGE_BUSY) return;
   const bad = refused || (r.ok ? null : r), why = bad ? recordWhy(bad.reason, (await recordGet()).used) : '';
   await (bad && !why ? recordOff((st.held[0] ? st.held[0].rows[0] : kcOrdersSteps(kcOrders)[0]).platform) : recordSet({ why, ...(refused ? recordKept(refused.reason) : {}) }));
+  await recordWarn();
 }
 const recordSoon = () => { printSerial(recordSend).catch(e => console.log('[Kartaan Dispatch] order record: ' + (e && e.message))); };
 

@@ -9,9 +9,10 @@
 // ONE record per platform describes its print run: kcPrintRun_<platform> = { at, state, since?, orderIds? }.
 //   at    the print time the run is for; it is also in the pop-up ids, so a tap reaches only its own run
 //   state waiting (computer in use) -> printing -> asked ("got N?") -> answered or expired (record removed);
+//         waitsFor: what it is waiting for while a round or an accept run ends its step (words for the status)
 //         or offer ("Print now?", after the computer was off or a print was cut off)
 // A new print time replaces the old run: its pop-up goes, its answer can no longer act. Nothing ever prints
-// by itself after the computer was off or the browser restarted: it asks (D664).
+// by itself after the computer was off: it asks; after a restart, a wait looked at less than 5 minutes ago goes on and prints by itself, only an older one is asked (D664).
 //
 // Where the label files come from is `printSources[platform](shipBy)`: the walk of
 // each platform's panel (round C1b-walk) puts its function there. The source must hand back every order due
@@ -117,12 +118,13 @@ async function acceptBeforePrint(p) {
     const off = await acceptOff(p, s);
     if (off) return off[1];
     await startAcceptRun(p, s);
-    for (const t0 = Date.now(); Date.now() - t0 < PRINT_ACCEPT_MAX_MS;) {
+    for (const t0 = Date.now(); Date.now() - t0 < PRINT_ACCEPT_MAX_MS - PRINT_ACCEPT_START_MS;) {
       const st = (await chrome.storage.local.get(ACCEPT_STATE_KEY[p]))[ACCEPT_STATE_KEY[p]];
       if (!st || !st.running) return '';
-      if (st.started === false && Date.now() - t0 > PRINT_ACCEPT_START_MS) return 'the orders page did not start accepting';
+      if (st.started === false && Date.now() - t0 > PRINT_ACCEPT_START_MS) { await endAcceptRun(p, 0); return 'the orders page did not start accepting'; }
       await new Promise(r => setTimeout(r, 2000));
     }
+    await endAcceptRun(p, PRINT_ACCEPT_START_MS);   // or it would go on under the print
     return 'accepting was still going after 10 minutes';
   } catch (e) { return String(e && e.message || e); } finally { clearInterval(alive); }
 }
@@ -144,6 +146,8 @@ const printShow = (p, rec) => printSay(printName(p), rec.msg, rec.state === 'ask
 let printChain = Promise.resolve();
 const printSerial = fn => { const job = printChain.then(fn); printChain = job.catch(() => {}); return job; };
 
+const printQueued = new Set();   // platforms whose print time has come while another print has the turn; saved for the status
+const queuedSay = () => chrome.storage.local.set({ kcPrintQueued: [...printQueued] });
 const runGet = async p => (await chrome.storage.local.get(PRINT_RUN + p))[PRINT_RUN + p];
 // A run's pop-ups and PDFs: gone once the run is over or replaced, so none of it can act again.
 async function runClean(p, at) {
@@ -155,7 +159,7 @@ async function runPut(p, rec) {
   const old = await runGet(p);
   if (old && old.at !== rec.at) await runClean(p, old.at);
   if (rec.state !== 'waiting') await chrome.alarms.clear(PRINT_WAIT + p);
-  await chrome.storage.local.set({ [PRINT_RUN + p]: rec });
+  await chrome.storage.local.set({ [PRINT_RUN + p]: rec.state === 'waiting' ? { ...rec, seen: Date.now() } : rec });   // seen: when a waiting print was last looked at
 }
 async function runEnd(p) {
   const old = await runGet(p);
@@ -182,6 +186,29 @@ async function printOffer(p, at, message) {
   await runPut(p, rec); await printShow(p, rec);
 }
 
+// Which print goes before a check-in round, as words, or '': one that runs or waits first, then one that is due.
+async function printTurn() {
+  const saved = await chrome.storage.local.get([PRINT_NEXT, ...PRINT_PLATFORMS.map(p => PRINT_RUN + p)]), next = saved[PRINT_NEXT] || {}, now = Date.now();
+  const open = PRINT_PLATFORMS.find(p => ['printing', 'waiting'].includes((saved[PRINT_RUN + p] || {}).state));
+  const due = PRINT_PLATFORMS.find(p => printSources[p] && next[p] - now <= PRINT_ACCEPT_MAX_MS && now - next[p] <= PRINT_LATE_MS);
+  return open ? 'the ' + printName(open) + ' print' : due ? 'the ' + new Date(next[due]).toTimeString().slice(0, 5) + ' ' + printName(due) + ' print' : '';
+}
+
+// A print waits here for a round or an accept run to end its step. After 10 minutes that is closed and the print goes.
+async function printTakeTurn(p, rec) {
+  if (typeof roundBusy !== 'function') return;
+  const alive = setInterval(() => chrome.runtime.getPlatformInfo(() => void chrome.runtime.lastError), 20000), start = Date.now(); let last = '';
+  try {
+    for (let words; (words = await roundBusy());) {
+      if (words !== last) await runPut(p, { ...rec, waitsFor: last = words });
+      if (Date.now() - start <= PRINT_ACCEPT_MAX_MS - PRINT_ACCEPT_START_MS) { await new Promise(r => setTimeout(r, 2000)); continue; }
+      await Promise.all(Object.keys(CHECKIN_SITES).map(async k => { if (ACCEPT_STATE_KEY[k]) await endAcceptRun(k, PRINT_ACCEPT_START_MS); await closeOwnWindow(k); }));
+      await releaseRoundLock();
+      return await printNote(p, 'Waited 10 minutes for ' + words + ', so that was closed and the print went on.');
+    }
+  } finally { clearInterval(alive); if (last) await runPut(p, rec); }
+}
+
 // The platform's print times, and its next print time; null when it has no times or no cutoff to print for.
 const printPlan = (saved, p) => {
   const times = printTimesClean(((saved[PRINT_KEY] || {})[p] || {}).times);
@@ -202,7 +229,7 @@ async function printSchedule() {
     }
     const existing = await chrome.alarms.get(name);
     if (existing && existing.scheduledTime <= Date.now()) continue;   // overdue and not fired yet: it fires and is handled, never replaced
-    if (!existing && next[p] && Date.now() - next[p] > PRINT_LATE_MS) await printOffer(p, next[p], 'The computer was off at the print time. Print now?');
+    if (!existing && !printQueued.has(p) && next[p] && Date.now() - next[p] > PRINT_LATE_MS) await printOffer(p, next[p], 'The computer was off at the print time. Print now?');
     next[p] = due;
     if (!(existing && existing.scheduledTime === due)) chrome.alarms.create(name, { when: due });
   }
@@ -254,6 +281,7 @@ async function printStart(p, at, since = Date.now(), byHand = false, only = 0) {
       left = p === 'meesho' ? PRINT_MEESHO_KEPT : PRINT_FLIPKART_KEPT;
       return true;
     };
+    await printTakeTurn(p, { at, state: 'printing', since });
     if (p === 'flipkart' || p === 'meesho') { const why = await acceptBeforePrint(p); if (why) await printNote(p, 'Before printing, not all orders may be accepted: ' + why); }
     // Flipkart and Meesho: the run opens its OWN maximised window for the orders page (as check-ins do) and closes it when the labels are in, so a seller tab he left open, or none, does not matter.
     const own = !reuse && (p === 'flipkart' || p === 'meesho') ? await printOwn(p) : null;
@@ -317,14 +345,17 @@ async function printWait(p, at, since) {
   if (!(old && old.at === at && old.state === 'waiting')) {
     const rec = { at, state: 'waiting', since, msg: PRINT_WAIT_MSG };
     await runPut(p, rec); await printShow(p, rec);
-  }
+  } else await runPut(p, old);   // looked at again
   chrome.alarms.create(PRINT_WAIT + p, { delayInMinutes: 1 });
 }
 
 // An alarm. `firedAt` is when Chrome delivered it, taken before it queued: its lateness does not grow while earlier prints run.
-const printFired = (alarm, firedAt) => printSerial(async () => {
+const printFired = (alarm, firedAt) => {
   const isWait = alarm.name.startsWith(PRINT_WAIT);
   const p = alarm.name.slice((isWait ? PRINT_WAIT : PRINT_PREFIX).length);
+  if (!isWait) { printQueued.add(p); queuedSay(); }
+  return printSerial(async () => {
+  if (!isWait) { printQueued.delete(p); await queuedSay(); }
   const late = alarm.scheduledTime !== undefined && firedAt - alarm.scheduledTime > PRINT_LATE_MS;
   const lateMsg = 'The computer was off at the print time. Print now?';   // D664: asks, never prints by itself
   if (isWait) {
@@ -337,7 +368,8 @@ const printFired = (alarm, firedAt) => printSerial(async () => {
   if (cur && (cur.at === alarm.scheduledTime || cur.pendingAt === alarm.scheduledTime)) return;   // this very time arrived twice
   await printSchedule();   // the next time is set BEFORE this print, which can take minutes: one that comes round meanwhile queues behind it
   await (late ? printOffer(p, alarm.scheduledTime, lateMsg) : printWait(p, alarm.scheduledTime, firedAt));
-});
+  });
+};
 
 // The seller's tap on a pop-up. It acts only on the run whose print time is in its id, and only in the state that pop-up is for.
 const printClick = (id, button) => printSerial(async () => {
@@ -372,7 +404,7 @@ const printClick = (id, button) => printSerial(async () => {
   if (rec.pendingAt && printPlan(await chrome.storage.local.get([PRINT_KEY, 'kcCutoff']), p).due !== null) await printOffer(p, rec.pendingAt, 'Time to print. Print now?');   // the print time that came while this question was open
 });
 
-// At every worker start: a print that was cut off, or a wait whose alarm is gone, is asked about, never printed by itself (D664).
+// At every worker start: a print that was cut off is asked about; a wait whose alarm is gone is asked only if it was looked at more than 5 minutes ago — a newer one goes on and prints by itself (D664).
 async function printRecover() {
   // Closing the browser takes its pop-ups away; the record brings them back, once per browser run (not at every worker wake-up, which would
   // bring back a pop-up he closed on purpose). The mark in session storage goes with the browser.
@@ -383,7 +415,7 @@ async function printRecover() {
       const rec = await runGet(p);
       if (!rec) continue;
       if (rec.state === 'printing') await printOffer(p, rec.at, 'A print at ' + new Date(rec.at).toTimeString().slice(0, 5) + ' did not finish. Print now?');
-      else if (rec.state === 'waiting' && !(await chrome.alarms.get(PRINT_WAIT + p))) await printOffer(p, rec.at, 'The computer was off at the print time. Print now?');
+      else if (rec.state === 'waiting' && !(await chrome.alarms.get(PRINT_WAIT + p))) await (Date.now() - (rec.seen || 0) > PRINT_LATE_MS ? printOffer(p, rec.at, 'The computer was off at the print time. Print now?') : Promise.all([chrome.alarms.create(PRINT_WAIT + p, { delayInMinutes: 1 }), again && !shown[goId(p, rec.at)] && printShow(p, rec)]));   // the alarm that woke this worker is already gone: only a wait nobody looked at for 5 minutes was off
       else if (again && !shown[(rec.state === 'asked' ? askId : goId)(p, rec.at)]) await printShow(p, rec);
     } catch (e) { printLog('recover', 'Something went wrong bringing back a print question: ')(e); }
   }
@@ -401,6 +433,7 @@ if (typeof chrome !== 'undefined' && chrome.alarms) {
     if (alarm.name.startsWith(PRINT_PREFIX) || alarm.name.startsWith(PRINT_WAIT)) printFired(alarm, firedAt).catch(printLog('time', 'Something went wrong at the print time: '));
   });
   chrome.notifications.onButtonClicked.addListener((id, button) => { printClick(id, button).catch(printLog('answer', 'Something went wrong with your answer: ')); });
+  queuedSay();   // a queue goes with the worker that held it
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === 'local' && (changes[PRINT_KEY] || changes.kcCutoff)) printSerial(printSchedule).catch(printLog('schedule', 'Dispatch could not set the next print time: '));
   });
