@@ -17,6 +17,7 @@
   {"what": "Yes on the panel to the older print", "result": "the older is marked printed, the newer not; the pop-up then asks about the newer alone", "pass": true},
   {"what": "Yes on the pop-up", "result": "the newer is marked; no question and no pop-up left", "pass": true}
  ],
+ "live": "LIVE 21 Dec: GitHub release v1.8.15 is latest, its zip equals the local build (sha256 b09ae3ec...); version.json on main says 1.8.15; on the HP, Dispatch 1.8.15 runs on both profiles (Profile 6 at 17:16, Profile 19 at 17:36), checked by Kartaan Control over SSH from Chrome's own record.",
  "not_tried": [
   "A real print time with real labels: seen on the HP at the next print time after the release.",
   "A real Mark RTD on Flipkart with two open prints: only in the saved checks (tools/test-print.js); seen on the HP after the release.",
