@@ -1,14 +1,18 @@
 {
  "record": "security",
- "commit": "b59a847dc44018b6ebb2ba7fd3f7f081c268ed33",
- "run_at": "2026-12-16",
- "tool": "Security read of the whole change since v1.8.13 by Kartaan Control, once (D1893); the code is by DeepSeek V4 Pro",
- "invoked_as": "the same diff read for what a web page, an MCP client or a stranger can reach",
- "ran_by": "Kartaan Control (Opus 5.5)",
+ "commit": "53261d66e434228c6037215b5da23d2bdb6a5595",
+ "run_at": "2026-12-21",
+ "tool": "Security read of the whole change since v1.8.14 by a fresh Fable reader, with the review passes",
+ "invoked_as": "git diff v1.8.14 9b1fb80, read for what a web page, an MCP client or a stranger can reach",
+ "ran_by": "Fable 5.2 sub-agent, wrote none of the code",
  "permissions_added": [],
  "found": [
-  "Nothing found. The page check reads one number from the tab's words; a page that lied about it could only make Dispatch say \"Nothing to print\", on the seller's own Meesho page.",
-  "The line he sees is fixed text. Nothing is pressed, downloaded or stored in this path.",
-  "No new permission, address, message, key or stored personal data; manifest.json changes the version only."
+  "Nothing found.",
+  "No new permission, address, message type, key or stored personal data; manifest.json changes the version only.",
+  "The new list kcPrintAsks_<platform> is in the extension's own local store and holds what the run record held before: print time, order ids, a count, the question's words and the Mark RTD job. No seller page can read or write it.",
+  "The panel answer still passes the one door: KC_PRINT_ANSWER is taken only from panel.html (print-flow.js:512), never from a seller page's script. The print id is turned into a number and must match an open question, else \"already answered\".",
+  "The MCP answer reaches the same step as the panel's Yes and No and nothing more: it can answer only a print time that is in the open list (ai-drive.js:103). New in reach: any open print of a platform, not only the newest. A Yes still presses Mark RTD only through the same plan as before (only what arrived, never more than printed).",
+  "A pop-up tap is matched against the pop-up's full name, so an old pop-up or a made-up name answers nothing.",
+  "The words shown are fixed text plus counts and clock times; no page text is put into a pop-up by this change."
  ]
 }

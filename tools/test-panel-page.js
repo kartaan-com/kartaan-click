@@ -216,7 +216,7 @@ async function printRuns() {
 async function printAnswers() {
   const at = 1765000000001, paper = Date.now();
   assert.doesNotMatch((await page({ kcPrintRun_meesho: { state: 'waiting', at } })).shown(), /Did you get/);
-  const p = await page({ kcPrintRun_flipkart: { state: 'asked', at, paper, n: 1 }, kcPrintRun_meesho: { state: 'asked', at, n: 12 } });
+  const p = await page({ kcPrintAsks_flipkart: [{ at, paper, n: 1 }], kcPrintAsks_meesho: [{ at, n: 12 }] });
   const cards = () => [...p.d.querySelectorAll('.p-body > .p-stack:not([hidden]) .p-card')], card = () => cards()[0];
   const boxes = () => [...card().querySelectorAll('.p-platform')], press = (i, t) => [...boxes()[i].querySelectorAll('button')].find(b => b.textContent === t);
   assert.match(card().textContent, /^Did you get your labels\?/);
@@ -230,11 +230,11 @@ async function printAnswers() {
   await p.set({ kcPrintLog: [] }); await wait(); assert.ok(press(0, 'Yes, got them').disabled, 'a redraw does not let him press twice');
   reply({ ok: false, reason: 'could not record it' }); await wait(); assert.match(card().textContent, /Meesho: could not record it/); assert.doesNotMatch(card().textContent, /Invalid/); assert.ok(!press(0, 'No').disabled);
   press(0, 'No').click(); assert.strictEqual(p.msgs[p.msgs.length - 1].got, false); reply({ ok: true });
-  await p.set({ kcPrintRun_meesho: null }); await wait(); assert.strictEqual(boxes().length, 1); assert.match(p.shown(), /Meesho: not marked as printed\./);
-  press(0, 'Yes, got them').click(); reply({ ok: true, said: 'Mark RTD pressed on 1 of 1 order(s).' }); await p.set({ kcPrintRun_flipkart: null }); await wait();
+  await p.set({ kcPrintAsks_meesho: null }); await wait(); assert.strictEqual(boxes().length, 1); assert.match(p.shown(), /Meesho: not marked as printed\./);
+  press(0, 'Yes, got them').click(); reply({ ok: true, said: 'Mark RTD pressed on 1 of 1 order(s).' }); await p.set({ kcPrintAsks_flipkart: null }); await wait();
   assert.doesNotMatch(p.shown(), /Did you get/); assert.match(p.shown(), /Flipkart: marked as printed\. Mark RTD pressed on 1 of 1/);
   // The worker stopped midway: the question is gone, and what is known is still said.
-  await p.set({ kcPrintRun_flipkart: { state: 'asked', at, paper, n: 1 } }); await wait(); press(0, 'Yes, got them').click(); await p.set({ kcPrintRun_flipkart: null }); await wait(); reply(undefined); await wait();
+  await p.set({ kcPrintAsks_flipkart: [{ at, paper, n: 1 }] }); await wait(); press(0, 'Yes, got them').click(); await p.set({ kcPrintAsks_flipkart: null }); await wait(); reply(undefined); await wait();
   assert.match(p.shown(), /Flipkart: Dispatch did not finish\. See "What the last runs did"/);
 }
 

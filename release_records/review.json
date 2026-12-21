@@ -1,69 +1,245 @@
 {
  "record": "review",
- "commit": "b59a847dc44018b6ebb2ba7fd3f7f081c268ed33",
- "run_at": "2026-12-16",
- "tool": "Read of the whole change since v1.8.13 by Kartaan Control, once (D1893); the code is by DeepSeek V4 Pro in three rounds",
- "invoked_as": "git diff v1.8.13 0802607, every program line read; two cases tried by hand outside the product",
- "ran_by": "Kartaan Control (Opus 5.5)",
+ "commit": "53261d66e434228c6037215b5da23d2bdb6a5595",
+ "run_at": "2026-12-21",
+ "tool": "Read of the whole change since v1.8.14 by fresh Fable readers in four passes: the first two before 084b58f found 1 HIGH and MEDIUMs, all fixed; then this reader on 084b58f..653a648 and on to 9b1fb80",
+ "invoked_as": "git diff v1.8.14 9b1fb80, then git diff 9b1fb80 6488c10 (one check added, read by the builder: tools only)",
+ "ran_by": "Fable 5.2 sub-agent, wrote none of the code",
  "found": [
   "No HIGH, no MEDIUM left.",
-  "Round 1, fixed in round 2: \"no orders\" was believed from one look, and from any message. Now it comes only from the check of the page, after the tab said (0) for 10 s, and only when a look before and a look after a new load both said it.",
-  "LOW, left: no saved check fails when line 106 of meesho-label-walk.js is taken out (proving.json). Tried by hand: the line is right. The check goes with v1.8.15, row R1124.",
-  "After 0802607 only asks.json and WORKING_R1118.json were added."
+  "Passes 1 and 2 (before 084b58f): 1 HIGH and MEDIUMs, all fixed in 24e80a1 and 084b58f.",
+  "Pass 3 (084b58f..653a648), fixed in 74ed517: MEDIUM a handed-on Flipkart Mark RTD was lost without a word when the later print got a No; LOW \"Yes, got them all\" gave no \"press it yourself\" line for an older print whose Mark RTD was taken away; LOW the one-hour rule was counted from the later print after a hand-on.",
+  "Pass 4 (to 74ed517), fixed in 9b1fb80: MEDIUM with three open Flipkart prints a No to the newest took away a handed-on Yes without naming it (print-flow.js:439); LOW after two hand-ons only the oldest print was named.",
+  "LOW, left: the run-log line of a No is shorter than the pop-up words; \"Nor for the print(s) from ... press it yourself\" is only in the pop-up (print-flow.js:452, log line at 447).",
+  "LOW, left: \"Yes, got them all\" with an oldest print whose Mark RTD was taken away counts the one-hour rule (`late`) from that old print, not from the newer one being pressed (print-flow.js:445). Stricter only: it can hold a press back, never press too much.",
+  "LOW, left (L4): when the printed-record fails in the middle of \"Yes, got them all\", the loop stops and no Mark RTD words are said for the prints already marked (print-flow.js:410).",
+  "LOW, left (L6): the open questions are kept in the order they were added, not sorted by print time; the newest is taken as the last one (print-flow.js:143, 163).",
+  "Extras: none found. ai-drive.js, order-list.js and self-reload.js are outside the brief's two named files but only follow the question to its new list (MCP, panel, update guard), which BUILD 1's \"Done\" asks for. print-flow.js changed about 138 lines against the brief's \"up to 120\"; the round as a whole (97 program lines added, 54 taken out) is inside YES 4's 200.",
+  "tools/test-print.js was run once by this reader at 74ed517: all passed. Not run at 9b1fb80 (proving uses the folder).",
+  "After 9b1fb80: one check added to tools/test-print.js (6488c10, no program line: a Go pop-up whose print no longer waits, the one proving survivor); the R1124 check taken out of tools/test-meesho-walk.js by Control's ruling (0e80107, the file is back to v1.8.14); records only after that. Read in git diff 9b1fb80 53261d6: no program file changed."
  ],
- "builder": "DeepSeek V4 Pro; Kartaan Control corrected one dash in CHANGELOG.md and the file name in STORE-LISTING.md",
- "reader": "Kartaan Control, wrote none of the program",
+ "builder": "R949-D5b builder session, Opus 5.5 (Control's ruling: write it yourself, about 100 lines re-plumbing one record across 5 files)",
+ "reader": "Fable 5.2 sub-agents, wrote none of the code",
  "changes": [
   {
-   "what": "The page check tells an empty Ready to Ship list, tab (0) for 10 seconds and no table, from a page it does not know",
+   "what": "A print on paper becomes an open question in a list of its own (kcPrintAsks_<platform>), no longer a state of the one run record; the hold of the next print (printHold, pendingAt) is taken out",
    "files": [
-    "content/meesho-labels.js"
+    "print-flow.js"
    ],
    "belongs_to": {
-    "BRIEF_R1118-DISPATCH-EMPTY-MEESHO.md": [
+    "BRIEF_R949-D5b-DISPATCH-NEXT-PRINT.md": [
      "YES 1",
      "BUILD 1"
     ]
    }
   },
   {
-   "what": "The print believes it only when a look before and one after a new load agree, and then ends with \"Nothing to print\"; everything else is told as a fault as before",
+   "what": "One pop-up for all open questions of a platform: one print as it was asked; two or more in one line with \"Yes, got them all\" and \"No, open the panel\"; the old pop-up is closed when a new print joins",
    "files": [
-    "meesho-label-walk.js"
+    "print-flow.js"
    ],
    "belongs_to": {
-    "BRIEF_R1118-DISPATCH-EMPTY-MEESHO.md": [
+    "BRIEF_R949-D5b-DISPATCH-NEXT-PRINT.md": [
      "YES 1",
-     "BUILD 1",
-     "BUILD 2"
+     "BUILD 1"
     ]
    }
   },
   {
-   "what": "Version 1.8.14, its CHANGELOG entry and the file name in the store text; version.json is the announcement of 1.8.13, made when that went out",
+   "what": "A tap on a pop-up answers only what that pop-up showed: its name carries the newest print and how many it asked about; No on several opens the panel and answers nothing",
    "files": [
-    "manifest.json",
-    "version.json",
-    "CHANGELOG.md",
-    "STORE-LISTING.md"
+    "print-flow.js"
    ],
    "belongs_to": {
-    "BRIEF_R1118-DISPATCH-EMPTY-MEESHO.md": [
-     "BUILD 3"
+    "BRIEF_R949-D5b-DISPATCH-NEXT-PRINT.md": [
+     "YES 1",
+     "YES 2",
+     "BUILD 1"
     ]
    }
   },
   {
-   "what": "Checks for the above",
+   "what": "An order in two prints belongs to the newest only: it is taken out of the older question",
    "files": [
-    "tools/test-meesho-walk.js"
+    "print-flow.js"
+   ],
+   "belongs_to": {
+    "BRIEF_R949-D5b-DISPATCH-NEXT-PRINT.md": [
+     "YES 1",
+     "BUILD 1"
+    ]
+   }
+  },
+  {
+   "what": "The next print does not fetch again what an open question printed (skip), cuts such orders out of a Meesho file that has them anyway, and says how many wait for an answer when nothing else is left to print",
+   "files": [
+    "print-flow.js"
+   ],
+   "belongs_to": {
+    "BRIEF_R949-D5b-DISPATCH-NEXT-PRINT.md": [
+     "YES 1",
+     "BUILD 1"
+    ]
+   }
+  },
+  {
+   "what": "The same print time arriving twice prints nothing, also when that print is already an open question",
+   "files": [
+    "print-flow.js"
+   ],
+   "belongs_to": {
+    "BRIEF_R949-D5b-DISPATCH-NEXT-PRINT.md": [
+     "YES 1",
+     "BUILD 1"
+    ]
+   }
+  },
+  {
+   "what": "Older prints' saved label files are freed from the small session store before a new print's are written, and a print's own when it is answered",
+   "files": [
+    "print-flow.js"
+   ],
+   "belongs_to": {
+    "BRIEF_R949-D5b-DISPATCH-NEXT-PRINT.md": [
+     "YES 1",
+     "BUILD 1"
+    ]
+   }
+  },
+  {
+   "what": "The answer (pop-up, panel, MCP) finds its print in the list by print time, so each open print can be answered later on its own",
+   "files": [
+    "print-flow.js"
+   ],
+   "belongs_to": {
+    "BRIEF_R949-D5b-DISPATCH-NEXT-PRINT.md": [
+     "YES 2",
+     "BUILD 1"
+    ]
+   }
+  },
+  {
+   "what": "\"Yes, got them all\": every print marked printed, newest first, then ONE Mark RTD for all of them, counted from before the oldest print; RTD goes on the order list only when every order of all prints was pressed",
+   "files": [
+    "print-flow.js"
+   ],
+   "belongs_to": {
+    "BRIEF_R949-D5b-DISPATCH-NEXT-PRINT.md": [
+     "YES 1",
+     "YES 3",
+     "BUILD 1"
+    ]
+   }
+  },
+  {
+   "what": "Two open Flipkart prints: a Yes to the older alone hands its Mark RTD on to the next later print (with the older print's time, used for the one-hour rule); a No to a print takes away the Mark RTD of the older ones and of the Yes prints handed on to it, and the pop-up names from which print time on; a Yes to a print whose Mark RTD was taken away says so with its print time",
+   "files": [
+    "print-flow.js"
+   ],
+   "belongs_to": {
+    "BRIEF_R949-D5b-DISPATCH-NEXT-PRINT.md": [
+     "YES 3",
+     "BUILD 1"
+    ]
+   }
+  },
+  {
+   "what": "At start: a question that 1.8.14 or older left on the run record moves to the list, and the print time it held back is offered; a print that reached the list but whose run record stayed is not called unfinished; the open questions' pop-up comes back after the browser was closed",
+   "files": [
+    "print-flow.js"
+   ],
+   "belongs_to": {
+    "BRIEF_R949-D5b-DISPATCH-NEXT-PRINT.md": [
+     "YES 1",
+     "YES 2",
+     "BUILD 1"
+    ]
+   }
+  },
+  {
+   "what": "\"Print now\" on the panel and from the AI app is refused only while a print is going or waiting, no longer while a question is open; the words say so",
+   "files": [
+    "print-flow.js",
+    "ai-drive.js"
+   ],
+   "belongs_to": {
+    "BRIEF_R949-D5b-DISPATCH-NEXT-PRINT.md": [
+     "YES 1",
+     "BUILD 1"
+    ]
+   }
+  },
+  {
+   "what": "The panel's and MCP's list of open questions is read from the new list: every open print of every platform, oldest first",
+   "files": [
+    "order-list.js",
+    "panel-print-ui.js",
+    "ai-drive.js"
+   ],
+   "belongs_to": {
+    "BRIEF_R949-D5b-DISPATCH-NEXT-PRINT.md": [
+     "YES 2",
+     "BUILD 1"
+    ]
+   }
+  },
+  {
+   "what": "An answer from the AI app is taken for any print in the list, not only the one on the run record",
+   "files": [
+    "ai-drive.js"
+   ],
+   "belongs_to": {
+    "BRIEF_R949-D5b-DISPATCH-NEXT-PRINT.md": [
+     "YES 2",
+     "YES 3",
+     "BUILD 1"
+    ]
+   }
+  },
+  {
+   "what": "The self-update waits for a print run and for a question under one hour old, read from the new list; older questions never stop an update",
+   "files": [
+    "self-reload.js"
    ],
    "needed_by": {
-    "BRIEF_R1118-DISPATCH-EMPTY-MEESHO.md": [
-     "YES 1"
+    "BRIEF_R949-D5b-DISPATCH-NEXT-PRINT.md": [
+     "BUILD 1"
+    ]
+   },
+   "reason": "the question left the run record this guard read; without it an update could close the print box in the first hour"
+  },
+  {
+   "what": "Checks for the above: nine new ones in test-print.js and the older ones moved to the list; the MCP, panel page and self-update checks moved to the list",
+   "files": [
+    "tools/test-print.js",
+    "tools/test-ai-drive.js",
+    "tools/test-panel-page.js",
+    "tools/test-reload.js"
+   ],
+   "needed_by": {
+    "BRIEF_R949-D5b-DISPATCH-NEXT-PRINT.md": [
+     "YES 1",
+     "YES 2",
+     "YES 3",
+     "BUILD 1"
     ]
    },
    "reason": "every changed line must turn a check red when it is taken out"
+  },
+  {
+   "what": "Version 1.8.15, its CHANGELOG entry, the file name in the store text, and the manual's \"Missed the pop-up?\" paragraph: an open question no longer holds the next print",
+   "files": [
+    "manifest.json",
+    "CHANGELOG.md",
+    "STORE-LISTING.md",
+    "MANUAL.md"
+   ],
+   "needed_by": {
+    "BRIEF_R949-D5b-DISPATCH-NEXT-PRINT.md": [
+     "BUILD 1"
+    ]
+   },
+   "reason": "a release needs its version and CHANGELOG entry; the manual said the next print waits, which is no longer true"
   }
  ]
 }

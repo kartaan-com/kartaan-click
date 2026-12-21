@@ -79,7 +79,7 @@ async function aiCall(deps, tool, args) {
 if (typeof module !== 'undefined') module.exports = { aiCall };
 else {
   let port = null, helloTimer = null, queue = Promise.resolve();
-  const saved = () => chrome.storage.local.get(['kcCutoff','kcPrintTimes','kcPrintNext','kcPrintLog','kcCheckin','kcCheckinNext','kcCheckinLog','kcRecord','kcOrders','kcCheckinWaitsPrint','kcPrintQueued',...SHOPS.map(p => 'kcPrintRun_' + p)]);
+  const saved = () => chrome.storage.local.get(['kcCutoff','kcPrintTimes','kcPrintNext','kcPrintLog','kcCheckin','kcCheckinNext','kcCheckinLog','kcRecord','kcOrders','kcCheckinWaitsPrint','kcPrintQueued',...SHOPS.flatMap(p => ['kcPrintRun_' + p, 'kcPrintAsks_' + p])]);
   const AI_PRINTS = 'kcAiPrints', CI_ALARM = 'kcAiCheckin', CI_ASK = 'kcAiCheckinAsk', CI_MAX_MS = 30 * 60 * 1000;
   // Everything the AI asked for that is still waiting for the seller to leave the computer alone.
   async function waiting() {
@@ -91,7 +91,7 @@ else {
   // One print, started like the panel's Print now but through printWait: it waits for 3 idle minutes first (printNow does not). Answers at once.
   async function aiPrintNow(p) {
     const name = printName(p);
-    if (await runGet(p)) return { ok: false, reason: 'A print for ' + name + ' is already open. The seller has to answer it first.' };
+    if (await runGet(p)) return { ok: false, reason: 'A print for ' + name + ' is already going or waiting.' };
     if (!printCutoffClean(((await chrome.storage.local.get('kcCutoff')).kcCutoff || {})[p])) return { ok: false, reason: 'There is no cutoff set for ' + name + '. Set one with click_set_cutoff first.' };
     const now = Date.now(), inUse = await computerInUse();
     await chrome.storage.session.set({ [AI_PRINTS]: { ...((await chrome.storage.session.get(AI_PRINTS))[AI_PRINTS] || {}), [p]: now } });
@@ -100,8 +100,7 @@ else {
   }
   // The seller's answer to one print, handed on by his AI: the same step as the panel's Yes and No. Answers at once.
   async function aiAnswerPrint(p, at, got) {
-    const r = await runGet(p);
-    if (!r || r.state !== 'asked' || r.at !== at) return { ok: false, reason: 'That print is already answered, or its id is not one click_status gives.' };
+    if (!(await asksGet(p)).some(a => a.at === at)) return { ok: false, reason: 'That print is already answered, or its id is not one click_status gives.' };
     printSerial(async () => {
       const a = await askAnswer(p, at, got, ' (from your AI app)');
       if (!a.ok) await printNote(p, 'An answer from your AI app was not taken: ' + a.reason);

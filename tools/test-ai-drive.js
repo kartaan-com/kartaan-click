@@ -558,6 +558,7 @@ function boot(options = {}) {
         PRINT_PLATFORMS: ['meesho', 'flipkart', 'amazon'], printName: p => p[0].toUpperCase() + p.slice(1),
         runGet: async p => runs[p] || null, printCutoffClean: c => !!(c && c.time),
         computerInUse: async () => inUse, printSerial: fn => Promise.resolve().then(fn), printWait: async (p, at, since) => { started.push([p, at === since]); lastAt = at; }, runEnd: async p => { ended.push(p); delete runs[p]; },
+        asksGet: async p => local['kcPrintAsks_' + p] || [],
         askAnswer: async (p, at, got, by) => { answered.push([p, at, got, by]); return late ? { ok: false, reason: 'That print is already answered.' } : { ok: true }; }, printNote: async (p, t) => { notes.push(t); },
         printLog: () => () => {}, checkinSettings: async () => ({ enabled }), CHECKIN_LOCK: 'lock', LOCK_MAX_MS: 300000, _roundInFlight: false,
         checkinLog: async e => logged.push(e), runCheckinRound: (force, note) => { rounds.push([force, note]); return boom ? Promise.reject(new Error('boom')) : undefined; }
@@ -569,10 +570,10 @@ function boot(options = {}) {
       env.port.fireMessage({ bridge: 'kartaan', version: '0.1.1' });
       await settle();
       const call = async (id, tool, args) => { env.port.fireMessage({ id, tool, args }); await settle(); return env.port.posted[env.port.posted.length - 1]; };
-      // print: refused with no cutoff, refused while a print is open, otherwise started through printWait (the 3-minute wait), at once
+      // print: refused with no cutoff, refused while a print is going or waiting, otherwise started through printWait (the 3-minute wait), at once
       assert.deepStrictEqual(await call(1, 'click_print_now', { platform: 'flipkart' }), { id: 1, ok: false, error: 'There is no cutoff set for Flipkart. Set one with click_set_cutoff first.' });
-      runs.meesho = { state: 'asked' };
-      assert.match((await call(2, 'click_print_now', { platform: 'meesho' })).error, /already open/);
+      runs.meesho = { state: 'printing' };
+      assert.match((await call(2, 'click_print_now', { platform: 'meesho' })).error, /already going or waiting/);
       runs = {}; inUse = true;
       const pr = await call(3, 'click_print_now', { platform: 'meesho' });
       assert.strictEqual(pr.ok, true); assert.strictEqual(pr.result.waiting_for_the_seller_to_leave_the_computer, true); assert.deepStrictEqual(started, [['meesho', true]]);
@@ -594,22 +595,22 @@ function boot(options = {}) {
       inUse = false; boom = true; await env.alarm({ name: 'kcAiCheckin' }); await settle(); boom = false;   // a round that throws is caught, not left unhandled
       assert.deepStrictEqual(rounds, [[true, 'started by your AI']]); assert.strictEqual(env.session.kcAiCheckinAsk, undefined);
       await env.alarm({ name: 'kcAiCheckin' }); await settle(); assert.strictEqual(rounds.length, 1, 'no ask, no round');
-      // a print that is only open (asked) is not "waiting"; one that is waiting is listed by name
-      runs = { meesho: { state: 'asked' } }; assert.deepStrictEqual((await call(20, 'click_status', {})).result.waiting_for_the_seller_to_leave_the_computer, []);
+      // a print that is going (printing) is not "waiting"; one that is waiting is listed by name
+      runs = { meesho: { state: 'printing' } }; assert.deepStrictEqual((await call(20, 'click_status', {})).result.waiting_for_the_seller_to_leave_the_computer, []);
       Object.assign(env.localData, { kcPrintRun_flipkart: { waitsFor: 'the check-in to end its step' }, kcCheckinWaitsPrint: { words: 'the Meesho print' } });
       assert.deepStrictEqual([...(await call(20, 'click_status', {})).result.waiting_for_its_turn], ['Flipkart print waits for the check-in to end its step', 'Check-in round waits for the Meesho print']);
       // R975: the open questions are read, oldest first, and answered by id; a print already answered, a wrong id and a loose value are refused
-      Object.assign(env.localData, { kcPrintRun_flipkart: { state: 'asked', at: 1765000000002, paper: 1765000000200, n: 8 }, kcPrintRun_meesho: { state: 'asked', at: 1765000000001, paper: 1765000000100, n: 12 } });
+      Object.assign(env.localData, { kcPrintAsks_flipkart: [{ at: 1765000000002, paper: 1765000000200, n: 8 }], kcPrintAsks_meesho: [{ at: 1765000000001, paper: 1765000000100, n: 12 }] });
       const open = (await call(50, 'click_status', {})).result.open_questions;
       assert.deepStrictEqual(open.map(q => [q.platform, q.print, q.labels, q.printed_at]), [['meesho', '1765000000001', 12, new Date(1765000000100).toISOString()], ['flipkart', '1765000000002', 8, new Date(1765000000200).toISOString()]]);
       assert.match(open[1].what_no_means, /Mark RTD is not pressed/);
-      runs = { meesho: { state: 'asked', at: 1765000000001 }, flipkart: { state: 'printing', at: 1765000000002 } };
+      delete env.localData.kcPrintAsks_flipkart;   // answered on the panel meanwhile (R949: the questions are their own list)
       for (const [args, why] of [[{ platform: 'other', print: '1765000000001', got: true }, /platform must be/], [{ platform: 'meesho', print: 1765000000001, got: true }, /print must be/], [{ platform: 'meesho', print: '1765000000001', got: 'yes' }, /got must be/],
         [{ platform: 'meesho', print: '1765000000009', got: true }, /already answered/], [{ platform: 'flipkart', print: '1765000000002', got: true }, /already answered/], [undefined, /platform must be/]]) assert.match((await call(51, 'click_answer_print', args)).error, why);
       assert.deepStrictEqual(answered, []);
       assert.strictEqual((await call(52, 'click_answer_print', { platform: 'meesho', print: '1765000000001', got: false })).ok, true); assert.deepStrictEqual(answered, [['meesho', 1765000000001, false, ' (from your AI app)']]); assert.deepStrictEqual(notes, []);
       late = true; await call(53, 'click_answer_print', { platform: 'meesho', print: '1765000000001', got: true }); await settle(); assert.match(notes[0], /was not taken: That print is already answered/); late = false;
-      delete env.localData.kcPrintRun_meesho; env.localData.kcPrintRun_flipkart = {};
+      delete env.localData.kcPrintAsks_meesho; env.localData.kcPrintRun_flipkart = {};
       runs = { meesho: { state: 'waiting' } }; assert.deepStrictEqual((await call(21, 'click_status', {})).result.waiting_for_the_seller_to_leave_the_computer, ['Meesho print']); runs = {};
       // the ask's own alarm is cleared when the round starts
       await call(22, 'click_checkin_now', {}); const cleared = env.alarmClears.length; await env.alarm({ name: 'kcAiCheckin' }); await settle();
@@ -628,8 +629,8 @@ function boot(options = {}) {
       env.message({ type: 'KC_AI_SET', on: false }, { url: env.chrome.runtime.getURL('panel.html') }, () => {}); await settle();
       assert.strictEqual(env.session.kcAiCheckinAsk, undefined); await env.alarm({ name: 'kcAiCheckin' }); await settle(); assert.strictEqual(rounds.length, 2);
       assert.deepStrictEqual(ended, ['meesho'], "Stop ends the AI's waiting print only"); assert.strictEqual(env.session.kcAiPrints, undefined);
-      // ...and not a print that is open as a question, or a waiting one that is no longer the AI's (a timed print took its place)
-      for (const other of [{ state: 'asked', mark: 0 }, { state: 'waiting', mark: 1 }]) {
+      // ...and not a print that is going, or a waiting one that is no longer the AI's (a timed print took its place)
+      for (const other of [{ state: 'printing', mark: 0 }, { state: 'waiting', mark: 1 }]) {
         ended.length = 0; runs = {}; inUse = true;
         env.message({ type: 'KC_AI_SET', on: true }, { url: env.chrome.runtime.getURL('panel.html') }, () => {}); await settle();
         env.port.fireMessage({ bridge: 'kartaan', version: '0.1.1' }); await settle();

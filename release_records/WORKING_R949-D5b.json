@@ -1,0 +1,25 @@
+{
+ "record": "working",
+ "code": "R949-D5b",
+ "commit": "ee8b02eb2509f97fb2a3abe7ee9821ba775b9c39",
+ "run_at": "2026-12-21",
+ "tool": "The built extension loaded in real Chrome 159 (headless) on the Dell, its own empty profile, made-up Amazon print records and stand-in labels, not signed in to any seller page. The HP has not seen this version. Tried on 9b1fb80; the commit named here has the same program files: only checks in tools/ (one added in test-print.js, the R1124 check taken out of test-meesho-walk.js) and the records differ.",
+ "invoked_as": "node D:/Kartaan/work/r949-d5b-notes/r949live.js D:/Kartaan/work/r949-d5b <empty profile> <pictures>, 21 Dec 13:14",
+ "ran_by": "R949-D5b builder session (Opus 5.5)",
+ "result": "PASS",
+ "tried": [
+  {"what": "A print goes out and is not answered", "result": "one open question and its pop-up", "pass": true},
+  {"what": "The next print time comes with the first still unanswered", "result": "the print comes out anyway; two open questions", "pass": true},
+  {"what": "An order that was in both prints", "result": "it belongs to the newest question only", "pass": true},
+  {"what": "The pop-ups after the second print", "result": "the old pop-up is gone; ONE pop-up asks about both", "pass": true},
+  {"what": "The panel with two open", "result": "both prints shown, each with Yes and No, like his picture", "pass": true},
+  {"what": "Dispatch reloaded", "result": "both questions are kept", "pass": true},
+  {"what": "Yes on the panel to the older print", "result": "the older is marked printed, the newer not; the pop-up then asks about the newer alone", "pass": true},
+  {"what": "Yes on the pop-up", "result": "the newer is marked; no question and no pop-up left", "pass": true}
+ ],
+ "not_tried": [
+  "A real print time with real labels: seen on the HP at the next print time after the release.",
+  "A real Mark RTD on Flipkart with two open prints: only in the saved checks (tools/test-print.js); seen on the HP after the release.",
+  "Answering through MCP end to end: the Bridge offers that tool only with R1081; here Dispatch's side only, in tools/test-ai-drive.js."
+ ]
+}

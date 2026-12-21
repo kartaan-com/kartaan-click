@@ -46,11 +46,16 @@ function build(version, extra = {}, perms = RUNNING) {
     const src = fs.readFileSync(path.join(root, 'self-reload.js'), 'utf8'), body = src.slice(src.indexOf('async function reloadBusy()'), src.indexOf('  const deps = {', src.indexOf('async function reloadBusy()')));
     const no = async () => false, saved = {};
     const busyNow = new Function('computerInUse', 'store', 'chrome', 'flipkartRunInProgress', 'meeshoRunInProgress', 'isArmed',
-      'const CHECKIN_LOCK = "l", LOCK_MAX_MS = 1, BRIDGE_TAB = "t", PRINT_RUN = "r_", PRINT_PLATFORMS = ["meesho", "flipkart"], _roundInFlight = false, bridgeRunning = false, _folderUntil = 0;' + body + 'return reloadBusy;')(no, { get: async k => ({ [k]: saved[k] }) }, { storage: { session: { get: async () => ({}) } } }, no, no, () => false);
-    for (const [state, mins, want] of [['asked', 59, 'print run'], ['asked', 61, ''], ['waiting', 61, 'print run'], ['printing', 61, 'print run'], ['offer', 61, 'print run']]) {
+      'const CHECKIN_LOCK = "l", LOCK_MAX_MS = 1, BRIDGE_TAB = "t", PRINT_RUN = "r_", PRINT_ASKS = "q_", PRINT_PLATFORMS = ["meesho", "flipkart"], _roundInFlight = false, bridgeRunning = false, _folderUntil = 0;' + body + 'return reloadBusy;')(no, { get: async k => ({ [k]: saved[k] }) }, { storage: { session: { get: async () => ({}) } } }, no, no, () => false);
+    for (const [state, mins, want] of [['waiting', 61, 'print run'], ['printing', 61, 'print run'], ['offer', 61, 'print run']]) {
       saved.r_flipkart = { state, paper: Date.now() - mins * 60000 }; assert.strictEqual(await busyNow(), want, state + ' ' + mins);
     }
-    saved.r_flipkart = { state: 'asked', at: Date.now() - 61 * 60000 }; assert.strictEqual(await busyNow(), '', 'a record from before 1.8.11 has no print time');
+    delete saved.r_flipkart;
+    // R949: the open questions are a list; only one under an hour old holds the update, however many older ones wait.
+    for (const [mins, want] of [[59, 'print run'], [61, '']]) {
+      saved.q_flipkart = [{ at: 1, paper: Date.now() - 600 * 60000 }, { at: 2, paper: Date.now() - mins * 60000 }]; assert.strictEqual(await busyNow(), want, 'question ' + mins);
+    }
+    saved.q_flipkart = [{ at: Date.now() - 61 * 60000 }]; assert.strictEqual(await busyNow(), '', 'a question with no print time counts from its print time');
   }
 
   // Same version as running: nothing. No stamp at all (store install): nothing.
