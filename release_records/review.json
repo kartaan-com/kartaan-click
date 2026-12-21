@@ -1,6 +1,6 @@
 {
  "record": "review",
- "commit": "7e6ed3019fb549d3ab738606adb9876cf52e3e08",
+ "commit": "c16911c30b43ec6baba43de04be3d514c68668fc",
  "run_at": "2026-12-21",
  "tool": "Read of the whole change since v1.8.14 by fresh Fable readers in four passes: the first two before 084b58f found 1 HIGH and MEDIUMs, all fixed; then this reader on 084b58f..653a648 and on to 9b1fb80",
  "invoked_as": "git diff v1.8.14 9b1fb80, then git diff 9b1fb80 6488c10 (one check added, read by the builder: tools only)",
