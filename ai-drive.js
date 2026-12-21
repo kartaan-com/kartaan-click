@@ -91,7 +91,7 @@ else {
   // One print, started like the panel's Print now but through printWait: it waits for 3 idle minutes first (printNow does not). Answers at once.
   async function aiPrintNow(p) {
     const name = printName(p);
-    if (await runGet(p)) return { ok: false, reason: 'A print for ' + name + ' is already open. The seller has to answer it first.' };
+    if (await runGet(p)) return { ok: false, reason: 'A print for ' + name + ' is already going or waiting.' };
     if (!printCutoffClean(((await chrome.storage.local.get('kcCutoff')).kcCutoff || {})[p])) return { ok: false, reason: 'There is no cutoff set for ' + name + '. Set one with click_set_cutoff first.' };
     const now = Date.now(), inUse = await computerInUse();
     await chrome.storage.session.set({ [AI_PRINTS]: { ...((await chrome.storage.session.get(AI_PRINTS))[AI_PRINTS] || {}), [p]: now } });

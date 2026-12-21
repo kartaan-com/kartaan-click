@@ -140,6 +140,36 @@ async function check(name, fn) {
     assert.deepStrictEqual(store.kcPrintAsks_meesho, [{ at: T(15, 9, 0), paper: T(15, 9, 1), orderIds: ['A'], n: 1, msg: 'Printed 1 — did you get 1?' }]);
     assert.strictEqual(store.kcPrintRun_meesho.state, 'offer'); assert.ok(live[idOf('meesho')] && live['kcPrintAsk_meesho_' + T(15, 9, 0)], 'both pop-ups up');
   });
+  await check('R949 review: the next print never fetches again what an open question printed; after No it does', async () => {
+    await setup(['09:00', '18:00', '20:00']); const opts = []; P.printSources.meesho = async (by, o) => { opts.push(o); return [{ name: 'l.pdf', base64: 'JVBERg==' }]; };
+    await main('meesho', T(15, 9, 0)); assert.strictEqual(opts[0].skip, undefined, 'nothing open: nothing left out');
+    bridgeImpl = async () => answer(['C']); await main('meesho', T(15, 18, 0)); assert.deepStrictEqual(opts[1].skip, ['A', 'B']);
+    await P.askAnswer('meesho', T(15, 9, 0), false); bridgeImpl = async () => answer(['D']); await main('meesho', T(15, 20, 0)); assert.deepStrictEqual(opts[2].skip, ['C'], 'No puts A and B back');
+  });
+  await check('R949 review: Flipkart, a Yes to the older print alone presses nothing while a later one is open; "Yes, got them all" presses once for both', async () => {
+    let marks = []; global.fkwMarkAfterYes = async job => { marks.push(job); return 'Mark RTD pressed on 3 of 3 order(s).'; };
+    const two = async () => {
+      await setup(['09:00', '18:00'], ['flipkart']); marks = [];
+      P.printSources.flipkart = async () => ({ files: [{ name: 'l.pdf', base64: 'JVBERg==' }], markJob: { before: [{ sku: 'X', count: 0 }], labels: 1 } });
+      bridgeImpl = async () => answer(['A', 'B']); await main('flipkart', T(15, 9, 0));
+      P.printSources.flipkart = async () => ({ files: [{ name: 'l.pdf', base64: 'JVBERg==' }], markJob: { before: [{ sku: 'X', count: 2 }], labels: 1 } });
+      bridgeImpl = async () => answer(['C']); await main('flipkart', T(15, 18, 0));
+    };
+    await two(); const r = await P.askAnswer('flipkart', T(15, 9, 0), true);
+    assert.ok(r.ok && marks.length === 0 && /later Flipkart print still waits/.test(r.said)); assert.deepStrictEqual(await marked('flipkart', ['A', 'B', 'C']), ['A', 'B']);
+    await P.askAnswer('flipkart', T(15, 18, 0), true); assert.strictEqual(marks.length, 1, 'the later one alone: its own press'); assert.deepStrictEqual(marks[0].before, [{ sku: 'X', count: 2 }]);
+    await two(); const shown = said.length; await click(idOf('flipkart'), 0);
+    assert.strictEqual(marks.length, 1, 'one press for both'); assert.deepStrictEqual([marks[0].before, marks[0].ordersOut, marks[0].labels], [[{ sku: 'X', count: 0 }], 3, 2]);
+    assert.deepStrictEqual(await marked('flipkart', ['A', 'B', 'C']), ['A', 'B', 'C']); assert.ok(!said.slice(shown).some(s => /^kcPrintAsk_/.test(s.id)), 'no one-print pop-up in between');
+    delete global.fkwMarkAfterYes;
+  });
+  await check('R949 review: a print whose question was saved but whose record stayed is not called unfinished; the same print is never asked twice; older label files are freed', async () => {
+    await setup(['09:00', '18:00']); await main('meesho', T(15, 9, 0)); assert.ok(sess['kcPrintPdfs_meesho_' + T(15, 9, 0)]);
+    await main('meesho', T(15, 18, 0)); assert.ok(!sess['kcPrintPdfs_meesho_' + T(15, 9, 0)] && sess['kcPrintPdfs_meesho_' + T(15, 18, 0)], 'the older print\'s files go');
+    store.kcPrintRun_meesho = { at: T(15, 18, 0), state: 'printing', since: T(15, 18, 0) }; delete sess.kcPrintShown; await load();
+    assert.ok(!store.kcPrintRun_meesho && !said.some(s => /did not finish/.test(s.message)));
+    store.kcPrintRun_meesho = { ...Q('meesho'), state: 'asked' }; await load(); assert.strictEqual(store.kcPrintAsks_meesho.length, 2, 'moved twice is still one');
+  });
 
   // ── T2 (High): after the computer was off, a waiting print asks, it never prints by itself ──
   await check('T2 a wait alarm that fires hours late asks, does not print', async () => {

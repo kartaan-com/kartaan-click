@@ -570,10 +570,10 @@ function boot(options = {}) {
       env.port.fireMessage({ bridge: 'kartaan', version: '0.1.1' });
       await settle();
       const call = async (id, tool, args) => { env.port.fireMessage({ id, tool, args }); await settle(); return env.port.posted[env.port.posted.length - 1]; };
-      // print: refused with no cutoff, refused while a print is open, otherwise started through printWait (the 3-minute wait), at once
+      // print: refused with no cutoff, refused while a print is going or waiting, otherwise started through printWait (the 3-minute wait), at once
       assert.deepStrictEqual(await call(1, 'click_print_now', { platform: 'flipkart' }), { id: 1, ok: false, error: 'There is no cutoff set for Flipkart. Set one with click_set_cutoff first.' });
       runs.meesho = { state: 'printing' };
-      assert.match((await call(2, 'click_print_now', { platform: 'meesho' })).error, /already open/);
+      assert.match((await call(2, 'click_print_now', { platform: 'meesho' })).error, /already going or waiting/);
       runs = {}; inUse = true;
       const pr = await call(3, 'click_print_now', { platform: 'meesho' });
       assert.strictEqual(pr.ok, true); assert.strictEqual(pr.result.waiting_for_the_seller_to_leave_the_computer, true); assert.deepStrictEqual(started, [['meesho', true]]);
