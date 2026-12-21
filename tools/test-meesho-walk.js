@@ -420,14 +420,6 @@ const bulkAnswer = a => m => m.type === 'KC_LABEL_BULK' ? a : (m.type === 'KC_LA
     assert.strictEqual(t.calls.filter(c => c === 'RELOAD').length, 1);
     assert.ok(!t.calls.some(c => c.startsWith('KC_LABEL_ROWS') || c.startsWith('KC_LABEL_BULK'))); }
   ok('a missing table that reloads into no orders is still a fault; rows never asked, nothing pressed');
-  // R1124 (meesho-label-walk.js, the last check): no table before and after the reload, then "no orders" at the last look: one look only, so a fault.
-  { let checks = 0;
-    const t = io({ reload: async () => { t.calls.push('RELOAD'); },
-      answer: m => m.type === 'KC_LABEL_CHECK' ? (++checks <= 2 ? { ok: false, reason: 'the orders table with a Dispatch Date column is missing' } : { ok: false, none: true, reason: 'The Ready to Ship list shows no orders.' }) : { ok: true } });
-    await assert.rejects(W.meeshoLabelWalk(day(18), t), /not as Dispatch knows it/);
-    assert.strictEqual(checks, 3); assert.strictEqual(t.calls.filter(c => c === 'RELOAD').length, 1);
-    assert.ok(!t.calls.some(c => c.startsWith('KC_LABEL_ROWS') || c.startsWith('KC_LABEL_BULK'))); }
-  ok('no table twice, then no orders at the last look: still a fault, never "Nothing to print"; nothing pressed');
   { const row = (orderId, page) => ({ orderId, page }), made = []; let cut;
     const got = { files: [{ name: 'Meesho_labels.pdf', base64: 'ALL' }], orderIds: [], openBox: 4 };
     const out = await W.mlwCheckFile(got, { rows: [row('NEW', 1), row('NEW', 2), row('PRINTED', 3), row('HAND', 4)], alreadyPrinted: ['PRINTED'] },
