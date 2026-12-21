@@ -146,10 +146,11 @@ const askId = (p, list) => 'kcPrintAsk_' + p + '_' + list[list.length - 1].at + 
 const printShow = (p, rec) => printSay(printName(p), rec.msg, ['Print now'], goId(p, rec.at));
 const PRINT_ASKS = 'kcPrintAsks_';
 const asksGet = async p => (await chrome.storage.local.get(PRINT_ASKS + p))[PRINT_ASKS + p] || [];
+const hm = ms => new Date(ms).toTimeString().slice(0, 5);   // 13:45
 const asksPut = (p, list) => list.length ? chrome.storage.local.set({ [PRINT_ASKS + p]: list }) : chrome.storage.local.remove(PRINT_ASKS + p);
 // The open questions' pop-up (his picture, 15 Dec): one print as it was asked; two or more in one line, Yes for all, No opens the panel.
 async function askShow(p) {
-  const list = await asksGet(p), hm = ms => new Date(ms).toTimeString().slice(0, 5); if (!list.length) return;
+  const list = await asksGet(p); if (!list.length) return;
   const many = list.map(a => a.n + ' at ' + hm(a.paper || a.at)), words = list.length === 1 ? list[0].msg
     : 'Printed ' + many.slice(0, -1).join(', ') + ' and ' + many[many.length - 1] + ' — did you get all ' + list.reduce((n, a) => n + a.n, 0) + '?';
   return printSay(printName(p), words, list.length === 1 ? ['Yes, got them', 'No'] : ['Yes, got them all', 'No, open the panel'], askId(p, list));
@@ -434,20 +435,20 @@ async function askAnswer(p, at, got, by = '', all = null) {
   // Two open Flipkart prints: their orders are on Pending RTD together and nobody can tell them apart. A Yes to the older one hands its Mark RTD on to the
   // next later print, pressed with that one's Yes, counted from before the older print. A No to a print takes the Mark RTD of the older ones away (it could press these).
   const rest = list.filter(a => a !== rec), next = !all && rec.mark && rest.find(a => a.at > at && a.mark);
-  if (got && next) next.mark = { ...rec.mark, ordersOut: rec.mark.ordersOut + next.mark.ordersOut, leftOut: (rec.mark.leftOut || 0) + (next.mark.leftOut || 0) };
+  if (got && next) next.mark = { ...rec.mark, from: rec.mark.from || rec.paper || rec.at, ordersOut: rec.mark.ordersOut + next.mark.ordersOut, leftOut: (rec.mark.leftOut || 0) + (next.mark.leftOut || 0) };
   if (!got && rec.mark && !all) for (const a of rest) if (a.at < at && a.mark) a.mark = null;
   await asksPut(p, rest);
   if (!all) await askShow(p);   // the questions left, if any, in one pop-up again
   const job = all ? all.job : got && next ? null : rec.mark, mark = got && job && typeof fkwMarkAfterYes === 'function';
   if (mark) await printNote(p, 'Answered' + by + ': got them. Pressing Mark RTD now; if no line follows, press it yourself on Flipkart > Pending RTD.');   // Chrome can stop the worker meanwhile
-  const marked = mark ? await fkwMarkAfterYes({ ...job, late: Date.now() - (rec.paper || rec.at) > 3600000 }) : got && next ? 'Mark RTD for these is pressed with your Yes to the later Flipkart print.'
-    : got && rec.mark === null ? 'Mark RTD NOT pressed: a later Flipkart print was answered No, so these cannot be told apart from it: press it yourself on Flipkart > Pending RTD.' : '';   // Flipkart: Mark RTD only now, on his Yes
+  let marked = mark ? await fkwMarkAfterYes({ ...job, late: Date.now() - (job.from || rec.paper || rec.at) > 3600000 }) : got && next ? 'Mark RTD for these is pressed with your Yes to the later Flipkart print.' : '';
+  if (got && rec.mark === null) marked = (marked ? marked + ' ' : '') + 'Mark RTD NOT pressed for the print at ' + hm(rec.paper || rec.at) + ': a later Flipkart print was answered No, so these cannot be told apart from it: press it yourself on Flipkart > Pending RTD.';   // Flipkart: Mark RTD only now, on his Yes
   await printNote(p, got ? 'Answered' + by + ': got them. Marked as printed.' + (marked ? ' ' + marked : '') : 'Answered' + by + ': no. Not marked as printed.' + (rec.mark ? ' Mark RTD was not pressed.' : ''));
   const ids = all ? all.ids : rec.orderIds, pressed = /^Mark RTD pressed on (\d+) of \1 order/.exec(marked);   // RTD goes on the list only when every printed order was pressed
   if (pressed && Number(pressed[1]) === ids.length) await printList(p, ids, { rtd: Date.now() });
   printRecord();
   if (marked) await printSay(printName(p), marked);
-  if (!got) await printSay(printName(p), 'Not marked as printed. ' + (p === 'flipkart' ? 'Mark RTD was not pressed: the order(s) wait on Flipkart > Pending RTD.' : 'Dispatch prints these labels again at the next print, so do not print them yourself.'));
+  if (!got) await printSay(printName(p), 'Not marked as printed. ' + (p === 'flipkart' ? 'Mark RTD was not pressed: the order(s) wait on Flipkart > Pending RTD.' + (rec.mark && rec.mark.from ? ' Nor for the print at ' + hm(rec.mark.from) + ' you answered Yes to: press it yourself for those too.' : '') : 'Dispatch prints these labels again at the next print, so do not print them yourself.'));
   return { ok: true, said: marked };
 }
 
