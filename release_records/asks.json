@@ -1,44 +1,38 @@
 {
  "record": "asks",
  "product": "Kartaan Dispatch",
- "round": "R1118, v1.8.14",
- "commit": "08026072aabec517ade2539bc09dc5bbb5efcf81",
- "run_at": "2026-12-16",
- "ran_by": "Kartaan Control (Opus 5.5); the code is by DeepSeek V4 Pro",
+ "round": "R949-D5b, v1.8.15",
+ "commit": "9b1fb80047ff586cb3310b2c2fa687e0e34f34ba",
+ "run_at": "2026-12-21",
+ "ran_by": "R949-D5b builder session (Opus 5.5), which wrote the code by Control's ruling",
  "asks": [
   {
    "id": "1",
-   "ask": "Meesho Ready to Ship at 0 orders says \"Nothing to print\", believed only when the tab says (0) for 10 seconds and again after the page was loaded once more",
-   "covers": {
-    "BRIEF_R1118-DISPATCH-EMPTY-MEESHO.md": [
-     "YES 1",
-     "BUILD 1"
-    ]
-   },
+   "ask": "R949: an unanswered \"did you get N?\" does not hold the next print: it prints anyway, closes the old pop-up and shows ONE pop-up asking about both; an order in both prints only once",
+   "covers": {"BRIEF_R949-D5b-DISPATCH-NEXT-PRINT.md": ["YES 1", "BUILD 1"]},
    "status": "works",
-   "seen_how": "Real Chrome on the Dell, 16 Dec 13:20, the built 1.8.14, a made-up Meesho page with Ready to Ship (0) and no table: after 34 s and one more load, \"Nothing to print. The Ready to Ship list shows no orders.\" The run ended, nothing left open. The real page is looked at on the HP when it next is empty."
+   "seen_how": "Real Chrome 159 on the Dell, 21 Dec 13:14, the built 1.8.15 on 9b1fb80, made-up Amazon prints: the second print came out with the first unanswered, the shared order belonged to the newest only, the old pop-up was gone and one pop-up asked about both. tools/test-print.js passed 10 of 10 runs (Meesho, Flipkart and Amazon cases). The real print time is seen on the HP after the release."
   },
   {
    "id": "2",
-   "ask": "Any other page without a table is still told as a fault",
-   "covers": {
-    "BRIEF_R1118-DISPATCH-EMPTY-MEESHO.md": [
-     "BUILD 2"
-    ]
-   },
+   "ask": "Each answer can still be given later in the panel, and over MCP, when the pop-up is not there",
+   "covers": {"BRIEF_R949-D5b-DISPATCH-NEXT-PRINT.md": ["YES 2"]},
    "status": "works",
-   "seen_how": "Same try: a tab that says (0) and then (2), and a tab with no number: both told as a fault with what was seen on the page. 93 checks in tools/test-meesho-walk.js passed."
+   "seen_how": "Same try: the panel showed both prints each with Yes and No, kept after a reload; Yes on the panel marked the older print only and the pop-up then asked about the newer alone. Over MCP: Dispatch's side in tools/test-ai-drive.js (answer by print time, already-answered refused), passed."
   },
   {
    "id": "3",
-   "ask": "Version 1.8.14 with its changelog entry",
-   "covers": {
-    "BRIEF_R1118-DISPATCH-EMPTY-MEESHO.md": [
-     "BUILD 3"
-    ]
-   },
+   "ask": "An answer still marks RTD (Flipkart Mark RTD on his Yes)",
+   "covers": {"BRIEF_R949-D5b-DISPATCH-NEXT-PRINT.md": ["YES 3"]},
    "status": "works",
-   "seen_how": "The loaded extension says 1.8.14; tools/check.js and tools/test-zip.js passed on 0802607."
+   "seen_how": "tools/test-print.js on 9b1fb80: one Yes presses Mark RTD once; with two open Flipkart prints a Yes to the older hands its press on to the later Yes (one press, counted from before the older print), \"Yes, got them all\" presses once, a No to a later print says plainly which orders to press by hand. A real Mark RTD is seen on the HP after the release."
+  },
+  {
+   "id": "4",
+   "ask": "Round of up to 200 program lines",
+   "covers": {"BRIEF_R949-D5b-DISPATCH-NEXT-PRINT.md": ["YES 4"]},
+   "status": "works",
+   "seen_how": "python D:/Control/release.py size on 9b1fb80: 161 program lines since v1.8.14 (cap 200)."
   }
  ]
 }
