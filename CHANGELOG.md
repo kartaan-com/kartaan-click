@@ -3,6 +3,10 @@
 Newest first. Every released version has an entry here — the repository refuses a
 change whose version is not listed.
 
+## 1.8.15 — 21 December 2026
+
+A print that waits for your answer no longer holds back the next print. At the next print time Dispatch prints anyway, closes the old pop-up and shows one pop-up for both prints: **Yes, got them all** answers both, **No, open the panel** opens the panel, where each print has its own Yes and No. You can still answer each print later on the panel or through your AI app. An order that is in both prints counts only for the newest one.
+
 ## 1.8.14 — 16 December 2026
 
 When Meesho has nothing to ship, Dispatch now says "Nothing to print". Until now it waited, loaded the page again and then said that something went wrong. It says so only when Meesho's Ready to Ship tab shows (0) for 10 seconds, and again after the page was loaded once more; anything else is still told as a fault.

@@ -2,7 +2,7 @@
 // What each box shows comes from panel-print.js; the page helpers (el, button, tile, state, store) are panel.js's.
 'use strict';
 
-const PRINT_KEYS = ['kcPrintTimes', 'kcCutoff', 'kcPrintNext', 'kcPrintLog', 'kcReloadedTo', 'kcRecord', 'kcOrders', 'kcCheckinWaitsPrint', 'kcPrintQueued', 'kcPrintRun_meesho', 'kcPrintRun_flipkart', 'kcPrintRun_amazon'];
+const PRINT_KEYS = ['kcPrintTimes', 'kcCutoff', 'kcPrintNext', 'kcPrintLog', 'kcReloadedTo', 'kcRecord', 'kcOrders', 'kcCheckinWaitsPrint', 'kcPrintQueued', 'kcPrintRun_meesho', 'kcPrintRun_flipkart', 'kcPrintRun_amazon', 'kcPrintAsks_meesho', 'kcPrintAsks_flipkart', 'kcPrintAsks_amazon'];
 const nameOf = p => p.charAt(0).toUpperCase() + p.slice(1);
 const when = ms => new Date(ms).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const COLOUR = { meesho: '--meesho', flipkart: '--flipkart', amazon: '--amazon' };
