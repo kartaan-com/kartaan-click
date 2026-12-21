@@ -1,6 +1,6 @@
 {
  "record": "review",
- "commit": "4d887029a6f7222bb2e00d5ef359332dcaf1b88c",
+ "commit": "53261d66e434228c6037215b5da23d2bdb6a5595",
  "run_at": "2026-12-21",
  "tool": "Read of the whole change since v1.8.14 by fresh Fable readers in four passes: the first two before 084b58f found 1 HIGH and MEDIUMs, all fixed; then this reader on 084b58f..653a648 and on to 9b1fb80",
  "invoked_as": "git diff v1.8.14 9b1fb80, then git diff 9b1fb80 6488c10 (one check added, read by the builder: tools only)",
@@ -16,7 +16,7 @@
   "LOW, left (L6): the open questions are kept in the order they were added, not sorted by print time; the newest is taken as the last one (print-flow.js:143, 163).",
   "Extras: none found. ai-drive.js, order-list.js and self-reload.js are outside the brief's two named files but only follow the question to its new list (MCP, panel, update guard), which BUILD 1's \"Done\" asks for. print-flow.js changed about 138 lines against the brief's \"up to 120\"; the round as a whole (97 program lines added, 54 taken out) is inside YES 4's 200.",
   "tools/test-print.js was run once by this reader at 74ed517: all passed. Not run at 9b1fb80 (proving uses the folder).",
-  "After 9b1fb80 only release_records changed (WORKING_R949-D5b.json, asks.json in 37b517c) and one check was added to tools/test-print.js (6488c10, no program line: a Go pop-up whose print no longer waits, the one proving survivor)."
+  "After 9b1fb80: one check added to tools/test-print.js (6488c10, no program line: a Go pop-up whose print no longer waits, the one proving survivor); the R1124 check taken out of tools/test-meesho-walk.js by Control's ruling (0e80107, the file is back to v1.8.14); records only after that. Read in git diff 9b1fb80 53261d6: no program file changed."
  ],
  "builder": "R949-D5b builder session, Opus 5.5 (Control's ruling: write it yourself, about 100 lines re-plumbing one record across 5 files)",
  "reader": "Fable 5.2 sub-agents, wrote none of the code",
@@ -225,15 +225,6 @@
     ]
    },
    "reason": "every changed line must turn a check red when it is taken out"
-  },
-  {
-   "what": "R1124: a check that \"no orders\" seen only at the last look, after no table twice, stays a fault and presses nothing (test only, no program line)",
-   "files": [
-    "tools/test-meesho-walk.js"
-   ],
-   "row": "R1124",
-   "ruling": "Control's message: add R1124 in this round, test only, its register row places it in v1.8.15",
-   "his_words": ""
   },
   {
    "what": "Version 1.8.15, its CHANGELOG entry, the file name in the store text, and the manual's \"Missed the pop-up?\" paragraph: an open question no longer holds the next print",
