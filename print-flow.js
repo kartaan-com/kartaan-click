@@ -155,11 +155,9 @@ async function askShow(p) {
   return printSay(printName(p), words, list.length === 1 ? ['Yes, got them', 'No'] : ['Yes, got them all', 'No, open the panel'], askId(p, list));
 }
 // A print is on paper: its question joins the open ones and the old pop-up goes (one names them all). An order in two belongs to the newest print only.
-// The older prints' label files go from the small session store: their print tabs read them long ago.
 async function askAdd(p, rec) {
   const old = (await asksGet(p)).filter(a => a.at !== rec.at);   // the same print added twice (the worker stopped between the two writes)
   if (old.length) chrome.notifications.clear(askId(p, old));
-  await chrome.storage.session.remove(old.map(a => PRINT_PDFS + p + '_' + a.at));
   for (const a of old) a.orderIds = a.orderIds.filter(id => !rec.orderIds.includes(id));
   await asksPut(p, [...old, rec]);
   await chrome.storage.local.remove(PRINT_RUN + p);
@@ -305,7 +303,7 @@ async function printStart(p, at, since = Date.now(), byHand = false, only = 0) {
     if (stash && !reuse && p === 'flipkart' && got && !Array.isArray(got)) got = { ...got, files: stash.got.files.map((f, i) => ({ ...f, name: 'Flipkart_kept_' + (i + 1) + '.pdf' })).concat(got.files), markJob: stash.got.markJob || got.markJob };
     if (p === 'flipkart' && got && got.markJob && !got.afterPrint && typeof fkwIo !== 'undefined') got.afterPrint = fkwIo.after();   // a function is not kept with the labels
     const files = Array.isArray(got) ? got : got && got.files, fetched = got && !Array.isArray(got) && Array.isArray(got.orderIds) ? got.orderIds : null;
-    if (!files || files.length === 0) return await stop('Nothing to print.' + (got && got.note ? ' ' + got.note : ''));
+    if (!files || files.length === 0) return await stop('Nothing to print.' + (got && got.note ? ' ' + got.note : '') + (open.length ? ' ' + open.length + ' order(s) wait for your answer to an earlier print.' : ''));
     if (p === 'meesho' && fetched && (fetched.length || got.openBox)) left = PRINT_MEESHO_LEFT;
     let r = await bridgeRun({ platform: p, files }).catch(async e => { await hold(got); throw e; });
     const stored = r.ok || await hold(got);   // whatever the reason (busy, page broke)
@@ -319,15 +317,18 @@ async function printStart(p, at, since = Date.now(), byHand = false, only = 0) {
     if (!r.ok && flipkartLost) left = ' The Flipkart order(s) already moved to Pending RTD (Flipkart does that when Print Labels is pressed); their label file(s) are in your Downloads folder. Nothing was marked.';
     if (!r.ok) return await stop('Labels were not made: ' + r.reason + ' Nothing was printed.' + left, r.reason);
     // Meesho's file may not hold exactly what was ticked: what came is read from it, and only what was not printed before goes to paper.
-    let came = p === 'meesho' && fetched && r.rows.length && typeof mlwCheckFile === 'function' ? await mlwCheckFile(got, r, bridgeRun, mlwIo.markMade, kcDropPages) : null;
+    // An open question's orders that Meesho put in this file anyway are cut out of it, as orders made outside this print are (handMade).
+    const withOpen = g => g && !Array.isArray(g) && open.length ? { ...g, handMade: (g.handMade || []).concat(open) } : g;
+    let came = p === 'meesho' && fetched && r.rows.length && typeof mlwCheckFile === 'function' ? await mlwCheckFile(withOpen(got), r, bridgeRun, mlwIo.markMade, kcDropPages) : null;
     const older = !!came && !only && !!(got.openBox || reuse);   // these labels were made earlier: the list itself is not read yet
     if (came && (older || came.missing && came.missing.length)) {   // another try for the labels that did not come, each in a window of its own (R981)
-      const again = async (ids, skip) => { const w = await printOwn(p); try { return await source(shipBy, { byHand, ...(ids ? { ids } : {}), skip: open.concat(skip || []), ...(w ? { tab: w } : {}) }); } finally { if (w) await printOwnClose(p); } };
+      const again = async (ids, more) => { const w = await printOwn(p); try { return withOpen(await source(shipBy, { byHand, ...(ids ? { ids } : {}), skip: open.concat(more || []), ...(w ? { tab: w } : {}) })); } finally { if (w) await printOwnClose(p); } };
       came = await mlwRetry(came, again, bridgeRun, mlwIo.markMade, kcDropPages, older);
     }
     if (came) r = came.r;
     if (came && came.none) return await stop('Nothing to print. ' + came.note);
     const mode = ((saved[PRINT_KEY] || {})[p] || {}).mode;
+    await chrome.storage.session.remove((await asksGet(p)).map(a => PRINT_PDFS + p + '_' + a.at));   // the small session store: older prints' files go BEFORE these are written (their tabs read them long ago)
     await (Object.prototype.hasOwnProperty.call(PRINT_MODES, mode) ? PRINT_MODES[mode] : PRINT_MODES.silent)(PRINT_PDFS + p + '_' + at, r.outputs);
     // The platform's own step once the print is sent (Flipkart: save a ready copy). What marks an order done on the platform waits for his Yes below.
     const after = got && !Array.isArray(got) && typeof got.afterPrint === 'function' ? await got.afterPrint(r.outputs, { ordersOut: r.count.ordersOut, leftOut: r.leftOut || [] }).catch(e => 'The labels were printed, but the step after it did not finish: ' + (e && e.message || e)) : '';
@@ -404,7 +405,7 @@ const printClick = (id, button) => printSerial(async () => {
     if (list.length === 1) return askAnswer(p, list[0].at, button === 0);
     // "Yes, got them all": each print marked printed, newest first, then ONE Mark RTD for all of them (Flipkart), counted from before the oldest print.
     const jobs = list.map(a => a.mark).filter(Boolean), sum = k => jobs.reduce((n, j) => n + (j[k] || 0), 0);
-    const all = { job: jobs.length ? { ...jobs[0], labels: sum('labels'), ordersOut: sum('ordersOut'), leftOut: sum('leftOut') } : null, ids: list.flatMap(a => a.orderIds) };
+    const all = { job: jobs.length ? { ...jobs[0], ordersOut: sum('ordersOut'), leftOut: sum('leftOut') } : null, ids: list.flatMap(a => a.orderIds) };
     for (const a of [...list].reverse()) if (!(await askAnswer(p, a.at, true, '', a === list[0] ? all : { job: null })).ok) return; return;
   }
   const rec = await runGet(p);
@@ -430,13 +431,17 @@ async function askAnswer(p, at, got, by = '', all = null) {
   }
   chrome.notifications.clear(askId(p, list));
   await chrome.storage.session.remove(PRINT_PDFS + p + '_' + at);
-  await asksPut(p, list.filter(a => a !== rec));
+  // Two open Flipkart prints: their orders are on Pending RTD together and nobody can tell them apart. A Yes to the older one hands its Mark RTD on to the
+  // next later print, pressed with that one's Yes, counted from before the older print. A No to a print takes the Mark RTD of the older ones away (it could press these).
+  const rest = list.filter(a => a !== rec), next = !all && rec.mark && rest.find(a => a.at > at && a.mark);
+  if (got && next) next.mark = { ...rec.mark, ordersOut: rec.mark.ordersOut + next.mark.ordersOut, leftOut: (rec.mark.leftOut || 0) + (next.mark.leftOut || 0) };
+  if (!got && rec.mark && !all) for (const a of rest) if (a.at < at && a.mark) a.mark = null;
+  await asksPut(p, rest);
   if (!all) await askShow(p);   // the questions left, if any, in one pop-up again
-  // A later Flipkart print still open: its orders are on Pending RTD too and nobody can tell them from these, so nothing is pressed for this one alone.
-  const newer = !all && got && rec.mark && list.some(a => a.at > at && a.mark), job = all ? all.job : newer ? null : rec.mark;
-  const mark = got && job && typeof fkwMarkAfterYes === 'function';
+  const job = all ? all.job : got && next ? null : rec.mark, mark = got && job && typeof fkwMarkAfterYes === 'function';
   if (mark) await printNote(p, 'Answered' + by + ': got them. Pressing Mark RTD now; if no line follows, press it yourself on Flipkart > Pending RTD.');   // Chrome can stop the worker meanwhile
-  const marked = mark ? await fkwMarkAfterYes({ ...job, late: Date.now() - (rec.paper || rec.at) > 3600000 }) : newer ? 'Mark RTD NOT pressed: a later Flipkart print still waits for your answer. Answer it too, or press Mark RTD yourself on Flipkart > Pending RTD.' : '';   // Flipkart: Mark RTD only now, on his Yes
+  const marked = mark ? await fkwMarkAfterYes({ ...job, late: Date.now() - (rec.paper || rec.at) > 3600000 }) : got && next ? 'Mark RTD for these is pressed with your Yes to the later Flipkart print.'
+    : got && rec.mark === null ? 'Mark RTD NOT pressed: a later Flipkart print was answered No, so these cannot be told apart from it: press it yourself on Flipkart > Pending RTD.' : '';   // Flipkart: Mark RTD only now, on his Yes
   await printNote(p, got ? 'Answered' + by + ': got them. Marked as printed.' + (marked ? ' ' + marked : '') : 'Answered' + by + ': no. Not marked as printed.' + (rec.mark ? ' Mark RTD was not pressed.' : ''));
   const ids = all ? all.ids : rec.orderIds, pressed = /^Mark RTD pressed on (\d+) of \1 order/.exec(marked);   // RTD goes on the list only when every printed order was pressed
   if (pressed && Number(pressed[1]) === ids.length) await printList(p, ids, { rtd: Date.now() });
@@ -463,7 +468,7 @@ async function printRecover() {
       const open = await asksGet(p);
       if (open.length && (again || moved) && !shown[askId(p, open)]) await askShow(p);
       if (!rec) continue;
-      if (rec.state === 'printing' && open.some(a => a.at === rec.at)) await chrome.storage.local.remove(PRINT_RUN + p);   // it printed; the worker stopped before its record went
+      if (rec.state === 'printing' && open.some(a => a.at === rec.at)) { await chrome.storage.local.remove(PRINT_RUN + p); if (!shown[askId(p, open)]) await askShow(p); }   // it printed; the worker stopped before its record and pop-up
       else if (rec.state === 'printing') await printOffer(p, rec.at, 'A print at ' + new Date(rec.at).toTimeString().slice(0, 5) + ' did not finish. Print now?');
       else if (rec.state === 'waiting' && !(await chrome.alarms.get(PRINT_WAIT + p))) await (Date.now() - (rec.seen || 0) > PRINT_LATE_MS ? printOffer(p, rec.at, 'The computer was off at the print time. Print now?') : Promise.all([chrome.alarms.create(PRINT_WAIT + p, { delayInMinutes: 1 }), again && !shown[goId(p, rec.at)] && printShow(p, rec)]));   // the alarm that woke this worker is already gone: only a wait nobody looked at for 5 minutes was off
       else if (again && !shown[goId(p, rec.at)]) await printShow(p, rec);
