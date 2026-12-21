@@ -168,7 +168,9 @@ async function check(name, fn) {
     await two(); r = await P.askAnswer('flipkart', T(15, 18, 0), false); assert.strictEqual(marks.length, 0);
     r = await P.askAnswer('flipkart', T(15, 9, 0), true); assert.ok(marks.length === 0 && /answered No.*press it yourself/.test(r.said), 'a No to the later: the older Yes presses nothing');
     await two(); await P.askAnswer('flipkart', T(15, 9, 0), true); let from = said.length; await P.askAnswer('flipkart', T(15, 18, 0), false);
-    assert.ok(marks.length === 0 && said.slice(from).some(s => /Nor for the print at 09:00 you answered Yes/.test(s.message)), 'a No to the later names the older Yes it takes away');
+    assert.ok(marks.length === 0 && said.slice(from).some(s => /Nor for the print\(s\) from 09:00 on that you answered Yes/.test(s.message)), 'a No to the later names the older Yes it takes away');
+    await two(); await P.askAnswer('flipkart', T(15, 9, 0), true); bridgeImpl = async () => answer(['D']); await main('flipkart', T(15, 20, 0)); from = said.length; await P.askAnswer('flipkart', T(15, 20, 0), false);
+    assert.ok(said.slice(from).some(s => /Nor for the print\(s\) from 09:00 on/.test(s.message)), 'three prints: a No to the newest names the handed-on Yes too');
     await two(); await P.askAnswer('flipkart', T(15, 18, 0), false); bridgeImpl = async () => answer(['D']); await main('flipkart', T(15, 20, 0)); from = said.length; await click(idOf('flipkart'), 0);
     assert.ok(marks.length === 1 && said.slice(from).some(s => /NOT pressed for the print at 09:00/.test(s.message)), '"Yes, got them all" still names the print it cannot press');
     await two(); const shown = said.length; await click(idOf('flipkart'), 0);

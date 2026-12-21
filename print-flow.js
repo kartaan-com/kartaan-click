@@ -436,6 +436,7 @@ async function askAnswer(p, at, got, by = '', all = null) {
   // next later print, pressed with that one's Yes, counted from before the older print. A No to a print takes the Mark RTD of the older ones away (it could press these).
   const rest = list.filter(a => a !== rec), next = !all && rec.mark && rest.find(a => a.at > at && a.mark);
   if (got && next) next.mark = { ...rec.mark, from: rec.mark.from || rec.paper || rec.at, ordersOut: rec.mark.ordersOut + next.mark.ordersOut, leftOut: (rec.mark.leftOut || 0) + (next.mark.leftOut || 0) };
+  const takes = !got && rec.mark && !all ? [rec, ...rest.filter(a => a.at < at && a.mark)].map(a => a.mark.from).filter(Boolean) : [];   // Yes prints whose mark this No takes away
   if (!got && rec.mark && !all) for (const a of rest) if (a.at < at && a.mark) a.mark = null;
   await asksPut(p, rest);
   if (!all) await askShow(p);   // the questions left, if any, in one pop-up again
@@ -448,7 +449,7 @@ async function askAnswer(p, at, got, by = '', all = null) {
   if (pressed && Number(pressed[1]) === ids.length) await printList(p, ids, { rtd: Date.now() });
   printRecord();
   if (marked) await printSay(printName(p), marked);
-  if (!got) await printSay(printName(p), 'Not marked as printed. ' + (p === 'flipkart' ? 'Mark RTD was not pressed: the order(s) wait on Flipkart > Pending RTD.' + (rec.mark && rec.mark.from ? ' Nor for the print at ' + hm(rec.mark.from) + ' you answered Yes to: press it yourself for those too.' : '') : 'Dispatch prints these labels again at the next print, so do not print them yourself.'));
+  if (!got) await printSay(printName(p), 'Not marked as printed. ' + (p === 'flipkart' ? 'Mark RTD was not pressed: the order(s) wait on Flipkart > Pending RTD.' + (takes.length ? ' Nor for the print(s) from ' + hm(Math.min(...takes)) + ' on that you answered Yes to: press it yourself for those too.' : '') : 'Dispatch prints these labels again at the next print, so do not print them yourself.'));
   return { ok: true, said: marked };
 }
 
