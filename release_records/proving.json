@@ -1,9 +1,9 @@
 {
  "record": "proving",
- "commit": "c16911c30b43ec6baba43de04be3d514c68668fc",
+ "commit": "4d887029a6f7222bb2e00d5ef359332dcaf1b88c",
  "run_at": "2026-12-21",
  "tool": "A line-removal helper (each changed program line taken out alone in a throwaway copy, that file's checks must go red) run through tools/proving_gate.py, base v1.8.14",
- "invoked_as": "proving_gate.py here R949-D5b kartaan-click 6488c10 -- node D:/Kartaan/work/r975-tools/prove5.js D:/Kartaan/work/r949-d5b v1.8.14 <work> <out> 3 (8 min after 57 min waiting for a slot); the commit named here differs from 6488c10 only in release_records/WORKING_R949-D5b.json and asks.json",
+ "invoked_as": "proving_gate.py here R949-D5b kartaan-click 6488c10 -- node D:/Kartaan/work/r975-tools/prove5.js D:/Kartaan/work/r949-d5b v1.8.14 <work> <out> 3 (8 min after 57 min waiting for a slot); the commit named here differs from 6488c10 only in release_records (WORKING_R949-D5b.json, asks.json, and an earlier copy of these records)",
  "ran_by": "R949-D5b builder session (Opus 5.5)",
  "found": [
   "69 faults tried, 69 turned a check red, 0 survived. 9 lines cannot be removed alone (the file no longer reads), 19 are blank or comment lines.",

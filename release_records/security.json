@@ -1,6 +1,6 @@
 {
  "record": "security",
- "commit": "c16911c30b43ec6baba43de04be3d514c68668fc",
+ "commit": "4d887029a6f7222bb2e00d5ef359332dcaf1b88c",
  "run_at": "2026-12-21",
  "tool": "Security read of the whole change since v1.8.14 by a fresh Fable reader, with the review passes",
  "invoked_as": "git diff v1.8.14 9b1fb80, read for what a web page, an MCP client or a stranger can reach",
