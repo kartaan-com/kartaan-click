@@ -2,7 +2,7 @@
  "record": "asks",
  "product": "Kartaan Dispatch",
  "round": "R949-D5b, v1.8.15",
- "commit": "9b1fb80047ff586cb3310b2c2fa687e0e34f34ba",
+ "commit": "6488c1063d206c66fde797a61607140e66cb2d82",
  "run_at": "2026-12-21",
  "ran_by": "R949-D5b builder session (Opus 5.5), which wrote the code by Control's ruling",
  "asks": [
@@ -11,7 +11,7 @@
    "ask": "R949: an unanswered \"did you get N?\" does not hold the next print: it prints anyway, closes the old pop-up and shows ONE pop-up asking about both; an order in both prints only once",
    "covers": {"BRIEF_R949-D5b-DISPATCH-NEXT-PRINT.md": ["YES 1", "BUILD 1"]},
    "status": "works",
-   "seen_how": "Real Chrome 159 on the Dell, 21 Dec 13:14, the built 1.8.15 on 9b1fb80, made-up Amazon prints: the second print came out with the first unanswered, the shared order belonged to the newest only, the old pop-up was gone and one pop-up asked about both. tools/test-print.js passed 10 of 10 runs (Meesho, Flipkart and Amazon cases). The real print time is seen on the HP after the release."
+   "seen_how": "Real Chrome 159 on the Dell, 21 Dec 13:14, the built 1.8.15 on 9b1fb80 (same program as 6488c10, which only adds one check), made-up Amazon prints: the second print came out with the first unanswered, the shared order belonged to the newest only, the old pop-up was gone and one pop-up asked about both. tools/test-print.js passed 10 of 10 runs (Meesho, Flipkart and Amazon cases). The real print time is seen on the HP after the release."
   },
   {
    "id": "2",
