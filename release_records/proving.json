@@ -1,23 +1,14 @@
 {
  "record": "proving",
- "commit": "b59a847dc44018b6ebb2ba7fd3f7f081c268ed33",
- "run_at": "2026-12-16",
- "tool": "A line-removal helper (each changed line taken out alone, the file's checks must go red) run through tools/proving_gate.py, base v1.8.13",
- "invoked_as": "proving_gate.py here R1118 kartaan-click 0802607 (10 min); after it only asks.json and WORKING_R1118.json were added",
- "ran_by": "Kartaan Control (Opus 5.5); code by DeepSeek V4 Pro",
+ "commit": "6488c1063d206c66fde797a61607140e66cb2d82",
+ "run_at": "2026-12-21",
+ "tool": "A line-removal helper (each changed program line taken out alone in a throwaway copy, that file's checks must go red) run through tools/proving_gate.py, base v1.8.14",
+ "invoked_as": "proving_gate.py here R949-D5b kartaan-click 6488c10 -- node D:/Kartaan/work/r975-tools/prove5.js D:/Kartaan/work/r949-d5b v1.8.14 <work> <out> 3 (8 min after 57 min waiting for a slot)",
+ "ran_by": "R949-D5b builder session (Opus 5.5)",
  "found": [
-  "15 faults tried, 13 turned a check red, 2 survived. 5 lines cannot be removed alone; 4 are blank or comment lines.",
-  "Both survivors were tried by hand in their own case, each taken out alone and both together: no fault in the code, one saved check is missing (row R1124).",
-  "All the other check files passed on 0802607."
+  "69 faults tried, 69 turned a check red, 0 survived. 9 lines cannot be removed alone (the file no longer reads), 19 are blank or comment lines.",
+  "The run before, on 9b1fb80, had 1 survivor: print-flow.js line 413 (a Go pop-up whose print no longer waits). A check for it was added in 6488c10 (tools only); taken out by hand, the check went red; this run has it red.",
+  "All the other check files passed on 6488c10's program (same as 9b1fb80): print 10 of 10, reload, ai-drive, order-list, panel, panel-page, turn, toolbar, bridge, record, meesho-walk, tools/check.js."
  ],
- "survivors": [
-  {
-   "survivors": "meesho-label-walk.js line 100",
-   "why": "No table, then \"no orders\" after one new load: taken out alone, line 106 stops the same case one look later and the fault is still told. Kept: it says so at once. Both out: \"Nothing to print\" would be said wrongly."
-  },
-  {
-   "survivors": "meesho-label-walk.js line 106",
-   "why": "No table twice, then \"no orders\" at the last look: taken out, \"Nothing to print\" is said from one look only, seen by hand on 16 Dec 13:21. The line is needed and right; no saved check has this case yet. It goes into v1.8.15, row R1124."
-  }
- ]
+ "survivors": []
 }
