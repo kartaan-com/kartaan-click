@@ -149,8 +149,7 @@ const asksGet = async p => (await chrome.storage.local.get(PRINT_ASKS + p))[PRIN
 const asksPut = (p, list) => list.length ? chrome.storage.local.set({ [PRINT_ASKS + p]: list }) : chrome.storage.local.remove(PRINT_ASKS + p);
 // The open questions' pop-up (his picture, 15 Dec): one print as it was asked; two or more in one line, Yes for all, No opens the panel.
 async function askShow(p) {
-  const list = await asksGet(p), hm = ms => new Date(ms).toTimeString().slice(0, 5);
-  if (!list.length) return;
+  const list = await asksGet(p), hm = ms => new Date(ms).toTimeString().slice(0, 5); if (!list.length) return;
   const many = list.map(a => a.n + ' at ' + hm(a.paper || a.at)), words = list.length === 1 ? list[0].msg
     : 'Printed ' + many.slice(0, -1).join(', ') + ' and ' + many[many.length - 1] + ' — did you get all ' + list.reduce((n, a) => n + a.n, 0) + '?';
   return printSay(printName(p), words, list.length === 1 ? ['Yes, got them', 'No'] : ['Yes, got them all', 'No, open the panel'], askId(p, list));
@@ -406,8 +405,7 @@ const printClick = (id, button) => printSerial(async () => {
     // "Yes, got them all": each print marked printed, newest first, then ONE Mark RTD for all of them (Flipkart), counted from before the oldest print.
     const jobs = list.map(a => a.mark).filter(Boolean), sum = k => jobs.reduce((n, j) => n + (j[k] || 0), 0);
     const all = { job: jobs.length ? { ...jobs[0], labels: sum('labels'), ordersOut: sum('ordersOut'), leftOut: sum('leftOut') } : null, ids: list.flatMap(a => a.orderIds) };
-    for (const a of [...list].reverse()) if (!(await askAnswer(p, a.at, true, '', a === list[0] ? all : { job: null })).ok) return;
-    return;
+    for (const a of [...list].reverse()) if (!(await askAnswer(p, a.at, true, '', a === list[0] ? all : { job: null })).ok) return; return;
   }
   const rec = await runGet(p);
   if (!rec || String(rec.at) !== at || !['offer', 'waiting'].includes(rec.state)) return chrome.notifications.clear(id);
@@ -457,8 +455,7 @@ async function printRecover() {
   for (const p of PRINT_PLATFORMS) {
     try {   // one platform's trouble does not stop the others
       let rec = await runGet(p);
-      const moved = rec && rec.state === 'asked';
-      if (moved) {   // a question Dispatch 1.8.14 or older left on the run record, and the print time it held back
+      const moved = rec && rec.state === 'asked'; if (moved) {   // a question Dispatch 1.8.14 or older left on the run record, and the print time it held back
         const { state, pendingAt, ...q } = rec;
         await askAdd(p, { ...q, n: q.n ?? q.orderIds.length }); rec = null;
         if (pendingAt && printPlan(await chrome.storage.local.get([PRINT_KEY, 'kcCutoff']), p).due !== null) await printOffer(p, pendingAt, 'Time to print. Print now?');
