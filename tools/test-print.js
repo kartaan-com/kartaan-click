@@ -445,6 +445,8 @@ async function check(name, fn) {
     await setup(); idleActive = true; await main('meesho', T(15, 18, 0)); store.kcCutoff = {};
     await click(idOf('meesho'), 0); assert.ok(/no cutoff set for Meesho/.test(said[said.length - 1].message) && !bridgeCalls.length);
     const n = said.length; await click('somethingElse', 0); await click('kcPrintGo_meesho_x', 0); assert.strictEqual(said.length, n);
+    await setup(); const old = goIdOf(T(15, 9, 0)); live[old] = { message: 'Time to print' }; await click(old, 0);
+    assert.ok(!live[old] && !bridgeCalls.length, 'a Go pop-up whose print is no longer waiting is closed and prints nothing');
   });
 
   // ── the second Opus read (N1-N4, N8, N10) ──
