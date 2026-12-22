@@ -69,7 +69,8 @@ const io = (o = {}) => {
   assert.strictEqual(r.files.length, 1); assert.strictEqual(r.files[0].base64, PDF); assert.strictEqual(r.files[0].name, 'Flipkart_1.pdf'); assert.strictEqual(typeof r.afterPrint, 'function');
   assert.ok(!w.calls.includes('afterPrint') && !w.calls.includes('KC_FK_MARK')); ok('the test print: Pending RTD read first, ONE press, ONE file, and nothing marked RTD by the walk itself');
 
-  w = io({ answer: m => m.type === 'KC_FK_STATE' ? { ok: true, groups: [{ label: 'Dispatch by 12 PM, 20 Dec', count: 2 }] } : undefined });
+  const later = (d => d.getDate() + ' ' + d.toLocaleString('en-GB', { month: 'short' }))(new Date(Date.now() + 5 * 86400000));   // after the cutoff (noon tomorrow) on any day the check runs; it said '20 Dec' and failed from that day on
+  w = io({ answer: m => m.type === 'KC_FK_STATE' ? { ok: true, groups: [{ label: 'Dispatch by 12 PM, ' + later, count: 2 }] } : undefined });
   { let left = 2; const sent = []; const w2 = io({ answer: m => { if (m.type === 'KC_FK_STATE') return { ok: true, groups: left ? [{ label: 'Dispatch by 12 PM, Tomorrow', count: left }] : [], labelRows: left }; if (m.type !== 'KC_FK_PRESS') return undefined; sent.push(!!m.oneRow); if (!m.oneRow) return { ok: false, reason: 'tick did not work' }; left--; return { ok: true, sku: 'S', count: 1 }; } });
     const f = await W.flipkartWalk(cutTomorrow, w2, true, 0); assert.strictEqual(f.files.length, 2); assert.deepStrictEqual(sent, [false, true, true]); assert.match(f.note, /row by row.*tick did not work/); ok('tick-all not working: nothing was pressed, so row by row, and it says why'); }
   r = await W.flipkartWalk(cutTomorrow, w, true, 1); assert.strictEqual(r.files.length, 0); assert.ok(/none is due by the cutoff/.test(r.note) && !w.calls.includes('KC_FK_PRESS')); ok('nothing due by the cutoff: nothing pressed, the groups are named');

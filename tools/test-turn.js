@@ -246,6 +246,72 @@ test('trouble reading the print records is written down and never stops a round 
   assert.ok(w.at('round+')); assert.strictEqual(w.local.kcCheckinRunning, undefined);
 });
 
+// R1170-13 (D2002): the Flipkart page hidden at print time: its window and tab to the front, the walk again, 3 times over 10 minutes.
+const fronts = w => w.run("chrome.windows.update = async (id, o) => { if (o && o.focused) frontSeen.push(['window', id]); return {}; }; chrome.tabs.update = async (id, o) => { if (o && o.active) frontSeen.push(['tab', id]); return {}; };");
+const hiddenWorld = async hiddenTries => {
+  const w = await world(); w.run('frontSeen = []'); fronts(w);
+  w.run(`hiddenLeft = ${hiddenTries}; walks = 0; printSources.flipkart = async () => { walks++; enter('print', 'flipkart'); leave('print', 'flipkart');
+    if (hiddenLeft-- > 0) throw new Error('the Flipkart To Pack page is not as Dispatch knows it (could not open the Pending RTD sub-tab [page: hidden; chips --]). Dispatch stopped.'); return []; };`);
+  return w;
+};
+test('a hidden Flipkart page at print time comes to the front and is tried again: seen on the second try, it walks once more and goes on', async () => {
+  const w = await hiddenWorld(1); printNow(w, 'flipkart'); await w.go(12 * MIN);
+  assert.strictEqual(w.run('walks'), 2); const f = w.run('frontSeen');
+  assert.strictEqual(f.filter(x => x[0] === 'window').length, 1); assert.strictEqual(f.filter(x => x[0] === 'tab').length, 1);
+  const tries = w.events.filter(e => e[0] === 'print+').map(e => e[2] - START); assert.ok(tries[1] - tries[0] >= MIN && tries[1] - tries[0] < MIN + 5000, String(tries));
+  const lines = (w.local.kcPrintLog || []).filter(e => e.p === 'flipkart'); assert.strictEqual(lines.length, 1); assert.match(lines[0].text, /Nothing to print/); assert.doesNotMatch(JSON.stringify(lines), /hidden/);
+});
+test('a Flipkart page hidden all three times: today\'s failure after 10 minutes, one line, no new words', async () => {
+  const w = await hiddenWorld(9); printNow(w, 'flipkart'); await w.go(15 * MIN);
+  assert.strictEqual(w.run('walks'), 4); const tries = w.events.filter(e => e[0] === 'print+').map(e => (e[2] - START) / MIN);
+  assert.ok(tries[3] - tries[0] >= 10 && tries[3] - tries[0] < 10.2, String(tries));
+  const lines = (w.local.kcPrintLog || []).filter(e => e.p === 'flipkart'); assert.strictEqual(lines.length, 1);
+  assert.match(lines[0].text, /^Something went wrong and nothing was printed: the Flipkart To Pack page is not as Dispatch knows it \(could not open the Pending RTD sub-tab \[page: hidden/);
+  assert.strictEqual(w.run('frontSeen').filter(x => x[0] === 'window').length, 3);
+});
+test('a Meesho page, or a Flipkart fault that is not a hidden page, is not tried again', async () => {
+  const w = await world(); w.run("walks = 0; printSources.meesho = async () => { walks++; throw new Error('x [page: hidden; chips --]'); }; printSources.flipkart = async () => { walks++; throw new Error('the Flipkart To Pack page is not as Dispatch knows it (could not open the Pending RTD sub-tab [page: visible; chips --]).'); };");
+  printNow(w, 'meesho'); await w.go(12 * MIN); printNow(w, 'flipkart'); await w.go(12 * MIN);
+  assert.strictEqual(w.run('walks'), 2); assert.strictEqual((w.local.kcPrintLog || []).length, 2);
+});
+test('R1170-14: the Flipkart accept page that does not start is brought to the front and started again, up to 3 times; Meesho as before', async () => {
+  const auto = { enabled: true, onlyTickedSkus: false, sites: { flipkart: true, meesho: true } };
+  for (const [startOn, starts, fronted, said] of [[2, 2, 1, false], [99, 4, 3, true]]) {
+    const w = await world({ before: true, local: { kcAutoAccept: auto, kcClickWins: { flipkart: 7 } } }); w.run('frontSeen = []'); fronts(w);
+    w.run(`starts = 0; startAcceptRun = async () => { starts++; await chrome.storage.local.set({ kcClickWins: { flipkart: 7 }, kcOrdersBot: { running: true, auto: true, started: starts >= ${startOn}, startedAt: Date.now(), ts: Date.now() } }); if (starts >= ${startOn}) setTimeout(() => chrome.storage.local.set({ kcOrdersBot: { running: false } }), 30000); };`);
+    printNow(w, 'flipkart'); await w.go(12 * MIN);
+    assert.strictEqual(w.run('starts'), starts); assert.strictEqual(w.run('frontSeen').filter(x => x[0] === 'window' && x[1] === 7).length, fronted);
+    assert.strictEqual(/did not start accepting/.test(JSON.stringify(w.local.kcPrintLog)), said); assert.ok(w.at('print+'), 'the print still goes');
+  }
+});
+// R1059 (D3) with a stand-in Bridge 0.1.7 queue on the connection: a check-in round and a print never on the seller pages together.
+const queued = w => {
+  w.run(`qHolder = null; qLine = []; qSaid = [];
+    qPort = { postMessage(m) { qSaid.push(m); const cls = k => k === 'print' || k === 'accept' ? 1 : 2; let a;
+      if (m.turn === 'done') { if (qHolder && qHolder.run === m.run) qHolder = null; qLine = qLine.filter(x => x.run !== m.run); a = { changed: true }; }
+      else if (qHolder && qHolder.run === m.run) a = qLine.some(x => cls(x.kind) < cls(qHolder.kind)) ? { answer: 'give_way', askAgainSec: 20 } : { answer: 'go', askAgainSec: 20 };
+      else { if (!qLine.some(x => x.run === m.run)) qLine.push({ run: m.run, kind: m.kind }); qLine.sort((x, y) => cls(x.kind) - cls(y.kind));
+        if (!qHolder && qLine[0].run === m.run) { qHolder = qLine.shift(); a = { answer: 'go', askAgainSec: 20 }; } else a = { answer: 'wait', askAgainSec: 5 }; }
+      Promise.resolve().then(() => turnHeard({ id: m.id, turn: m.turn, ...a })); } };
+    turnUse(qPort, '0.1.7');`);
+};
+test('with the Bridge queue: a round asks first; a print asked during it waits, the round gives way at its next portal, the print goes, the round comes back', async () => {
+  const w = await world({ visitMs: 5 * MIN }); queued(w);
+  round(w); await w.go(MIN); assert.ok(w.at('round+')); printNow(w, 'meesho'); await w.go(40 * MIN);
+  assert.deepStrictEqual(w.clash, []); const said = w.run('qSaid');
+  assert.ok(said.some(m => m.kind === 'checkin') && said.some(m => m.kind === 'print'), 'both asked the queue');
+  assert.ok(said.some(m => m.turn === 'done' && /^checkin-/.test(m.run)) && said.some(m => m.turn === 'done' && /^print-/.test(m.run)), 'both handed the turn back');
+  const rounds = w.events.filter(e => e[0] === 'round+').map(e => e[2]); assert.ok(w.at('print+') > rounds[0] && rounds.some(t => t > w.at('print+')), 'the round came back after the print');
+  assert.strictEqual(w.run('qHolder'), null);
+});
+test('with the Bridge queue: a print the Bridge refuses for this profile prints nothing and its why is in the run log', async () => {
+  const w = await world(); queued(w);
+  w.run("qPort.postMessage = m => { qSaid.push(m); Promise.resolve().then(() => turnHeard({ id: m.id, turn: m.turn, answer: 'refused', why: 'Another profile accepts and prints for Shop A on this computer: p-2.' })); };");
+  printNow(w, 'meesho'); await w.go(5 * MIN);
+  assert.strictEqual(w.at('print+'), undefined); assert.strictEqual(w.local.kcPrintLog[0].text, 'Another profile accepts and prints for Shop A on this computer: p-2.');
+  assert.ok(!w.local.kcPrintRun_meesho);
+});
+
 (async () => {
   let bad = 0;
   for (const [name, f] of tests) { if (process.argv[2] && !name.includes(process.argv[2])) continue; try { await f(); console.log('ok   ' + name); } catch (e) { bad++; console.log('FAIL ' + name + '\n     ' + (e && e.stack || e).split('\n').slice(0, 6).join('\n     ')); } }

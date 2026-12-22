@@ -777,7 +777,17 @@ async function releaseRoundLock() {
 
 // `force` is the settings page's "do one round now": the seller asked for it there
 // and then, so the working-hours window does not apply to it.
+// A round asks the Kartaan Bridge's queue first (R1059, turn.js) and keeps the turn while the accept runs it started go on; one already asking is not doubled.
+let _roundAsking = false;
 async function runCheckinRound(force, waitNote) {
+  if (typeof turnHold !== 'function') return runCheckinRoundRun(force, waitNote);
+  if (_roundAsking) return; _roundAsking = true;
+  try {   // he pressed "do one round now" (force, no note): a run started by hand goes first
+    return await turnHold('checkin', async t => { await runCheckinRoundRun(force, waitNote, t);
+      for (const t0 = Date.now(); !t.away() && Date.now() - t0 < 10 * 60 * 1000 && await roundBusy();) await new Promise(r => setTimeout(r, 5000)); }, null, force && !waitNote);
+  } finally { _roundAsking = false; }
+}
+async function runCheckinRoundRun(force, waitNote, turn) {
   const s = await checkinSettings();
   if (!s.enabled) return;
 
@@ -814,7 +824,7 @@ async function runCheckinRound(force, waitNote) {
 
     for (const key of Object.keys(CHECKIN_SITES)) {
       if (!s.sites[key]) continue;
-      if (await printFirst()) { cut = true; break; }
+      if (await printFirst() || (turn && turn.away())) { cut = true; break; }   // the Bridge asked it to give way: ends here, comes back as after a print
       if (key === 'flipkart' && await flipkartRunInProgress()) {
         await checkinLog({ site: 'Flipkart', done: [], stoppedAt: null, skipped: true });
         continue;
@@ -1683,9 +1693,9 @@ try {
   console.log('[Kartaan Click] cropper bridge did not load: ' + e);   // must never stop the rest of this file
 }
 
-// Print times, the next-cutoff rule and the print step (its own file; nothing above depends on it).
+// Print times, the next-cutoff rule and the print step (its own file; nothing above depends on it). turn.js: the Bridge's queue (R1059).
 try {
-  importScripts('order-list.js', 'print-flow.js');
+  importScripts('turn.js', 'order-list.js', 'print-flow.js');
 } catch (e) {
   console.log('[Kartaan Click] print flow did not load: ' + e);   // must never stop the rest of this file
 }

@@ -720,8 +720,8 @@ Off until you turn it on. On the panel, Tools tab, the card **Use Dispatch from 
 
 **Safeguards.**
 - A print or a check-in round waits until the computer has been left alone for 3 minutes; a Yes you hand on presses Mark RTD at once, as on the pop-up. A print or a round your AI asked for while you are working starts after you stop.
-- It turns itself off after 60 minutes with no request, when you close the browser, and when Dispatch updates itself (press the button again after an update).
-- Only one Chrome profile on the computer can have it on at a time. A second one says so and stays off.
+- It stays on until you press **Stop**, also through a Dispatch update, a Chrome restart and a Kartaan Bridge update. If the Bridge closes or restarts, Dispatch connects again by itself within a minute; the card says what is wrong meanwhile.
+- Each Chrome profile on the computer connects on its own.
 - Only you can see whether the labels came out, so your AI app should answer that question only with what you told it. A Yes marks the orders printed and, on Flipkart, presses Mark RTD; the list of last runs says which answers came from your AI app. Your AI app cannot change any setting except a cutoff.
 
 If the Bridge is missing or too old, the card says so and shows where to get it.

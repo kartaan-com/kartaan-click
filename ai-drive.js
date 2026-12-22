@@ -2,23 +2,21 @@
 // AI drive: an AI app's tools for Dispatch, through the Kartaan Bridge on the same computer (his D1703, D1709).
 // Loaded by the service worker and by the Node check.
 
-const AI_OFF = 'Dispatch\'s "Let my AI run Dispatch" switch is off. Ask the seller to turn it on in the Dispatch panel, Tools tab.', AI_IDLE_MS = 60 * 60 * 1000;
-// The alarm ticks every minute while awake, so a longer silence means the computer slept: that time is not idle time (R943, 11 Dec: off every morning).
-const aiSlept = (st, now) => { const seen = Math.max(st.tick || 0, st.lastCall || 0); return st.tick && now - seen > 3 * 60 * 1000 ? now - seen : 0; };
+const AI_OFF = 'Dispatch\'s "Let my AI run Dispatch" switch is off. Ask the seller to turn it on in the Dispatch panel, Tools tab.';
 const SHOPS = ['meesho', 'flipkart', 'amazon'], TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const aiRecord = saved => (typeof module !== 'undefined' ? require('./order-list.js').recordView : recordView)(saved);
 const aiTurn = saved => (typeof module !== 'undefined' ? require('./order-list.js').turnWaiting : turnWaiting)(saved);
 const aiAsks = saved => (typeof module !== 'undefined' ? require('./order-list.js').asksOpen : asksOpen)(saved).map(a => ({ platform: a.platform, print: a.print, printed_at: iso(a.paper), labels: a.labels, what_no_means: a.no }));
 const iso = v => v == null ? null : new Date(v).toISOString();
 
-function status(saved, version, state, now, waiting) {
+function status(saved, version, waiting) {
   const platforms = {};
   for (const p of SHOPS) {
     const c = saved.kcCutoff && saved.kcCutoff[p], t = saved.kcPrintTimes && saved.kcPrintTimes[p];
     platforms[p] = { cutoff: c || null, print_times: (t && t.times) || [], next_print: iso(saved.kcPrintNext && saved.kcPrintNext[p]) };
   }
   const ci = saved.kcCheckin || {}, rec = aiRecord(saved);
-  return { version, waiting_for_the_seller_to_leave_the_computer: waiting, waiting_for_its_turn: aiTurn(saved), open_questions: aiAsks(saved), minutes_left: Math.max(0, Math.ceil((AI_IDLE_MS - (now - (state.lastCall || 0))) / 60000)), platforms, order_record: { orders_waiting_to_be_written: rec.waiting, why: rec.why || null }, checkins: { on: ci.enabled === true, next_round: ci.enabled === true ? iso(saved.kcCheckinNext) : null } };
+  return { version, waiting_for_the_seller_to_leave_the_computer: waiting, waiting_for_its_turn: aiTurn(saved), open_questions: aiAsks(saved), platforms, order_record: { orders_waiting_to_be_written: rec.waiting, why: rec.why || null }, checkins: { on: ci.enabled === true, next_round: ci.enabled === true ? iso(saved.kcCheckinNext) : null } };
 }
 
 const lastRuns = saved => (Array.isArray(saved.kcPrintLog) ? saved.kcPrintLog : []).slice(0, 20).map(e => ({ at: iso(e && e.ts), platform: e && e.p, what: e && e.text }));
@@ -47,14 +45,9 @@ async function ask(fn, ok) {
 async function aiCall(deps, tool, args) {
   try {
     const state = await deps.getState();
-    if (!state || state.on !== true) return { ok: false, error: AI_OFF };
-    const now = deps.now();
-    if (now - (state.lastCall || 0) - aiSlept(state, now) > AI_IDLE_MS) {
-      await deps.off('');
-      return { ok: false, error: AI_OFF + ' (60 minutes with no request)' };
-    }
+    if (!state || state.on !== true) return { ok: false, error: AI_OFF };   // the switch is only what an AI may start: the Bridge connection stays (R1061)
     let result;
-    if (tool === 'click_status') result = status(await deps.saved(), deps.version, state, now, await deps.waiting());
+    if (tool === 'click_status') result = status(await deps.saved(), deps.version, await deps.waiting());
     else if (tool === 'click_last_runs') result = { runs: lastRuns(await deps.saved()) };
     else if (tool === 'click_checkin_log') result = { rounds: checkinRows(await deps.saved()) };
     else if (tool === 'click_set_cutoff') result = await setCutoff(deps, args);
@@ -68,13 +61,14 @@ async function aiCall(deps, tool, args) {
       result = await ask(() => deps.answerPrint(args.platform, Number(args.print), args.got), () => ({ started: true, next: 'Read what happened with click_last_runs. On Flipkart, Mark RTD takes about a minute.' }));
     } else if (tool === 'click_checkin_now') result = await ask(() => deps.checkinNow(), r => ({ queued: true, waiting_for_the_seller_to_leave_the_computer: r.waiting, next: 'It starts within a minute once the computer has been left alone for 3 minutes. Read what happened with click_checkin_log.' }));
     else return { ok: false, error: 'Dispatch has no tool called that.' };
-    const cur = await deps.getState();   // read again: a Stop pressed while this call ran must stay Stop
-    if (cur && cur.on === true) await deps.setState({ ...cur, lastCall: now });
     return { ok: true, result };
   } catch (err) {
     return { ok: false, error: err && err.message ? err.message : String(err) };
   }
 }
+
+const aiPlan = saved => ({ plan: SHOPS.map(p => ({ platform: p, print_times: (saved.kcPrintTimes && saved.kcPrintTimes[p] && saved.kcPrintTimes[p].times) || [], next_print: iso(saved.kcPrintNext && saved.kcPrintNext[p]),
+  labels_due: Object.values((saved.kcOrders || {})[p] || {}).filter(o => o && !o.made && !o.printed && !o.closed).length })) });   // told to the Bridge (WHATIF gap 1): each platform's print times, next print and labels due (orders Dispatch has seen, no label made yet)
 
 if (typeof module !== 'undefined') module.exports = { aiCall };
 else {
@@ -143,25 +137,27 @@ else {
   }
   const getState = async () => (await chrome.storage.local.get('kcAiDrive')).kcAiDrive || null;
   const setState = s => chrome.storage.local.set({ kcAiDrive: s });   // local: the switch stays on through a reload or a Chrome restart (D1749)
-  async function aiOff(problem) {
-    const p = port; port = null; await ciDrop(''); await endAiPrints();
-    if (helloTimer) { clearTimeout(helloTimer); helloTimer = null; }
-    chrome.alarms.clear('kcAiTick'); if (p) p.disconnect();
-    await setState({ on: false, problem });
-  }
-  async function aiOn() {
-    await setState({ on: true, lastCall: Date.now(), tick: Date.now(), problem: '' });
-    chrome.alarms.create('kcAiTick', { periodInMinutes: 1 }); aiOpen();
-  }
+  const profileId = async () => { let id = (await chrome.storage.local.get('kcProfileId')).kcProfileId; if (!id) { id = crypto.randomUUID(); await chrome.storage.local.set({ kcProfileId: id }); } return id; };   // this Chrome profile's own id, made once (Chrome gives an extension no profile name), said in every hello (R1169)
+  async function aiOff() { await ciDrop(''); await endAiPrints(); await setState({ ...(await getState()), on: false }); }   // only his press turns the switch off (R1061): the Bridge connection stays
+  async function aiOn() { await setState({ ...(await getState()), on: true }); await aiOpen(); }
+  async function aiLost(problem, p) {   // a lost connection is a note on the card, never the switch; tried again at the next minute, the note clears once connected
+    if (p && port !== p) return; port = null; if (helloTimer) { clearTimeout(helloTimer); helloTimer = null; } if (typeof turnUse === 'function') turnUse(null);
+    await setState({ ...(await getState()), problem, version: undefined, apps: undefined }); }
+  const tellPlan = async () => { if (port) port.postMessage(aiPlan(await saved())); };   // Bridge v0.1.7 drops a message it does not know (lib.mjs:232-234)
   async function aiOpen() {
-    if (port) return; if (typeof chrome.runtime.connectNative !== 'function') { await aiOff('restart'); return; }
-    let p; try { p = chrome.runtime.connectNative('com.kartaan.bridge'); } catch (err) { console.log(err); await aiOff('closed'); return; }
-    port = p; const deps = { now: () => Date.now(), version: chrome.runtime.getManifest().version, getState, setState, off: aiOff, saved, waiting, printNow: aiPrintNow, answerPrint: aiAnswerPrint, checkinNow: aiCheckinNow, putCutoff: o => chrome.storage.local.set({ kcCutoff: o }) };
+    if (port || !(await chrome.permissions.contains({ permissions: ['nativeMessaging'] }))) return;   // never given: his press asks for it
+    if (port) return; if (typeof chrome.runtime.connectNative !== 'function') { await aiLost('restart'); return; }   // port: opened while the permission was looked up
+    let p; try { p = chrome.runtime.connectNative('com.kartaan.bridge'); } catch (err) { console.log(err); await aiLost('closed'); return; }
+    port = p; const deps = { version: chrome.runtime.getManifest().version, getState, saved, waiting, printNow: aiPrintNow, answerPrint: aiAnswerPrint, checkinNow: aiCheckinNow, putCutoff: o => chrome.storage.local.set({ kcCutoff: o }) };
     p.onMessage.addListener(async m => {
+      if (port !== p) return;
+      if (m.turn !== undefined) { if (typeof turnHeard === 'function') turnHeard(m); return; }
       if (m.bridge === 'kartaan') {
-        if (port !== p) return; if (m.refused) { await aiOff('profile'); return; }
+        if (m.refused) { p.disconnect(); await aiLost('profile', p); return; }   // an old Bridge that takes one profile: tried again at the next minute
         if (helloTimer) { clearTimeout(helloTimer); helloTimer = null; }
-        const st = await getState(); if (port === p && st && st.on) await setState({ ...st, version: m.version, apps: Array.isArray(m.apps) ? m.apps.filter(a => typeof a === 'string').slice(0, 10).map(a => a.slice(0, 40)) : undefined, problem: '' });
+        if (typeof turnUse === 'function') turnUse(p, m.version);
+        await setState({ ...(await getState()), version: m.version, apps: Array.isArray(m.apps) ? m.apps.filter(a => typeof a === 'string').slice(0, 10).map(a => a.slice(0, 40)) : undefined, problem: '' });
+        tellPlan().catch(err => console.log(err));
         return;
       }
       if (m.tool) queue = queue.then(async () => {
@@ -170,23 +166,18 @@ else {
       }).catch(err => console.log(err));
     });
     p.onDisconnect.addListener(() => {
-      if (port !== p) return;
       const msg = (chrome.runtime.lastError && chrome.runtime.lastError.message) || '';
-      if (msg.indexOf('not found') !== -1) aiOff('missing'); else if (msg.indexOf('forbidden') !== -1) aiOff('old'); else aiOff('closed');
+      aiLost(msg.indexOf('not found') !== -1 ? 'missing' : msg.indexOf('forbidden') !== -1 ? 'old' : 'closed', p);
     });
-    p.postMessage({ tool: '__hello' }); helloTimer = setTimeout(() => { if (port === p) aiOff('old'); }, 10000);
+    p.postMessage({ tool: '__hello', profile: await profileId() }); helloTimer = setTimeout(() => { if (port === p) { p.disconnect(); aiLost('old', p); } }, 10000);
   }
-  chrome.alarms.onAlarm.addListener(async a => {
+  chrome.storage.onChanged.addListener((c, area) => { if (area === 'local' && Object.keys(c).some(k => /^(kcPrintTimes|kcPrintNext|kcCutoff)$/.test(k) || (k.startsWith('kcPrintRun_') && c[k].newValue === undefined))) tellPlan().catch(err => console.log(err)); });   // new print times, or a print run that ended: told at once; not heard = told again at the next connect
+  chrome.alarms.onAlarm.addListener(a => {
     if (a.name === CI_ALARM) { ciTick().catch(err => console.log(err)); return; }
-    if (a.name !== 'kcAiTick') return;
-    const st = await getState(); if (!st || !st.on) return;
-    const now = Date.now(), lastCall = (st.lastCall || 0) + aiSlept(st, now);
-    if (now - lastCall > AI_IDLE_MS) { await aiOff(''); return; }
-    await setState({ ...st, lastCall, tick: now });
-    if (!port) aiOpen();
+    if (a.name === 'kcAiTick' && !port) aiOpen().catch(err => console.log(err));   // connected again by itself, forever: a Bridge update, restart, sleep or closed helper
   });
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (!sender || sender.url !== chrome.runtime.getURL('panel.html') || msg.type !== 'KC_AI_SET') return;
-    (msg.on === true ? aiOn() : aiOff('')).then(() => sendResponse({ ok: true }), err => sendResponse({ ok: false, reason: err && err.message ? err.message : String(err) })); return true;
+    (msg.on === true ? aiOn() : aiOff()).then(() => sendResponse({ ok: true }), err => sendResponse({ ok: false, reason: err && err.message ? err.message : String(err) })); return true;
   });
-  getState().then(async st => { if (st && st.on) { chrome.alarms.get('kcAiTick', a => { if (!a) chrome.alarms.create('kcAiTick', { periodInMinutes: 1 }); }); await setState({ ...st, version: undefined, apps: undefined }); aiOpen(); } }); }   // a restarted worker has not heard the Bridge yet: the old answer is not shown as current
+  getState().then(async st => { chrome.alarms.get('kcAiTick', a => { if (!a) chrome.alarms.create('kcAiTick', { periodInMinutes: 1 }); }); await setState({ ...st, version: undefined, apps: undefined }); await aiOpen(); }).catch(err => console.log(err)); }   // a restarted worker has not heard the Bridge yet: the old answer is not shown as current

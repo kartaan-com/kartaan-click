@@ -722,10 +722,14 @@ async function check(name, fn) {
     await main('meesho', T(15, 18, 0)); assert.ok(!idOf('meesho') && !tabs.length); assert.match(store.kcPrintLog[0].text, /Nothing to print\. All printed before\./);
     delete global.mlwCheckFile; delete global.mlwIo; delete global.kcDropPages;
   });
-  await check('R981: a platform Dispatch cannot print says so once a day', async () => {
+  await check('R1170 item 15: a platform Dispatch cannot print says so once for each setting of its print times, not every day', async () => {
     await setup(['13:00', '18:00'], ['amazon']); delete P.printSources.amazon;
-    await main('amazon', T(15, 13, 0)); await main('amazon', T(15, 18, 0));
-    assert.strictEqual(store.kcPrintLog.filter(e => /cannot fetch/.test(e.text)).length, 1, JSON.stringify(store.kcPrintLog)); assert.ok(!store.kcPrintRun_amazon);
+    const said = () => store.kcPrintLog.filter(e => /^Print time reached, but Dispatch cannot fetch Amazon labels yet\. Nothing was printed\.$/.test(e.text)).length;
+    await main('amazon', T(15, 13, 0)); await main('amazon', T(15, 18, 0)); await main('amazon', T(16, 13, 0)); await main('amazon', T(16, 18, 0));
+    assert.strictEqual(said(), 1, JSON.stringify(store.kcPrintLog)); assert.ok(!store.kcPrintRun_amazon);
+    store.kcPrintTimes.amazon.times = ['07:00']; await main('amazon', T(17, 7, 0)); await main('amazon', T(18, 7, 0));
+    assert.strictEqual(said(), 2, 'changed times: one more line'); assert.ok(!store.kcPrintRun_amazon);
+    store.kcPrintTimes.amazon.times = ['13:00', '18:00']; await main('amazon', T(19, 13, 0)); assert.strictEqual(said(), 3, 'changed back is a change too');
   });
   await check('R981: the order list gets made at the question, printed on his Yes, RTD only when every one was pressed; trouble with it never stops a print', async () => {
     const list = []; let paper; global.kcOrdersNote = async (p, ids, f) => { list.push([p, ids.join(), Object.keys(f)[0]]); if (f.printed) paper = f.printed; };
