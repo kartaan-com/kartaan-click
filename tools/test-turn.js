@@ -269,6 +269,18 @@ test('a Flipkart page hidden all three times: today\'s failure after 10 minutes,
   assert.match(lines[0].text, /^Something went wrong and nothing was printed: the Flipkart To Pack page is not as Dispatch knows it \(could not open the Pending RTD sub-tab \[page: hidden/);
   assert.strictEqual(w.run('frontSeen').filter(x => x[0] === 'window').length, 3);
 });
+test('a hidden Flipkart page while he uses the computer: that try is skipped, nothing comes to the front; the accept page too', async () => {
+  let used = true; const w = await world({ active: () => used }); w.run('frontSeen = []'); fronts(w);
+  w.run("hiddenLeft = 9; walks = 0; printSources.flipkart = async () => { walks++; if (hiddenLeft-- > 0) throw new Error('x [page: hidden; chips --]'); return []; };");
+  w.run('printFront(\'flipkart\', null, printSources.flipkart).catch(e => { frontErr = String(e); })'); await w.go(11 * MIN);
+  assert.strictEqual(w.run('walks'), 1); assert.strictEqual(w.run('frontSeen').length, 0); assert.match(w.run('frontErr'), /page: hidden/);
+  used = false; w.run('frontErr = null; printFront(\'flipkart\', null, printSources.flipkart).catch(e => { frontErr = String(e); })'); await w.go(11 * MIN); assert.strictEqual(w.run('walks'), 5);
+  const auto = { enabled: true, onlyTickedSkus: false, sites: { flipkart: true, meesho: true } }; used = true;
+  const w2 = await world({ active: () => used, before: true, local: { kcAutoAccept: auto, kcClickWins: { flipkart: 7 } } }); w2.run('frontSeen = []'); fronts(w2);
+  w2.run('starts = 0; startAcceptRun = async () => { starts++; await chrome.storage.local.set({ kcOrdersBot: { running: true, auto: true, started: false, startedAt: Date.now(), ts: Date.now() } }); };');
+  w2.run("acceptBeforePrint('flipkart').then(r => { acceptSaid = r; })"); await w2.go(20 * MIN);
+  assert.strictEqual(w2.run('starts'), 1); assert.strictEqual(w2.run('frontSeen').length, 0); assert.strictEqual(w2.run('acceptSaid'), 'the orders page did not start accepting');
+});
 test('a Meesho page, or a Flipkart fault that is not a hidden page, is not tried again', async () => {
   const w = await world(); w.run("walks = 0; printSources.meesho = async () => { walks++; throw new Error('x [page: hidden; chips --]'); }; printSources.flipkart = async () => { walks++; throw new Error('the Flipkart To Pack page is not as Dispatch knows it (could not open the Pending RTD sub-tab [page: visible; chips --]).'); };");
   printNow(w, 'meesho'); await w.go(12 * MIN); printNow(w, 'flipkart'); await w.go(12 * MIN);
@@ -279,7 +291,7 @@ test('R1170-14: the Flipkart accept page that does not start is brought to the f
   for (const [startOn, starts, fronted, said] of [[2, 2, 1, false], [99, 4, 3, true]]) {
     const w = await world({ before: true, local: { kcAutoAccept: auto, kcClickWins: { flipkart: 7 } } }); w.run('frontSeen = []'); fronts(w);
     w.run(`starts = 0; startAcceptRun = async () => { starts++; await chrome.storage.local.set({ kcClickWins: { flipkart: 7 }, kcOrdersBot: { running: true, auto: true, started: starts >= ${startOn}, startedAt: Date.now(), ts: Date.now() } }); if (starts >= ${startOn}) setTimeout(() => chrome.storage.local.set({ kcOrdersBot: { running: false } }), 30000); };`);
-    printNow(w, 'flipkart'); await w.go(12 * MIN);
+    printNow(w, 'flipkart'); await w.go(20 * MIN);
     assert.strictEqual(w.run('starts'), starts); assert.strictEqual(w.run('frontSeen').filter(x => x[0] === 'window' && x[1] === 7).length, fronted);
     assert.strictEqual(/did not start accepting/.test(JSON.stringify(w.local.kcPrintLog)), said); assert.ok(w.at('print+'), 'the print still goes');
   }

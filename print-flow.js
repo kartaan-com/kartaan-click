@@ -125,8 +125,9 @@ async function acceptBeforePrint(p) {
       if (!st || !st.running) return '';
       if (st.started === false && Date.now() - tryAt > PRINT_ACCEPT_START_MS) {
         await endAcceptRun(p, 0);
-        if (p !== 'flipkart' || ++tries > 3) return 'the orders page did not start accepting';
-        await startAcceptRun(p, s); await printToFront({ windowId: await ownWindowId(p) }); tryAt = Date.now();   // R1170-14: its window to the front, then again (D2002)
+        if (p !== 'flipkart' || (tries = await printFrontWait(tries)) < 0) return 'the orders page did not start accepting';
+        tries++; await startAcceptRun(p, s); const wid = await ownWindowId(p);   // R1170-13: started again after 1, 4, 5 minutes (D2002), its window and tab to the front
+        await printToFront(Number.isInteger(wid) ? (await chrome.tabs.query({ windowId: wid }))[0] || { windowId: wid } : null); t0 = tryAt = Date.now();
       }
       await new Promise(r => setTimeout(r, 2000));
     }
@@ -143,11 +144,19 @@ const printOwn = async p => {
 // A hidden Flipkart page at print time (R1170-13, D2002): its tab and window to the front and the walk again, 3 times over 10 minutes, then today's failure.
 // A try still stops when he uses the computer (the walk's own 3 idle minutes); a walk that failed made no labels, so nothing prints twice.
 const PRINT_FRONT_MIN = [1, 4, 5];
+// Waits for try i (1, 4 then 5 minutes, a Chrome call every 20 s so the worker is not stopped): the index of the try it may make, or -1 when none is left.
+// A try while he is using the computer is skipped, never made: nothing comes to the front under his hands (C19).
+async function printFrontWait(i) {
+  for (; i < PRINT_FRONT_MIN.length; i++) {
+    for (const end = Date.now() + PRINT_FRONT_MIN[i] * 60000; Date.now() < end;) { chrome.runtime.getPlatformInfo(() => void chrome.runtime.lastError); await new Promise(r => setTimeout(r, Math.min(20000, end - Date.now()))); }
+    if (typeof computerInUse !== 'function' || !(await computerInUse())) return i;
+  }
+  return -1;
+}
 async function printFront(p, tab, go) {
   for (let i = 0; ; i++) {
     try { return await go(); } catch (e) {
-      if (p !== 'flipkart' || i >= PRINT_FRONT_MIN.length || !/page: hidden/.test(String(e && e.message))) throw e;
-      await new Promise(r => setTimeout(r, PRINT_FRONT_MIN[i] * 60000));
+      if (p !== 'flipkart' || !/page: hidden/.test(String(e && e.message)) || (i = await printFrontWait(i)) < 0) throw e;
       await printToFront(tab || (await chrome.tabs.query({ url: 'https://seller.flipkart.com/*' }))[0]);
     }
   }
