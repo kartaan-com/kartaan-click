@@ -11,11 +11,10 @@ function turnUse(p, version) { turnPort = p; turnVer = p ? String(version || '')
 function turnHeard(m) { const f = turnWaits.get(m.id); if (f) { turnWaits.delete(m.id); f(m); } }
 function turnSend(msg) {   // one message to the queue; null = no answer
   const p = turnPort, id = ++turnSeq;
-  if (!p || turnOld(turnVer)) return Promise.resolve(null);
   return new Promise(res => {
     const t = setTimeout(() => { turnWaits.delete(id); res(null); }, TURN_ANSWER_MS);
     turnWaits.set(id, m => { clearTimeout(t); res(m); });
-    try { p.postMessage({ ...msg, id }); } catch (e) { turnWaits.delete(id); clearTimeout(t); res(null); }   // why safe: a closed connection is no answer, as above
+    try { p.postMessage({ ...msg, id }); } catch (e) { turnWaits.delete(id); clearTimeout(t); res(null); }   // why safe: no connection, or a closed one, is no answer
   });
 }
 // Runs work(turn) holding the queue's turn for `kind`, renewed every 20 s, handed back when work ends however it ends. turn.away(): told to give way, or the turn

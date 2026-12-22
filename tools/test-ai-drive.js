@@ -341,8 +341,22 @@ function boot(options = {}) {
       assert.deepStrictEqual(await aiCall(deps, 'click_status', {}), { ok: false, error: 'boom' });
     }
 
-    const PANEL = { url: 'chrome-extension://test/panel.html' }, press = (env, on) => new Promise(r => { env.message({ type: 'KC_AI_SET', on }, PANEL, r); });
+    const PANEL = { url: 'chrome-extension://test/panel.html' }, press = async (env, on) => { let got; env.message({ type: 'KC_AI_SET', on }, PANEL, r => { got = r; }); await settle(30); assert.ok(got, 'the panel is answered'); return got; };   // no answer = a red check, never a silent stop
     const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+    {   // his press on the panel turns the switch on and off, and the panel is answered (proving survivor ai-drive.js:181)
+      const env = boot(); await settle();
+      assert.deepStrictEqual(await press(env, true), { ok: true }); await settle(); assert.strictEqual(env.localData.kcAiDrive.on, true);
+      assert.deepStrictEqual(await press(env, false), { ok: true }); await settle(); assert.strictEqual(env.localData.kcAiDrive.on, false);
+    }
+
+    {   // a message on an old connection, after a new one was made, is never acted on (proving survivor ai-drive.js:153)
+      const env = boot(); await settle();
+      const old = env.ports[0]; env.chrome.runtime.lastError = { message: 'Native host has exited.' }; old.fireDisconnect(); await settle();
+      env.chrome.runtime.lastError = undefined; env.alarm({ name: 'kcAiTick' }); await settle(); assert.strictEqual(env.ports.length, 2);
+      const before = old.posted.length; old.fireMessage({ id: 7, tool: 'click_status', args: {} }); old.fireMessage({ bridge: 'kartaan', version: '9.9.9' }); await settle();
+      assert.strictEqual(old.posted.length, before); assert.notStrictEqual(env.localData.kcAiDrive && env.localData.kcAiDrive.version, '9.9.9');
+    }
 
     {   // only the panel page can press the switch
       const env = boot(); await settle();

@@ -344,6 +344,7 @@ test('with the Bridge queue: "do one round now" pressed while a round waits for 
   const w = await world({ visitMs: 2 * MIN }); queued(w);
   w.run("qHolder = { run: 'other', kind: 'print' };");
   round(w, false); await w.go(MIN); round(w, true); await w.go(MIN); assert.strictEqual(w.at('round+'), undefined, 'both wait behind the holder');
+  assert.strictEqual(new Set(w.run('qSaid').filter(m => m.turn === 'ask').map(m => m.run)).size, 1, 'one round asks at a time; the pressed one is kept for after');
   w.run('qHolder = null'); await w.go(30 * MIN);
   assert.strictEqual(new Set(w.run('qSaid').filter(m => m.turn === 'ask').map(m => m.run)).size, 2, 'the pressed round asked after the first');
 });
@@ -366,6 +367,16 @@ test('with the Bridge queue: a round told to give way opens no accept runs', asy
   const w = await world({ visitMs: 5 * MIN }); queued(w); w.run('acceptPasses = []; startAcceptPasses = async () => { acceptPasses.push(Date.now()); };');
   round(w); await w.go(MIN); printNow(w, 'meesho'); await w.go(40 * MIN);
   assert.ok(w.at('print+')); assert.strictEqual(w.run('acceptPasses').filter(t => t < w.at('print+')).length, 0, 'the cut round opened none before the print'); assert.ok(w.run('acceptPasses').length >= 1, 'the round that came back did');
+});
+
+test('with the Bridge queue: a print whose turn was lost and given away waits for it again before the accept step and before the walk', async () => {
+  const auto = { enabled: true, onlyTickedSkus: false, sites: { flipkart: true, meesho: true } };
+  const w = await world({ before: true, local: { kcAutoAccept: auto, kcClickWins: { meesho: 7 } } }); queued(w);
+  w.run("T0 = Date.now(); qPort.postMessage = m => { qSaid.push(m); const t = Date.now() - T0; const a = m.turn === 'done' ? { changed: true } : (t > 30000 && t < 3 * 60000) || (t > 3.5 * 60000 && t < 7 * 60000) ? { answer: 'wait', askAgainSec: 5 } : { answer: 'go', askAgainSec: 20 }; Promise.resolve().then(() => turnHeard({ id: m.id, turn: m.turn, ...a })); };");
+  w.run("roundBusy = async () => Date.now() - T0 < 60000 ? 'a check-in round' : ''; acceptAt = null; startAcceptRun = async () => { acceptAt = Date.now() - T0; await chrome.storage.local.set({ kcMeeshoBot: { running: true, auto: true, started: true, startedAt: Date.now(), ts: Date.now() } }); setTimeout(() => chrome.storage.local.set({ kcMeeshoBot: { running: false } }), 3 * 60000); };");
+  printNow(w, 'meesho'); await w.go(12 * MIN);
+  assert.ok(w.run('acceptAt') >= 3 * MIN, 'accept only after the turn came back: ' + w.run('acceptAt'));
+  assert.ok(w.at('print+') - START >= 7 * MIN, 'walk only after the turn came back again: ' + (w.at('print+') - START) / MIN);
 });
 
 (async () => {
