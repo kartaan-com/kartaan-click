@@ -12,7 +12,7 @@ function world({ version = '0.1.7', answer, profile = 'p-1' } = {}) {
   const clear = id => { const i = timers.findIndex(t => t.id === id); if (i >= 0) timers.splice(i, 1); };
   const sent = [];
   const port = { postMessage(m) { sent.push(m); const a = answer(m, now); if (a !== undefined) Promise.resolve().then(() => api.turnHeard({ id: m.id, turn: m.turn, ...a })); } };
-  const chrome = { storage: { local: { get: async () => (profile ? { kcProfileId: profile } : {}) } } };
+  let awake = 0; const chrome = { storage: { local: { get: async () => (profile ? { kcProfileId: profile } : {}) } }, runtime: { getPlatformInfo: f => { awake++; f(); } } };
   const api = new Function('chrome', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date', src + '\nreturn { turnUse, turnHeard, turnHold };')(
     chrome, (f, ms) => add(f, ms), clear, (f, ms) => add(f, ms, ms), clear, { now: () => START + now });
   const flush = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
@@ -29,7 +29,7 @@ function world({ version = '0.1.7', answer, profile = 'p-1' } = {}) {
     now = end; await flush();
   };
   if (version !== null) api.turnUse(port, version);
-  return { api, sent, port, move, flush, now: () => now, asks: () => sent.filter(m => m.turn === 'ask'), dones: () => sent.filter(m => m.turn === 'done') };
+  return { api, sent, port, move, flush, now: () => now, awake: () => awake, asks: () => sent.filter(m => m.turn === 'ask'), dones: () => sent.filter(m => m.turn === 'done') };
 }
 // A job that runs until told to stop, saying what happened.
 const job = () => { const j = { ran: 0, end: null, t: null }; j.work = async t => { j.ran++; j.t = t; await new Promise(r => { j.end = r; }); return 'worked'; }; return j; };
@@ -73,11 +73,24 @@ const job = () => { const j = { ran: 0, end: null, t: null }; j.work = async t =
       await w.move(5000); assert.strictEqual(j.ran, 1); assert.strictEqual(w.asks().length, 3); j.end();
       ok('wait: asks again when the Bridge says, and works only on go'); }
 
-    for (const a of [{ answer: 'maybe' }, { answer: 'no_bridge' }, { answer: 'given_up' }, { answer: 'refused', why: 'That kind of run is not known.' }, { answer: 'refused', why: 'Only the extension that prints may ask to go first.' }, {}]) {
+    for (const a of [{ answer: 'maybe' }, { answer: 'given_up' }, { answer: 'refused', why: 'That kind of run is not known.' }, { answer: 'refused', why: 'Only the extension that prints may ask to go first.' }, {}]) {
       const w = world({ answer: m => m.turn === 'ask' ? a : {} }), j = job(); w.api.turnHold('print', j.work, () => assert.fail('refused ' + JSON.stringify(a))); await w.flush();
       assert.strictEqual(j.ran, 1, JSON.stringify(a)); j.end(); await w.flush(); assert.strictEqual(w.dones().length, 0); await w.move(60000); assert.strictEqual(w.asks().length, 1, 'no renew without the turn');
     }
-    ok('an answer it does not understand, no running Bridge, given up or any other refusal: Dispatch\'s own rules at once (X18)');
+    ok('an answer it does not understand, given up or any other refusal: Dispatch\'s own rules at once (X18)');
+
+    { let up = false; const w = world({ answer: m => m.turn === 'ask' ? (up ? { answer: 'go' } : { answer: 'no_bridge' }) : {} }), j = job();
+      w.api.turnHold('print', j.work, () => {}); await w.flush(); await w.move(110000); assert.strictEqual(j.ran, 0, 'no_bridge: waits as for a Bridge gone');
+      await w.move(20000); assert.strictEqual(j.ran, 1, 'own rules after 2 minutes'); j.end(); await w.flush(); assert.strictEqual(w.dones().length, 0);
+      const w2 = world({ answer: m => m.turn === 'ask' ? (up ? { answer: 'go' } : { answer: 'no_bridge' }) : {} }), j2 = job();
+      w2.api.turnHold('print', j2.work, () => {}); await w2.flush(); await w2.move(60000); up = true; await w2.move(5000); assert.strictEqual(j2.ran, 1); j2.end(); await w2.flush(); assert.strictEqual(w2.dones().length, 1, 'back within 2 minutes: the queue\'s turn, handed back');
+      ok('no_bridge (helper there, Bridge restarting): as a Bridge gone, own rules after 2 minutes; back before that, the queue again'); }
+
+    { const w = world({ answer: m => m.turn === 'ask' ? { answer: 'wait', askAgainSec: 600 } : {} }), j = job();
+      w.api.turnHold('print', j.work, () => {}); await w.flush(); await w.move(20000); assert.ok(w.asks().length >= 2, 'a long askAgainSec is cut to 20 s');
+      await w.move(570000); assert.strictEqual(j.ran, 0, 'still waiting under 10 minutes'); assert.ok(w.awake() >= 29, 'a Chrome call before every sleep: ' + w.awake());
+      await w.move(40000); assert.strictEqual(j.ran, 1, 'own rules after 10 minutes of wait'); j.end(); await w.flush(); assert.strictEqual(w.dones().length, 0);
+      ok('a queue that only ever says wait: never longer than 10 minutes, then Dispatch\'s own rules; the worker kept awake while it waits'); }
 
     { const w = world({ answer: m => m.turn === 'ask' ? { answer: 'refused', why: 'Another profile accepts and prints for Shop A on this computer: p-2.' } : {} }), refused = [];
       const r = await w.api.turnHold('print', () => assert.fail('printed'), why => { refused.push(why); });

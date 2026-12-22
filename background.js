@@ -777,15 +777,16 @@ async function releaseRoundLock() {
 
 // `force` is the settings page's "do one round now": the seller asked for it there
 // and then, so the working-hours window does not apply to it.
-// A round asks the Kartaan Bridge's queue first (R1059, turn.js) and keeps the turn while the accept runs it started go on; one already asking is not doubled.
-let _roundAsking = false;
+// A round asks the Kartaan Bridge's queue first (R1059, turn.js) and keeps the turn while the accept runs it started go on. With accepting on it asks as
+// an accept, so its accept runs go first in the queue (D3). One already asking is not doubled; one he or his AI asked for meanwhile runs right after it.
+let _roundAsking = false, _roundNext = null;
 async function runCheckinRound(force, waitNote) {
   if (typeof turnHold !== 'function') return runCheckinRoundRun(force, waitNote);
-  if (_roundAsking) return; _roundAsking = true;
+  if (_roundAsking) { if (force) _roundNext = [force, waitNote]; return; } _roundAsking = true;
   try {   // he pressed "do one round now" (force, no note): a run started by hand goes first
-    return await turnHold('checkin', async t => { await runCheckinRoundRun(force, waitNote, t);
-      for (const t0 = Date.now(); !t.away() && Date.now() - t0 < 10 * 60 * 1000 && await roundBusy();) await new Promise(r => setTimeout(r, 5000)); }, null, force && !waitNote);
-  } finally { _roundAsking = false; }
+    return await turnHold((await autoSettings()).enabled ? 'accept' : 'checkin', async t => { await runCheckinRoundRun(force, waitNote, t);
+      for (const t0 = Date.now(); !t.away() && Date.now() - t0 < 10 * 60 * 1000 && await roundBusy();) await new Promise(r => setTimeout(r, 5000)); }, why => checkinLog({ site: '\u2014', done: [], acceptNote: why }), force && !waitNote);
+  } finally { _roundAsking = false; const n = _roundNext; _roundNext = null; if (n) Promise.resolve(runCheckinRound(...n)).catch(e => console.log('[Kartaan Dispatch] round: ' + e)); }
 }
 async function runCheckinRoundRun(force, waitNote, turn) {
   const s = await checkinSettings();

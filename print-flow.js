@@ -284,10 +284,10 @@ const PRINT_MODES = { silent: printTabs('&s=1'), box: printTabs('') };
 // `only` 1: the one-order test print (his D1734): the source takes one order, and labels kept from an earlier try are not used.
 // First it asks the Kartaan Bridge's queue (R1059, turn.js); one the Bridge refuses for this profile prints nothing and its why goes in the run log.
 async function printStart(p, at, since = Date.now(), byHand = false, only = 0) {
-  return typeof turnHold !== 'function' ? printStartRun(p, at, since, byHand, only) : turnHold('print', t => printStartRun(p, at, since, byHand, only, t), why => printNote(p, why), byHand);
+  await runPut(p, { at, state: 'printing', since });   // before the queue: a reload or restart while it waits still finds this print and offers it again
+  return typeof turnHold !== 'function' ? printStartRun(p, at, since, byHand, only) : turnHold('print', t => printStartRun(p, at, since, byHand, only, t), async why => { await runEnd(p); await printNote(p, why); }, byHand);
 }
 async function printStartRun(p, at, since, byHand, only, turn) {
-  await runPut(p, { at, state: 'printing', since });
   chrome.notifications.clear(goId(p, at));   // a "Print now?" for this time is spent
   const name = printName(p);
   const stop = async (message, bridge) => { await runEnd(p); await printNote(p, message, bridge); return printSay(name, message); };

@@ -311,6 +311,25 @@ test('with the Bridge queue: a print the Bridge refuses for this profile prints 
   assert.strictEqual(w.at('print+'), undefined); assert.strictEqual(w.local.kcPrintLog[0].text, 'Another profile accepts and prints for Shop A on this computer: p-2.');
   assert.ok(!w.local.kcPrintRun_meesho);
 });
+test('with the Bridge queue: a print waiting for its turn already has its run record, so a reload in the wait still offers it', async () => {
+  const w = await world(); queued(w);
+  w.run("qPort.postMessage = m => { qSaid.push(m); Promise.resolve().then(() => turnHeard({ id: m.id, turn: m.turn, answer: 'wait', askAgainSec: 5 })); };");
+  printNow(w, 'meesho'); await w.go(MIN);
+  assert.strictEqual(w.at('print+'), undefined); assert.strictEqual(w.local.kcPrintRun_meesho && w.local.kcPrintRun_meesho.state, 'printing');
+});
+test('with the Bridge queue: a round asks as an accept when accepting is on, as a check-in when it is off', async () => {
+  for (const [on, kind] of [[true, 'accept'], [false, 'checkin']]) {
+    const w = await world({ local: { kcAutoAccept: { enabled: on } } }); queued(w);
+    round(w); await w.go(MIN); assert.strictEqual(w.run('qSaid').find(m => m.turn === 'ask').kind, kind);
+  }
+});
+test('with the Bridge queue: "do one round now" pressed while a round waits for its turn runs right after it, not dropped', async () => {
+  const w = await world({ visitMs: 2 * MIN }); queued(w);
+  w.run("qHolder = { run: 'other', kind: 'print' };");
+  round(w, false); await w.go(MIN); round(w, true); await w.go(MIN); assert.strictEqual(w.at('round+'), undefined, 'both wait behind the holder');
+  w.run('qHolder = null'); await w.go(30 * MIN);
+  assert.strictEqual(new Set(w.run('qSaid').filter(m => m.turn === 'ask').map(m => m.run)).size, 2, 'the pressed round asked after the first');
+});
 
 (async () => {
   let bad = 0;
