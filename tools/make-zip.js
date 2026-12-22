@@ -29,6 +29,7 @@ const include = [
   'background.js',
   'reminders.js',
   'cropper-bridge.js',
+  'turn.js',
   'print-flow.js',
   'meesho-label-walk.js',
   'pdf-drop.js',
