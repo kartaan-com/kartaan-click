@@ -269,17 +269,22 @@ test('a Flipkart page hidden all three times: today\'s failure after 10 minutes,
   assert.match(lines[0].text, /^Something went wrong and nothing was printed: the Flipkart To Pack page is not as Dispatch knows it \(could not open the Pending RTD sub-tab \[page: hidden/);
   assert.strictEqual(w.run('frontSeen').filter(x => x[0] === 'window').length, 3);
 });
-test('a hidden Flipkart page while he uses the computer: that try is skipped, nothing comes to the front; the accept page too', async () => {
-  let used = true; const w = await world({ active: () => used }); w.run('frontSeen = []'); fronts(w);
-  w.run("hiddenLeft = 9; walks = 0; printSources.flipkart = async () => { walks++; if (hiddenLeft-- > 0) throw new Error('x [page: hidden; chips --]'); return []; };");
-  w.run('printFront(\'flipkart\', null, printSources.flipkart).catch(e => { frontErr = String(e); })'); await w.go(11 * MIN);
-  assert.strictEqual(w.run('walks'), 1); assert.strictEqual(w.run('frontSeen').length, 0); assert.match(w.run('frontErr'), /page: hidden/);
-  used = false; w.run('frontErr = null; printFront(\'flipkart\', null, printSources.flipkart).catch(e => { frontErr = String(e); })'); await w.go(11 * MIN); assert.strictEqual(w.run('walks'), 5);
-  const auto = { enabled: true, onlyTickedSkus: false, sites: { flipkart: true, meesho: true } }; used = true;
-  const w2 = await world({ active: () => used, before: true, local: { kcAutoAccept: auto, kcClickWins: { flipkart: 7 } } }); w2.run('frontSeen = []'); fronts(w2);
-  w2.run('starts = 0; startAcceptRun = async () => { starts++; await chrome.storage.local.set({ kcOrdersBot: { running: true, auto: true, started: false, startedAt: Date.now(), ts: Date.now() } }); };');
-  w2.run("acceptBeforePrint('flipkart').then(r => { acceptSaid = r; })"); await w2.go(20 * MIN);
-  assert.strictEqual(w2.run('starts'), 1); assert.strictEqual(w2.run('frontSeen').length, 0); assert.strictEqual(w2.run('acceptSaid'), 'the orders page did not start accepting');
+test('a hidden Flipkart page while he uses the computer: a timed print gives up at the first try, nothing to the front; his own Print now still tries 3 times; the accept page the same', async () => {
+  const hid = w => w.run("hiddenLeft = 9; walks = 0; printSources.flipkart = async () => { walks++; if (hiddenLeft-- > 0) throw new Error('x [page: hidden; chips --]'); return []; };");
+  let used = true; const w = await world({ active: () => used }); w.run('frontSeen = []'); fronts(w); hid(w);
+  w.run('frontErr = null; printFront(\'flipkart\', null, printSources.flipkart).catch(e => { frontErr = String(e); })'); await w.go(MIN + 30000);
+  assert.strictEqual(w.run('walks'), 1); assert.strictEqual(w.run('frontSeen').length, 0); assert.match(w.run('frontErr'), /page: hidden/, 'given up at the first try, not after 10 minutes');
+  used = false; hid(w); w.run('frontErr = null; printFront(\'flipkart\', null, printSources.flipkart).catch(e => { frontErr = String(e); })'); await w.go(11 * MIN); assert.strictEqual(w.run('walks'), 4);
+  used = true; hid(w); w.run('frontSeen = []; printFront(\'flipkart\', { id: 5, windowId: 6 }, printSources.flipkart, true).catch(e => { frontErr = String(e); })'); await w.go(11 * MIN);
+  assert.strictEqual(w.run('walks'), 4, 'by hand: tried while he is there'); assert.strictEqual(w.run('frontSeen').filter(x => x[0] === 'window').length, 3);
+  const auto = { enabled: true, onlyTickedSkus: false, sites: { flipkart: true, meesho: true } };
+  for (const [byHand, starts] of [[false, 1], [true, 4]]) {
+    const w2 = await world({ active: () => true, before: true, local: { kcAutoAccept: auto, kcClickWins: { flipkart: 7 } } }); w2.run('frontSeen = []'); fronts(w2);
+    w2.run('starts = 0; acceptSaid = null; startAcceptRun = async () => { starts++; await chrome.storage.local.set({ kcClickWins: { flipkart: 7 }, kcOrdersBot: { running: true, auto: true, started: false, startedAt: Date.now(), ts: Date.now() } }); };');
+    w2.run("acceptBeforePrint('flipkart', " + byHand + ").then(r => { acceptSaid = r; })"); await w2.go(3 * MIN);
+    if (!byHand) assert.strictEqual(w2.run('acceptSaid'), 'the orders page did not start accepting', 'timed: given up at the first try');
+    await w2.go(20 * MIN); assert.strictEqual(w2.run('starts'), starts, 'byHand ' + byHand); assert.strictEqual(w2.run('frontSeen').length > 0, byHand);
+  }
 });
 test('a Meesho page, or a Flipkart fault that is not a hidden page, is not tried again', async () => {
   const w = await world(); w.run("walks = 0; printSources.meesho = async () => { walks++; throw new Error('x [page: hidden; chips --]'); }; printSources.flipkart = async () => { walks++; throw new Error('the Flipkart To Pack page is not as Dispatch knows it (could not open the Pending RTD sub-tab [page: visible; chips --]).'); };");
@@ -349,6 +354,18 @@ test('with the Bridge queue: he sits down while a timed round waits for its turn
     used = true; w.run('qHolder = null'); await w.go(2 * MIN);
     assert.strictEqual(!!w.at('round+'), runs, 'force ' + force);
   }
+});
+
+test('with the Bridge queue: a round holding the turn for its accept runs lets go at once for a Print now of this profile', async () => {
+  const w = await world(); queued(w); w.run('roundBusy = async () => true;');
+  round(w); await w.go(2 * MIN); const r = w.run('qHolder && qHolder.run'); assert.ok(r, 'the round holds the turn');
+  printNow(w, 'meesho'); await w.go(30000);
+  assert.ok(w.run('qSaid').some(m => m.turn === 'done' && m.run === r), 'handed back within seconds, not after 10 minutes');
+});
+test('with the Bridge queue: a round told to give way opens no accept runs', async () => {
+  const w = await world({ visitMs: 5 * MIN }); queued(w); w.run('acceptPasses = []; startAcceptPasses = async () => { acceptPasses.push(Date.now()); };');
+  round(w); await w.go(MIN); printNow(w, 'meesho'); await w.go(40 * MIN);
+  assert.ok(w.at('print+')); assert.strictEqual(w.run('acceptPasses').filter(t => t < w.at('print+')).length, 0, 'the cut round opened none before the print'); assert.ok(w.run('acceptPasses').length >= 1, 'the round that came back did');
 });
 
 (async () => {
