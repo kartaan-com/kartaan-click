@@ -1,0 +1,23 @@
+{
+ "record": "working",
+ "code": "R1061-D2-3",
+ "commit": "a4df737",
+ "run_at": "2026-12-22",
+ "tool": "The packaged build of a4df737 (51 files, turn.js in) copied by Kartaan Control to the HP's Dispatch folder (C:\\Users\\suruc\\Downloads\\kartaan-Dispatch) at 13:29, stamp last (id d6bc7eab...), 1.8.15 kept as kartaan-Dispatch-1.8.15-back; loaded by Dispatch's own self-reload in both Chrome profiles; Bridge 0.1.7 live on the HP. Read by Control over SSH with MCP calls (bridge_status, click_status, queue_status). Source: the R1061-D2-3 line of D:\\Control\\FACTS.md, 22 Dec 2026.",
+ "invoked_as": "Control: copy + make-stamp on the HP 13:29; Bridge links stopped 14:16:36; click_status / queue_status through tools/hp-bridge-call.ps1 run on the HP",
+ "ran_by": "Kartaan Control (HP try); recorded by the R1061-D2-3 builder session (Opus 5.5)",
+ "result": "PASS",
+ "tried": [
+  {"what": "The new build loads by itself (self-reload, no new permission)", "result": "Profile 6 reloaded at 13:37, Profile 19 at 13:48 (Bridge engine start times); his words 14:2x: \"shown on both profiles on HP\"", "pass": true},
+  {"what": "Each profile connects to the Bridge on its own (Build 1, Build 3)", "result": "Bridge shows Dispatch connected for both profiles; two separate connections", "pass": true},
+  {"what": "Switch turned on stays on, no 60-minute limit shown (Build 2)", "result": "He turned the AI switch on (14:2x); click_status on each profile: version 1.8.16, switch on", "pass": true},
+  {"what": "Bridge links cut: Dispatch comes back by itself (Build 1, Build 6 / X19)", "result": "Control stopped both Dispatch Bridge links 14:16:36; both came back 14:17:34-35 (about 59 s), new connections 29abcced and acb93e8f; click_status on each: 1.8.16, switch on, no open questions", "pass": true},
+  {"what": "Queue reachable (Build 5)", "result": "queue_status answers, empty (no print or check-in was due during the try)", "pass": true}
+ ],
+ "not_tried": [
+  "The switch staying on through a self-reload while it is on: at both reloads the switch was off (1.8.15's 60-minute rule had turned it off at 13:33). Covered by tools/test-ai-drive.js; seen on the HP at the next update.",
+  "A print time and a check-in round going through the queue (ask, renew, done) on the HP: none was due during the try; tools/test-queue.js and tools/test-turn.js only. Seen on the HP at the next print time after release.",
+  "Print times sent to the Bridge (Build 4), hidden Flipkart page brought to the front (Build 7), Amazon line said once (Build 8): checks only (test-ai-drive, test-print); seen on the HP after release.",
+  "The panel picture with the switch on and a problem showing (Control's condition, D1122): still to send."
+ ]
+}
