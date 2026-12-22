@@ -1,38 +1,129 @@
 {
  "record": "asks",
- "product": "Kartaan Dispatch",
- "round": "R949-D5b, v1.8.15",
- "commit": "0e8010716e36bd92410def03a8bbd988b6b6a489",
- "run_at": "2026-12-21",
- "ran_by": "R949-D5b builder session (Opus 5.5), which wrote the code by Control's ruling",
+ "product": "click",
+ "round": "R1061-D2-3",
+ "commit": "e6e1506",
+ "run_at": "2026-12-22",
+ "ran_by": "R1061-D2-3 builder session (Opus 5.5)",
  "asks": [
   {
    "id": "1",
-   "ask": "R949: an unanswered \"did you get N?\" does not hold the next print: it prints anyway, closes the old pop-up and shows ONE pop-up asking about both; an order in both prints only once",
-   "covers": {"BRIEF_R949-D5b-DISPATCH-NEXT-PRINT.md": ["YES 1", "BUILD 1"]},
+   "ask": "Plan One D2 (always connected) and D3 (ask the Bridge's queue) as designed",
+   "covers": {
+    "BRIEF_R1061-D2-3-DISPATCH.md": [
+     "YES 1",
+     "YES 2"
+    ]
+   },
    "status": "works",
-   "seen_how": "Real Chrome 159 on the Dell, 21 Dec 13:14, the built 1.8.15 on 9b1fb80 (same program as 0e8010716e36bd92410def03a8bbd988b6b6a489: after it only checks changed), made-up Amazon prints: the second print came out with the first unanswered, the shared order belonged to the newest only, the old pop-up was gone and one pop-up asked about both. tools/test-print.js passed 10 of 10 runs (Meesho, Flipkart and Amazon cases). The real print time is seen on the HP after the release."
+   "seen_how": "Built as Builds 1-6 below; seen with them. D6 not started in this round."
   },
   {
    "id": "2",
-   "ask": "Each answer can still be given later in the panel, and over MCP, when the pop-up is not there",
-   "covers": {"BRIEF_R949-D5b-DISPATCH-NEXT-PRINT.md": ["YES 2"]},
+   "ask": "Always connected: the Bridge link is apart from the switch, comes back by itself after any drop, a drop never turns the switch off",
+   "covers": {
+    "BRIEF_R1061-D2-3-DISPATCH.md": [
+     "YES 1",
+     "BUILD 1"
+    ]
+   },
    "status": "works",
-   "seen_how": "Same try: the panel showed both prints each with Yes and No, kept after a reload; Yes on the panel marked the older print only and the pop-up then asked about the newer alone. Over MCP: Dispatch's side in tools/test-ai-drive.js (answer by print time, already-answered refused), passed."
+   "seen_how": "HP tries by Control (FACTS.md 'R1061-D2-3 Dispatch' lines): 1.8.16 (a4df737) and 1.8.17 (9eb316c) on both profiles; 1.8.18 (e6e1506) copied 22 Dec 15:57: Control stopped both Dispatch Bridge links at 14:16:36 and they came back by themselves at 14:17:34-35; after the 1.8.17 reload links came back by themselves (ced76415, d7815f50). tools/test-ai-drive.js: drop, old-Bridge refusal and switch-off cases."
   },
   {
    "id": "3",
-   "ask": "An answer still marks RTD (Flipkart Mark RTD on his Yes)",
-   "covers": {"BRIEF_R949-D5b-DISPATCH-NEXT-PRINT.md": ["YES 3"]},
+   "ask": "The switch stays on until he turns it off: no 60-minute self-off; panel shows it on",
+   "covers": {
+    "BRIEF_R1061-D2-3-DISPATCH.md": [
+     "YES 4",
+     "BUILD 2"
+    ]
+   },
    "status": "works",
-   "seen_how": "tools/test-print.js on 9b1fb80: one Yes presses Mark RTD once; with two open Flipkart prints a Yes to the older hands its press on to the later Yes (one press, counted from before the older print), \"Yes, got them all\" presses once, a No to a later print says plainly which orders to press by hand. A real Mark RTD is seen on the HP after the release."
+   "seen_how": "HP tries by Control (FACTS.md 'R1061-D2-3 Dispatch' lines): 1.8.16 (a4df737) and 1.8.17 (9eb316c) on both profiles; 1.8.18 (e6e1506) copied 22 Dec 15:57: switch on (his words) and still on after the 1.8.17 self-reload; click_status 1.8.17 on both profiles. tools/test-ai-drive.js:153: a switch left on with no call for 3 days still answers (D2003)."
   },
   {
    "id": "4",
-   "ask": "Round of up to 200 program lines",
-   "covers": {"BRIEF_R949-D5b-DISPATCH-NEXT-PRINT.md": ["YES 4"]},
+   "ask": "Each connection says who it is (profile id; business when held)",
+   "covers": {
+    "BRIEF_R1061-D2-3-DISPATCH.md": [
+     "YES 7",
+     "BUILD 3"
+    ]
+   },
+   "status": "works, business not sent",
+   "seen_how": "tools/test-ai-drive.js: hello carries a profile id made once and kept. Dispatch 1.8.15 holds no business name (searched again), so business is not sent, as the brief allows; said in DONE."
+  },
+  {
+   "id": "5",
+   "ask": "Tell the Bridge the print times and labels due",
+   "covers": {
+    "BRIEF_R1061-D2-3-DISPATCH.md": [
+     "YES 1",
+     "BUILD 4"
+    ]
+   },
    "status": "works",
-   "seen_how": "python D:/Control/release.py size on 9b1fb80: 161 program lines since v1.8.14 (cap 200)."
+   "seen_how": "tools/test-ai-drive.js: plan message on connect, on print time change and at the end of a print run. Bridge 0.1.7 drops an unknown message (read in its code). Shape written in DONE for the later Bridge round."
+  },
+  {
+   "id": "6",
+   "ask": "Ask the Bridge's queue before every print, accept and check-in; renew, done, give way; own rules when no queue",
+   "covers": {
+    "BRIEF_R1061-D2-3-DISPATCH.md": [
+     "YES 1",
+     "BUILD 5"
+    ]
+   },
+   "status": "works",
+   "seen_how": "tools/test-queue.js against the real Bridge queue code (13 checks) and tools/test-turn.js (40): go, wait, give way, refused, no Bridge, old Bridge, 2-minute rule, 10-minute cap. HP tries by Control (FACTS.md 'R1061-D2-3 Dispatch' lines): 1.8.16 (a4df737) and 1.8.17 (9eb316c) on both profiles; 1.8.18 (e6e1506) copied 22 Dec 15:57: queue_status empty with nothing running."
+  },
+  {
+   "id": "7",
+   "ask": "Case X19: a new Bridge takes over by itself",
+   "covers": {
+    "BRIEF_R1061-D2-3-DISPATCH.md": [
+     "YES 3",
+     "BUILD 6"
+    ]
+   },
+   "status": "works",
+   "seen_how": "Same as row 2: after the Bridge links were cut Dispatch connected again by itself within a minute, switch as he left it."
+  },
+  {
+   "id": "8",
+   "ask": "Hidden Flipkart page: bring the tab to the front and try again, 3 times over 10 minutes; timed tries only when the computer is idle",
+   "covers": {
+    "BRIEF_R1061-D2-3-DISPATCH.md": [
+     "YES 5",
+     "BUILD 7"
+    ]
+   },
+   "status": "works in checks",
+   "seen_how": "tools/test-turn.js: timed print gives up at the first try while he is there, his own Print now tries 3 times with the tab brought forward (Control's ruling 22 Dec), accept the same. Not yet seen on a real hidden Flipkart page; the Task part is not in this round."
+  },
+  {
+   "id": "9",
+   "ask": "The Amazon line once per print-time setting",
+   "covers": {
+    "BRIEF_R1061-D2-3-DISPATCH.md": [
+     "YES 6",
+     "BUILD 8"
+    ]
+   },
+   "status": "works in checks",
+   "seen_how": "tools/test-print.js: said once, again only after the Amazon print times change. Real Amazon print time seen on the HP after release."
+  },
+  {
+   "id": "10",
+   "ask": "Round over 200 lines",
+   "covers": {
+    "BRIEF_R1061-D2-3-DISPATCH.md": [
+     "YES 8"
+    ]
+   },
+   "status": "his D2013",
+   "seen_how": "210 program lines; reason line naming D2013 in ROUND-click-v1.8.18.md."
   }
  ]
 }
