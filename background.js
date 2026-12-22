@@ -784,8 +784,11 @@ async function runCheckinRound(force, waitNote) {
   if (typeof turnHold !== 'function') return runCheckinRoundRun(force, waitNote);
   if (_roundAsking) { if (force) _roundNext = [force, waitNote]; return; } _roundAsking = true;
   try {   // he pressed "do one round now" (force, no note): a run started by hand goes first
-    return await turnHold((await autoSettings()).enabled ? 'accept' : 'checkin', async t => { await runCheckinRoundRun(force, waitNote, t);
-      for (const t0 = Date.now(); !t.away() && Date.now() - t0 < 10 * 60 * 1000 && await roundBusy();) await new Promise(r => setTimeout(r, 5000)); }, why => checkinLog({ site: '\u2014', done: [], acceptNote: why }), force && !waitNote);
+    const asked = Date.now();
+    return await turnHold((await autoSettings()).enabled ? 'accept' : 'checkin', async t => {
+      if (!force && Date.now() - asked > 5000 && await computerInUse()) return roundWhenComputerFree(false);   // a timed round that waited for its turn, and he sat down meanwhile: 3 idle minutes again
+      await runCheckinRoundRun(force, waitNote, t);   // then it keeps the turn while its accept runs go on, but not past a print of this profile
+      for (const t0 = Date.now(); !t.away() && Date.now() - t0 < 10 * 60 * 1000 && await roundBusy() && !(await printFirst());) await new Promise(r => setTimeout(r, 5000)); }, why => checkinLog({ site: '\u2014', done: [], acceptNote: why }), force && !waitNote);
   } finally { _roundAsking = false; const n = _roundNext; _roundNext = null; if (n) Promise.resolve(runCheckinRound(...n)).catch(e => console.log('[Kartaan Dispatch] round: ' + e)); }
 }
 async function runCheckinRoundRun(force, waitNote, turn) {
@@ -901,7 +904,7 @@ async function runCheckinRoundRun(force, waitNote, turn) {
     // Nothing below may depend on this having finished.
     try {
       cut = await Promise.race([
-        startAcceptPasses(),
+        turn && turn.away() ? null : startAcceptPasses(),   // told to give way: no accept runs while another holds the turn
         new Promise(res => setTimeout(res, 60000)),
       ]) || cut;
     } catch (e) {

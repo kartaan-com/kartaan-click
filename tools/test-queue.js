@@ -79,12 +79,14 @@ const job = () => { const j = { ran: 0, end: null, t: null }; j.work = async t =
     }
     ok('an answer it does not understand, given up or any other refusal: Dispatch\'s own rules at once (X18)');
 
-    { let up = false; const w = world({ answer: m => m.turn === 'ask' ? (up ? { answer: 'go' } : { answer: 'no_bridge' }) : {} }), j = job();
+    { const w0 = world({ answer: m => m.turn === 'ask' ? { answer: 'no_bridge' } : {} }), j0 = job(); w0.api.turnHold('print', j0.work, () => {}); await w0.flush();
+      assert.strictEqual(j0.ran, 1, 'no_bridge before any answer: the Bridge is not running, own rules at once, no 2-minute delay'); j0.end(); await w0.flush();
+      let up = false, k = 0; const w = world({ answer: m => m.turn === 'ask' ? (up ? { answer: 'go' } : ++k === 1 ? { answer: 'wait', askAgainSec: 5 } : { answer: 'no_bridge' }) : {} }), j = job();
       w.api.turnHold('print', j.work, () => {}); await w.flush(); await w.move(110000); assert.strictEqual(j.ran, 0, 'no_bridge: waits as for a Bridge gone');
       await w.move(20000); assert.strictEqual(j.ran, 1, 'own rules after 2 minutes'); j.end(); await w.flush(); assert.strictEqual(w.dones().length, 0);
-      const w2 = world({ answer: m => m.turn === 'ask' ? (up ? { answer: 'go' } : { answer: 'no_bridge' }) : {} }), j2 = job();
+      k = 0; const w2 = world({ answer: m => m.turn === 'ask' ? (up ? { answer: 'go' } : ++k === 1 ? { answer: 'wait', askAgainSec: 5 } : { answer: 'no_bridge' }) : {} }), j2 = job();
       w2.api.turnHold('print', j2.work, () => {}); await w2.flush(); await w2.move(60000); up = true; await w2.move(5000); assert.strictEqual(j2.ran, 1); j2.end(); await w2.flush(); assert.strictEqual(w2.dones().length, 1, 'back within 2 minutes: the queue\'s turn, handed back');
-      ok('no_bridge (helper there, Bridge restarting): as a Bridge gone, own rules after 2 minutes; back before that, the queue again'); }
+      ok('no_bridge before any answer: own rules at once; after the Bridge answered (helper there, Bridge restarting): as a Bridge gone, own rules after 2 minutes; back before that, the queue again'); }
 
     { const w = world({ answer: m => m.turn === 'ask' ? { answer: 'wait', askAgainSec: 600 } : {} }), j = job();
       w.api.turnHold('print', j.work, () => {}); await w.flush(); await w.move(20000); assert.ok(w.asks().length >= 2, 'a long askAgainSec is cut to 20 s');

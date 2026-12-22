@@ -342,6 +342,14 @@ test('with the Bridge queue: "do one round now" pressed while a round waits for 
   w.run('qHolder = null'); await w.go(30 * MIN);
   assert.strictEqual(new Set(w.run('qSaid').filter(m => m.turn === 'ask').map(m => m.run)).size, 2, 'the pressed round asked after the first');
 });
+test('with the Bridge queue: he sits down while a timed round waits for its turn: no round at "go", it waits for 3 idle minutes again; one he pressed still runs', async () => {
+  for (const [force, runs] of [[false, false], [true, true]]) {
+    let used = false; const w = await world({ active: () => used }); queued(w);
+    w.run("qHolder = { run: 'other', kind: 'print' };"); round(w, force); await w.go(MIN);
+    used = true; w.run('qHolder = null'); await w.go(2 * MIN);
+    assert.strictEqual(!!w.at('round+'), runs, 'force ' + force);
+  }
+});
 
 (async () => {
   let bad = 0;

@@ -145,13 +145,11 @@ const printOwn = async p => {
 // A try still stops when he uses the computer (the walk's own 3 idle minutes); a walk that failed made no labels, so nothing prints twice.
 const PRINT_FRONT_MIN = [1, 4, 5];
 // Waits for try i (1, 4 then 5 minutes, a Chrome call every 20 s so the worker is not stopped): the index of the try it may make, or -1 when none is left.
-// A try while he is using the computer is skipped, never made: nothing comes to the front under his hands (C19).
+// He is using the computer at a try: none is made, nothing comes to the front under his hands (C19), and it gives up as today (he can see the page himself).
 async function printFrontWait(i) {
-  for (; i < PRINT_FRONT_MIN.length; i++) {
-    for (const end = Date.now() + PRINT_FRONT_MIN[i] * 60000; Date.now() < end;) { chrome.runtime.getPlatformInfo(() => void chrome.runtime.lastError); await new Promise(r => setTimeout(r, Math.min(20000, end - Date.now()))); }
-    if (typeof computerInUse !== 'function' || !(await computerInUse())) return i;
-  }
-  return -1;
+  if (i >= PRINT_FRONT_MIN.length) return -1;
+  for (const end = Date.now() + PRINT_FRONT_MIN[i] * 60000; Date.now() < end;) { chrome.runtime.getPlatformInfo(() => void chrome.runtime.lastError); await new Promise(r => setTimeout(r, Math.min(20000, end - Date.now()))); }
+  return typeof computerInUse === 'function' && await computerInUse() ? -1 : i;
 }
 async function printFront(p, tab, go) {
   for (let i = 0; ; i++) {

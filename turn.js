@@ -23,13 +23,13 @@ function turnSend(msg) {   // one message to the queue; null = no answer
 async function turnHold(kind, work, refused, byPerson) {
   const profile = (await chrome.storage.local.get('kcProfileId')).kcProfileId, who = { run: kind + '-' + Date.now() + '-' + (++turnSeq), ...(typeof profile === 'string' ? { profile } : {}) };
   const ask = holding => turnSend({ turn: 'ask', ...who, kind, minutes: 15, ...(byPerson ? { byPerson: true } : {}), ...(holding ? { holding: true } : {}) });
-  const wait = async () => {   // '' = go; 'own' = Dispatch's own rules; anything else = the Bridge's refusal
+  let heard = false; const wait = async () => {   // '' = go; 'own' = Dispatch's own rules; anything else = the Bridge's refusal
     if (!turnPort || turnOld(turnVer)) return 'own';
     for (let lostAt = null, t0 = Date.now(); ;) {
       if (Date.now() - t0 > TURN_WAIT_MAX_MS) return 'own';   // never longer than 1.8.15 waited for its turn (printTakeTurn): then its own rules
       const a = await ask(false);
-      if (!a || a.answer === 'no_bridge') { lostAt = lostAt || Date.now(); if (Date.now() - lostAt > TURN_LOST_MS) return 'own'; await turnSleep(5000); continue; }   // no_bridge: its helper is there, the Bridge is not (restarting): as gone
-      lostAt = null;
+      if (!a || (a.answer === 'no_bridge' && heard)) { lostAt = lostAt || Date.now(); if (Date.now() - lostAt > TURN_LOST_MS) return 'own'; await turnSleep(5000); continue; }   // no_bridge after the Bridge answered (restarting): as gone; before any answer it is not running: own rules at once
+      lostAt = null; heard = true;
       if (a.answer === 'go') return '';
       if (a.answer === 'wait') { await turnSleep(Math.min(Math.max(Number(a.askAgainSec) || 5, 1), 20) * 1000); continue; }
       return a.answer === 'refused' && TURN_FIRST.includes(kind) && /^Another profile /.test(String(a.why)) ? String(a.why).slice(0, 300) : 'own';
