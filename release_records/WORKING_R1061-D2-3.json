@@ -1,9 +1,9 @@
 {
  "record": "working",
  "code": "R1061-D2-3",
- "commit": "e6e1506",
+ "commit": "c3fb7ed0c45b10cb131f6bfdc7c1f044af25d7a2",
  "run_at": "2026-12-22",
- "tool": "Three tries on the HP (Bridge 0.1.7 live), each a packaged build copied by Kartaan Control into the HP's Dispatch folder (C:\\Users\\suruc\\Downloads\\kartaan-Dispatch), stamp last, loaded by Dispatch's own self-reload in both Chrome profiles, read by Control over SSH with MCP calls (bridge_status, click_status, queue_status). Try 1: a4df737 numbered 1.8.16 (13:29). Try 2: 9eb316c numbered 1.8.17 (15:05, stamp id 96cb804c...). Try 3, the final code: e6e1506 numbered 1.8.18 (15:57 HP clock, 51 files, stamp id b7d268d5...), after the later review fixes (97997ad), Control's ruling on his own Print now (1e545e9) and the proving checks (e6e1506). Source: the three R1061-D2-3 lines of D:\\Control\\FACTS.md, 22 Dec 2026.",
+ "tool": "Three tries on the HP (Bridge 0.1.7 live), each a packaged build copied by Kartaan Control into the HP's Dispatch folder (C:\\Users\\suruc\\Downloads\\kartaan-Dispatch), stamp last, loaded by Dispatch's own self-reload in both Chrome profiles, read by Control over SSH with MCP calls (bridge_status, click_status, queue_status). Try 1: a4df737 numbered 1.8.16 (13:29). Try 2: 9eb316c numbered 1.8.17 (15:05, stamp id 96cb804c...). Try 3, the final code: e6e1506 numbered 1.8.18 (15:57 HP clock, 51 files, stamp id b7d268d5...), after the later review fixes (97997ad), Control's ruling on his own Print now (1e545e9) and the proving checks (e6e1506). Source: the three R1061-D2-3 lines of D:\\Control\\FACTS.md, 22 Dec 2026. The commit named here, c3fb7ed, has the same program as e6e1506 (the HP copy): after e6e1506 only this record and asks.json were added.",
  "invoked_as": "Control: package from the commit, copy + make-stamp on the HP; Bridge links stopped 14:16:36 (try 1); click_status / queue_status through tools/hp-bridge-call.ps1 run on the HP",
  "ran_by": "Kartaan Control (HP tries); recorded by the R1061-D2-3 builder session (Opus 5.5)",
  "result": "PASS",
