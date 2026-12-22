@@ -1,9 +1,9 @@
 {
  "record": "review",
- "commit": "c3fb7ed0c45b10cb131f6bfdc7c1f044af25d7a2",
+ "commit": "dfa0394eb7b6d93244fc722821941c365228b7c3",
  "run_at": "2026-12-22",
  "tool": "Read of the whole change since v1.8.15 by fresh Fable 5.2 readers in four passes: da08895 (2 HIGH, 6 MEDIUM, fixed in 3600ffa and 4413f82), 7698658 (3 MEDIUM, fixed in 97997ad), the fix diff 7698658..97997ad (no HIGH/MEDIUM behaviour; three fixes had checks passing without them, checks added in 1e545e9), and this pass on 97997ad..e6e1506",
- "invoked_as": "git diff v1.8.15 <commit> per pass; this pass git diff 97997ad e6e1506; the commit named here has the same program as e6e1506: after it only the working and asks records were added",
+ "invoked_as": "git diff v1.8.15 <commit> per pass; this pass git diff 97997ad e6e1506; the commit named here has the same program as e6e1506: after it only the working and asks records were added or changed",
  "ran_by": "Fable 5.2 sub-agents, wrote none of the code",
  "found": [
   "Pass 1 on da08895: 2 HIGH, 6 MEDIUM, fixed in 3600ffa and 4413f82.",
