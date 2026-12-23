@@ -201,7 +201,12 @@
    "files": [
     "print-flow.js"
    ],
-   "belongs_to": {"BRIEF_R1061-D2-3-DISPATCH.md": ["YES 1", "BUILD 5"]},
+   "belongs_to": {
+    "BRIEF_R1061-D2-3-DISPATCH.md": [
+     "YES 1",
+     "BUILD 5"
+    ]
+   },
    "note": "repair of review finding (pass 1, 3600ffa)"
   },
   {
@@ -209,15 +214,26 @@
    "files": [
     "turn.js"
    ],
-   "belongs_to": {"BRIEF_R1061-D2-3-DISPATCH.md": ["YES 1", "BUILD 5"]},
-   "note": "repair of review finding (pass 1, 3600ffa)"
+   "belongs_to": {
+    "BRIEF_R1061-D2-3-DISPATCH.md": [
+     "YES 1",
+     "BUILD 5"
+    ]
+   },
+   "note": "repair of review finding (pass 1, 3600ffa)",
+   "ruling": "D1827 point 2 (Control, 23 Dec): the cap ends one wait only, then the print goes ahead by Dispatch own rules (turn.js:28, then printTakeTurn as 1.8.15); it never gives the print up"
   },
   {
    "what": "One round asks at a time: a second one is not doubled, and one he or his AI asked for meanwhile runs right after the first",
    "files": [
     "background.js"
    ],
-   "belongs_to": {"BRIEF_R1061-D2-3-DISPATCH.md": ["YES 1", "BUILD 5"]},
+   "belongs_to": {
+    "BRIEF_R1061-D2-3-DISPATCH.md": [
+     "YES 1",
+     "BUILD 5"
+    ]
+   },
    "note": "repair of review finding (pass 1, 3600ffa)"
   },
   {
@@ -225,7 +241,12 @@
    "files": [
     "background.js"
    ],
-   "belongs_to": {"BRIEF_R1061-D2-3-DISPATCH.md": ["YES 1", "BUILD 5"]},
+   "belongs_to": {
+    "BRIEF_R1061-D2-3-DISPATCH.md": [
+     "YES 1",
+     "BUILD 5"
+    ]
+   },
    "note": "repair of review finding (pass 2, 97997ad)"
   },
   {
@@ -233,7 +254,12 @@
    "files": [
     "background.js"
    ],
-   "belongs_to": {"BRIEF_R1061-D2-3-DISPATCH.md": ["YES 1", "BUILD 5"]},
+   "belongs_to": {
+    "BRIEF_R1061-D2-3-DISPATCH.md": [
+     "YES 1",
+     "BUILD 5"
+    ]
+   },
    "note": "repair of review finding (pass 2, 97997ad)"
   },
   {
@@ -241,7 +267,12 @@
    "files": [
     "turn.js"
    ],
-   "belongs_to": {"BRIEF_R1061-D2-3-DISPATCH.md": ["YES 1", "BUILD 5"]},
+   "belongs_to": {
+    "BRIEF_R1061-D2-3-DISPATCH.md": [
+     "YES 1",
+     "BUILD 5"
+    ]
+   },
    "note": "repair of review finding (pass 2, 97997ad)"
   },
   {
@@ -249,7 +280,12 @@
    "files": [
     "turn.js"
    ],
-   "belongs_to": {"BRIEF_R1061-D2-3-DISPATCH.md": ["YES 1", "BUILD 5"]},
+   "belongs_to": {
+    "BRIEF_R1061-D2-3-DISPATCH.md": [
+     "YES 1",
+     "BUILD 5"
+    ]
+   },
    "note": "repair of proving finding (a line that did nothing, e6e1506)"
   },
   {
@@ -292,8 +328,14 @@
    "files": [
     "print-flow.js"
    ],
-   "belongs_to": {"BRIEF_R1061-D2-3-DISPATCH.md": ["YES 5", "BUILD 7"]},
-   "note": "Control ruling 22 Dec (the 3-idle-minutes rule C19 is for what Dispatch starts by itself)"
+   "belongs_to": {
+    "BRIEF_R1061-D2-3-DISPATCH.md": [
+     "YES 5",
+     "BUILD 7"
+    ]
+   },
+   "note": "Control ruling 22 Dec (the 3-idle-minutes rule C19 is for what Dispatch starts by itself)",
+   "ruling": "D2035 (23 Dec): his answer to a question naming \"Print now tries a hidden Flipkart page 3 times\": \"you can release dispatch 1.8.18\" (tied by Control, 23 Dec)"
   },
   {
    "what": "The Amazon 'cannot fetch labels yet' line is said once for each setting of the print times (kept in kcNoSourceSaid), not once a day; same words",
@@ -325,7 +367,11 @@
    "files": [
     "tools/test-fk-walk.js"
    ],
-   "needed_by": {"BRIEF_R1061-D2-3-DISPATCH.md": ["BUILD 7"]},
+   "needed_by": {
+    "BRIEF_R1061-D2-3-DISPATCH.md": [
+     "BUILD 7"
+    ]
+   },
    "reason": "The brief's Run line needs every tools/test-*.js to pass before the approved builds are released; this check of the Flipkart labels walk (the walk Build 7 tries again) failed from 20 Dec by its fixed date alone. Test file only, no program line",
    "note": "no brief row or ruling found: repair of a dated check, test file only"
   },
@@ -372,7 +418,18 @@
     "CHANGELOG.md",
     "STORE-LISTING.md"
    ],
-   "needed_by": {"BRIEF_R1061-D2-3-DISPATCH.md": ["BUILD 1", "BUILD 2", "BUILD 3", "BUILD 4", "BUILD 5", "BUILD 6", "BUILD 7", "BUILD 8"]},
+   "needed_by": {
+    "BRIEF_R1061-D2-3-DISPATCH.md": [
+     "BUILD 1",
+     "BUILD 2",
+     "BUILD 3",
+     "BUILD 4",
+     "BUILD 5",
+     "BUILD 6",
+     "BUILD 7",
+     "BUILD 8"
+    ]
+   },
    "reason": "The approved builds go out as a new version: the repository refuses a version with no changelog entry, and the store listing names the upload file by its version. The brief gave 1.8.16; the HP ran test builds numbered 1.8.16 and 1.8.17 and Dispatch reloads itself only on a different number, so Control set 1.8.18; his D2035 releases it under that number ('you can release dispatch 1.8.18')",
    "note": "version 1.8.18 set by Control (the HP ran test builds 1.8.16 and 1.8.17)"
   },
@@ -381,7 +438,13 @@
    "files": [
     "print-flow.js"
    ],
-   "needed_by": {"BRIEF_R1061-D2-3-DISPATCH.md": ["BUILD 5", "BUILD 7", "BUILD 8"]},
+   "needed_by": {
+    "BRIEF_R1061-D2-3-DISPATCH.md": [
+     "BUILD 5",
+     "BUILD 7",
+     "BUILD 8"
+    ]
+   },
    "reason": "Builds 5, 7 and 8 change print-flow.js; a tool had stripped the file's Windows line endings on the way, and putting them back keeps every line he approved no change to exactly as the live 1.8.15 has it. No word changed",
    "note": "repair, no behaviour (44ecc7e)"
   },
@@ -390,7 +453,18 @@
    "files": [
     "release_records/WORKING_R1061-D2-3.json"
    ],
-   "needed_by": {"BRIEF_R1061-D2-3-DISPATCH.md": ["BUILD 1", "BUILD 2", "BUILD 3", "BUILD 4", "BUILD 5", "BUILD 6", "BUILD 7", "BUILD 8"]},
+   "needed_by": {
+    "BRIEF_R1061-D2-3-DISPATCH.md": [
+     "BUILD 1",
+     "BUILD 2",
+     "BUILD 3",
+     "BUILD 4",
+     "BUILD 5",
+     "BUILD 6",
+     "BUILD 7",
+     "BUILD 8"
+    ]
+   },
    "reason": "The brief's Try it section: every changed thing tried for real is written in this record, and only after PASS may the round go to review, security, proving and release (C26)",
    "note": "the brief's Try it section (working record, C26)"
   }
