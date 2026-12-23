@@ -1,18 +1,21 @@
 {
  "record": "security",
- "commit": "53261d66e434228c6037215b5da23d2bdb6a5595",
- "run_at": "2026-12-21",
- "tool": "Security read of the whole change since v1.8.14 by a fresh Fable reader, with the review passes",
- "invoked_as": "git diff v1.8.14 9b1fb80, read for what a web page, an MCP client or a stranger can reach",
- "ran_by": "Fable 5.2 sub-agent, wrote none of the code",
+ "commit": "b5a94e60f344eb289bc7b2b5a17887b8197b4704",
+ "run_at": "2026-12-22",
+ "tool": "Security read of the whole change since v1.8.15 by fresh Fable 5.2 readers: on da08895, on 7698658, and the later fix diffs (7698658..97997ad, 97997ad..e6e1506) read for security inside the review passes",
+ "invoked_as": "git diff v1.8.15 da08895, then git diff v1.8.15 7698658 with git diff da08895 7698658, read for what the Bridge, any process speaking to the native host, an MCP client or a seller page can reach; Bridge v0.1.7 source read beside it; the commit named here has the same program as e6e1506: after it only the working and asks records were added or changed",
+ "ran_by": "Fable 5.2 sub-agents, wrote none of the code",
  "permissions_added": [],
  "found": [
-  "Nothing found.",
-  "No new permission, address, message type, key or stored personal data; manifest.json changes the version only.",
-  "The new list kcPrintAsks_<platform> is in the extension's own local store and holds what the run record held before: print time, order ids, a count, the question's words and the Mark RTD job. No seller page can read or write it.",
-  "The panel answer still passes the one door: KC_PRINT_ANSWER is taken only from panel.html (print-flow.js:512), never from a seller page's script. The print id is turned into a number and must match an open question, else \"already answered\".",
-  "The MCP answer reaches the same step as the panel's Yes and No and nothing more: it can answer only a print time that is in the open list (ai-drive.js:103). New in reach: any open print of a platform, not only the newest. A Yes still presses Mark RTD only through the same plan as before (only what arrived, never more than printed).",
-  "A pop-up tap is matched against the pop-up's full name, so an old pop-up or a made-up name answers nothing.",
-  "The words shown are fixed text plus counts and clock times; no page text is put into a pop-up by this change."
+  "No HIGH. manifest.json changes the version only; no new permission, host, remote fetch, eval or secret; tools/make-zip.js adds only turn.js to the package.",
+  "Fixed, MEDIUM (da08895): a queue that kept answering \"wait\" blocked prints, his Yes/No answers, Print now and check-in rounds for ever, silently. Since 3600ffa the wait is never longer than 10 minutes, then Dispatch's own rules; each sleep at most 20 s with a Chrome call before it.",
+  "Fixed, LOW (da08895): a refused print left its run record; it is ended before the note (print-flow.js printStart).",
+  "Fixed, LOW (7698658): no_bridge (the Bridge app not running) delayed every print and round by 2 minutes; since 97997ad, no_bridge before any answer means own rules at once, after an answer the Bridge counts as restarting (2-minute rule).",
+  "Left, LOW: any renew answer other than \"go\" means give way; now bounded by the 10-minute wait, so availability only, and the Bridge cannot start anything this way.",
+  "Switch off: every tool call from the Bridge is still refused at ai-drive.js aiCall (AI_OFF); turn messages only answer a waiting ask by its id; nothing the Bridge sends starts a print, an accept, a check-in or a cutoff change.",
+  "Refusal text: only text starting \"Another profile \" is taken, cut to 300 characters, written to the run log or check-in log as text, never to a notification or HTML. Any other refusal, given_up or an unknown answer = Dispatch's own rules, so an AI's queue_give_up cannot cancel a print.",
+  "Data sent to the Bridge: a random per-profile id (hello), per platform the print times, next print and a count of labels due (plan), and run id, kind and profile id (queue asks). No orders, buyer data or business names. The plan is sent with the switch off once the permission is given, as Build 4 asks; Bridge 0.1.7 drops it.",
+  "Refusals taken away compared with v1.8.15, all approved: the 60-minute self-off (D2003); the switch turning off on a lost connection or an old Bridge's refusal (Build 1). The connection is opened only when he has already granted nativeMessaging.",
+  "Control's ruling, 22 Dec: his own Print now brings a hidden Flipkart page to the front while he is at the computer (his action); timed prints never do (C19)."
  ]
 }

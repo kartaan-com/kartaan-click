@@ -34,7 +34,7 @@ function boot(options = {}) {
   const ports = [];
   let currentPort = null;
   let messageListener = null;
-  let alarmListener = null;
+  let alarmListener = null, changedListener = null;
   let timerId = 1;
   const timers = [];
 
@@ -49,8 +49,10 @@ function boot(options = {}) {
         get: async keys => pick(localData, keys),
         set: async obj => { Object.assign(localData, obj); },
         remove: async k => { delete localData[k]; }
-      }
+      },
+      onChanged: { addListener: fn => { changedListener = fn; } }
     },
+    permissions: { contains: async q => (assert.deepStrictEqual(q, { permissions: ['nativeMessaging'] }), options.permission !== false) },
     alarms: {
       get: (name, cb) => { cb(undefined); },
       create: (name, info) => { alarmCreates.push({ name, info }); },
@@ -109,7 +111,8 @@ function boot(options = {}) {
     chrome, session, localData, ports, fire, logs, alarmCreates, alarmClears,
     get port() { return currentPort; },
     message: (msg, sender, sendResponse) => messageListener(msg, sender, sendResponse),
-    alarm: a => alarmListener(a)
+    alarm: a => alarmListener(a),
+    changed: (c, area = 'local') => changedListener(c, area)
   };
 }
 
@@ -147,29 +150,11 @@ function boot(options = {}) {
       assert.strictEqual(savedCalls, 0);
     }
 
-    {
-      let savedCalls = 0, sets = 0;
-      const offs = [];
-      const deps = {
-        now: () => 1000 + 60 * 60 * 1000 + 1,
-        waiting: async () => [],
-        version: '1.0.0',
-        getState: async () => ({ on: true, lastCall: 1000 }),
-        setState: async () => { sets++; },
-        off: async p => offs.push(p),
-        saved: async () => { savedCalls++; return {}; }
-      };
-      assert.deepStrictEqual(await aiCall(deps, 'click_status', {}), { ok: false, error: AI_OFF + ' (60 minutes with no request)' });
-      assert.deepStrictEqual(offs, ['']);
-      assert.strictEqual(savedCalls, 0);
-      assert.strictEqual(sets, 0);
-    }
-
-    {
-      const offs = [], deps = { now: () => 8 * 3600000, waiting: async () => [], version: '1.0.0', getState: async () => ({ on: true, lastCall: 1000, tick: 60000 }), setState: async () => {}, off: async p => offs.push(p), saved: async () => ({}) };
-      assert.strictEqual((await aiCall(deps, 'click_status', {})).ok, true); assert.deepStrictEqual(offs, []);   // 8 hours asleep: still on
-      deps.getState = async () => ({ on: true, lastCall: 1000, tick: 8 * 3600000 - 60000 });   // awake and ticking all night with no request: off
-      assert.strictEqual((await aiCall(deps, 'click_status', {})).ok, false);
+    {   // D2003: no time limit. A switch left on with no call for 3 days (an old lastCall from 1.8.15 included) still answers, and nothing is written
+      let sets = 0;
+      const deps = { waiting: async () => [], version: '1.0.0', getState: async () => ({ on: true, lastCall: Date.now() - 3 * 86400000, tick: Date.now() - 3 * 86400000 }), setState: async () => { sets++; }, saved: async () => ({}) };
+      const r = await aiCall(deps, 'click_status', {});
+      assert.strictEqual(r.ok, true); assert.ok(!('minutes_left' in r.result)); assert.strictEqual(sets, 0);
     }
 
     const printLog = [];
@@ -229,7 +214,7 @@ function boot(options = {}) {
       };
       const expected = {
         version: '9.9.9',
-        open_questions: [], minutes_left: 50,
+        open_questions: [],
         waiting_for_the_seller_to_leave_the_computer: [],
         waiting_for_its_turn: [],
         platforms: {
@@ -241,7 +226,7 @@ function boot(options = {}) {
         checkins: { on: true, next_round: iso(5000) }
       };
       assert.deepStrictEqual(await aiCall(deps, 'click_status', { ignored: true }), { ok: true, result: expected });
-      assert.deepStrictEqual(sets, [{ on: true, lastCall: 601000 }]);
+      assert.deepStrictEqual(sets, []);
     }
 
     {
@@ -261,7 +246,7 @@ function boot(options = {}) {
       assert.ok(!('page' in r.result.runs[0]));
       assert.ok(!('closed' in r.result.runs[0]));
       assert.notStrictEqual(r.result.runs[0].at, 'stored-at');
-      assert.deepStrictEqual(sets, [{ on: true, lastCall: 601000 }]);
+      assert.deepStrictEqual(sets, []);
     }
 
     {
@@ -283,7 +268,7 @@ function boot(options = {}) {
       assert.ok(!('reused' in r.result.rounds[0]));
       assert.ok(!('resumed' in r.result.rounds[0]));
       assert.strictEqual(r.result.rounds[0].at, iso(checkinEntries[0].ts));
-      assert.deepStrictEqual(sets, [{ on: true, lastCall: 601000 }]);
+      assert.deepStrictEqual(sets, []);
     }
 
     {
@@ -298,7 +283,6 @@ function boot(options = {}) {
       };
       const expected = {
         version: '1.2.3',
-        minutes_left: 60,
         waiting_for_the_seller_to_leave_the_computer: [],
         waiting_for_its_turn: [], open_questions: [],
         platforms: {
@@ -341,7 +325,7 @@ function boot(options = {}) {
         saved: async () => ({})
       };
       assert.deepStrictEqual(await aiCall(deps, 'click_last_runs', {}), { ok: true, result: { runs: [] } });
-      assert.deepStrictEqual(sets, [{ on: true, lastCall: 1234, extra: 'x' }]);
+      assert.deepStrictEqual(sets, []);   // a call writes nothing: no time limit to keep (D2003)
     }
 
     {
@@ -357,158 +341,187 @@ function boot(options = {}) {
       assert.deepStrictEqual(await aiCall(deps, 'click_status', {}), { ok: false, error: 'boom' });
     }
 
-    {
-      const env = boot();
-      await settle();
-      let reply = null;
-      const ret = env.message({ type: 'KC_AI_SET', on: true }, { url: 'https://evil.example' }, r => { reply = r; });
-      assert.strictEqual(ret, undefined);
-      await settle();
-      assert.strictEqual(env.ports.length, 0);
-      assert.strictEqual(env.localData.kcAiDrive, undefined);
-      assert.strictEqual(reply, null);
+    const PANEL = { url: 'chrome-extension://test/panel.html' }, press = async (env, on) => { let got; env.message({ type: 'KC_AI_SET', on }, PANEL, r => { got = r; }); await settle(30); assert.ok(got, 'the panel is answered'); return got; };   // no answer = a red check, never a silent stop
+    const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+    {   // his press on the panel turns the switch on and off, and the panel is answered (proving survivor ai-drive.js:181)
+      const env = boot(); await settle();
+      assert.deepStrictEqual(await press(env, true), { ok: true }); await settle(); assert.strictEqual(env.localData.kcAiDrive.on, true);
+      assert.deepStrictEqual(await press(env, false), { ok: true }); await settle(); assert.strictEqual(env.localData.kcAiDrive.on, false);
     }
 
-    {
-      const env = boot();
-      await settle();
+    {   // a message on an old connection, after a new one was made, is never acted on (proving survivor ai-drive.js:153)
+      const env = boot(); await settle();
+      const old = env.ports[0]; env.chrome.runtime.lastError = { message: 'Native host has exited.' }; old.fireDisconnect(); await settle();
+      env.chrome.runtime.lastError = undefined; env.alarm({ name: 'kcAiTick' }); await settle(); assert.strictEqual(env.ports.length, 2);
+      const before = old.posted.length; old.fireMessage({ id: 7, tool: 'click_status', args: {} }); old.fireMessage({ bridge: 'kartaan', version: '9.9.9' }); await settle();
+      assert.strictEqual(old.posted.length, before); assert.notStrictEqual(env.localData.kcAiDrive && env.localData.kcAiDrive.version, '9.9.9');
+    }
+
+    {   // only the panel page can press the switch
+      const env = boot(); await settle();
       let reply = null;
-      const ret = env.message({ type: 'KC_AI_SET', on: true }, { url: env.chrome.runtime.getURL('panel.html') }, r => { reply = r; });
-      assert.strictEqual(ret, true);
+      assert.strictEqual(env.message({ type: 'KC_AI_SET', on: true }, { url: 'https://evil.example' }, r => { reply = r; }), undefined);
       await settle();
-      assert.deepStrictEqual(reply, { ok: true });
-      assert.strictEqual(env.localData.kcAiDrive.on, true);
+      assert.notStrictEqual(env.localData.kcAiDrive.on, true); assert.strictEqual(reply, null);
+    }
+
+    {   // R1061: connected whenever the permission is given, switch off included; the hello says which profile (R1169), the same id after a reload
+      const env = boot(); await settle();
+      assert.strictEqual(env.ports.length, 1); assert.strictEqual(env.ports[0].host, 'com.kartaan.bridge');
+      const hello = env.ports[0].posted[0];
+      assert.deepStrictEqual(Object.keys(hello), ['tool', 'profile']); assert.strictEqual(hello.tool, '__hello');
+      assert.match(hello.profile, UUID); assert.ok(hello.profile.length <= 60 && !/[\u0000-\u001f\u007f]/.test(hello.profile));
+      assert.strictEqual(env.localData.kcProfileId, hello.profile);
+      const again = boot({ localData: env.localData }); await settle();
+      assert.deepStrictEqual(again.ports[0].posted[0], { tool: '__hello', profile: hello.profile }, 'the same profile id after a reload');
+      assert.ok(env.alarmCreates.some(a => a.name === 'kcAiTick' && a.info.periodInMinutes === 1), 'the one-minute alarm runs with the switch off too');
+      const other = boot(); await settle();
+      assert.notStrictEqual(other.ports[0].posted[0].profile, hello.profile, 'another Chrome profile makes its own id');
+    }
+
+    {   // the permission never given: nothing connects, no note; his press is what asks for it
+      const env = boot({ permission: false }); await settle();
+      env.alarm({ name: 'kcAiTick' }); await settle();
+      assert.strictEqual(env.ports.length, 0); assert.ok(!env.localData.kcAiDrive || !env.localData.kcAiDrive.problem);
+    }
+
+    {   // his press: on, over the connection already there; no lastCall kept (D2003)
+      const env = boot(); await settle();
+      env.port.fireMessage({ bridge: 'kartaan', version: '0.1.7' }); await settle();
+      assert.deepStrictEqual(await press(env, true), { ok: true }); await settle();
+      assert.strictEqual(env.localData.kcAiDrive.on, true); assert.strictEqual(env.localData.kcAiDrive.version, '0.1.7'); assert.strictEqual(env.localData.kcAiDrive.problem, '');
+      assert.ok(!('lastCall' in env.localData.kcAiDrive)); assert.strictEqual(env.ports.length, 1, 'no second connection');
+      env.fire(10000); await settle();
+      assert.strictEqual(env.ports[0].disconnected, false, 'a hello answered: the 10 s timer does nothing');
+    }
+
+    // Every way the connection is lost leaves the switch as he left it, says the existing note, and connects again at the next minute; the note clears then
+    const lose = {
+      refused: (env, p) => p.fireMessage({ bridge: 'kartaan', version: '0.1.1', refused: 'another-profile' }),
+      silent: env => env.fire(10000),
+      missing: (env, p) => { env.chrome.runtime.lastError = { message: 'Specified native messaging host not found.' }; p.fireDisconnect(); },
+      forbidden: (env, p) => { env.chrome.runtime.lastError = { message: 'Access to the specified native messaging host is forbidden.' }; p.fireDisconnect(); },
+      closed: (env, p) => { env.chrome.runtime.lastError = { message: 'Native host has exited.' }; p.fireDisconnect(); },
+    }, note = { refused: 'profile', silent: 'old', missing: 'missing', forbidden: 'old', closed: 'closed' };
+    for (const on of [true, false]) for (const how of Object.keys(lose)) {
+      const env = boot({ localData: { kcAiDrive: { on } } }); await settle();
+      const p = env.port; p.fireMessage({ bridge: 'kartaan', version: '0.1.7', apps: ['claude'] }); await settle();
+      if (how === 'silent') { const q = env.port; env.chrome.runtime.lastError = undefined; q.fireDisconnect(); await settle(); env.alarm({ name: 'kcAiTick' }); await settle(); }   // a fresh connection whose hello never comes
+      lose[how](env, env.port); await settle();
+      assert.strictEqual(env.localData.kcAiDrive.on, on, how + ': the switch stays ' + on);
+      assert.strictEqual(env.localData.kcAiDrive.problem, note[how], how);
+      assert.strictEqual(env.localData.kcAiDrive.version, undefined, how + ': not shown as connected');
+      if (how === 'refused' || how === 'silent') assert.strictEqual(env.port.disconnected, true);
+      assert.ok(!env.alarmClears.includes('kcAiTick'), how + ': the alarm stays');
+      const before = env.ports.length; env.chrome.runtime.lastError = undefined;
+      env.alarm({ name: 'kcAiTick' }); await settle();
+      assert.strictEqual(env.ports.length, before + 1, how + ': connected again at the next minute');
+      env.port.fireMessage({ bridge: 'kartaan', version: '0.1.8' }); await settle();
+      assert.deepStrictEqual([env.localData.kcAiDrive.on, env.localData.kcAiDrive.problem, env.localData.kcAiDrive.version], [on, '', '0.1.8'], how + ': back, note gone');
+      env.alarm({ name: 'kcAiTick' }); await settle();
+      assert.strictEqual(env.ports.length, before + 1, 'connected: the alarm opens no second connection');
+    }
+
+    {   // Bridge never installed: one quiet note every minute, never a pop-up, never the switch
+      const env = boot({ localData: { kcAiDrive: { on: true } } }); await settle();
+      for (let i = 0; i < 3; i++) { env.chrome.runtime.lastError = { message: 'Specified native messaging host not found.' }; env.port.fireDisconnect(); await settle(); env.alarm({ name: 'kcAiTick' }); await settle(); }
+      assert.strictEqual(env.ports.length, 4); assert.deepStrictEqual([env.localData.kcAiDrive.on, env.localData.kcAiDrive.problem], [true, 'missing']);
+      assert.strictEqual(env.chrome.notifications, undefined, 'no pop-up can be made from here');
+    }
+
+    {   // Chrome cannot reach native messaging yet (permission just given): the restart note, the switch as it was
+      const env = boot({ noConnectNative: true, localData: { kcAiDrive: { on: true } } }); await settle();
+      assert.deepStrictEqual([env.localData.kcAiDrive.on, env.localData.kcAiDrive.problem], [true, 'restart']); assert.strictEqual(env.ports.length, 0);
+    }
+
+    {   // a lost connection that is replaced: the old one's late disconnect changes nothing
+      const env = boot(); await settle();
+      const old = env.port; env.chrome.runtime.lastError = { message: 'Native host has exited.' }; old.fireDisconnect(); await settle();
+      env.chrome.runtime.lastError = undefined; env.alarm({ name: 'kcAiTick' }); await settle();
+      env.port.fireMessage({ bridge: 'kartaan', version: '0.1.7' }); await settle();
+      old.fireDisconnect(); await settle();
       assert.strictEqual(env.localData.kcAiDrive.problem, '');
-      assert.strictEqual(typeof env.localData.kcAiDrive.lastCall, 'number');
-      assert.strictEqual(env.ports.length, 1);
-      assert.strictEqual(env.ports[0].host, 'com.kartaan.bridge');
-      assert.deepStrictEqual(env.ports[0].posted, [{ tool: '__hello' }]);
-      assert.ok(env.alarmCreates.some(a => a.name === 'kcAiTick' && a.info.periodInMinutes === 1));
     }
 
+    {   // switch on: a tool call is answered; switch off: refused with AI_OFF, the connection stays
+      const env = boot({ localData: { kcAiDrive: { on: true } } }); await settle();
+      const p = env.port; p.fireMessage({ bridge: 'kartaan', version: '0.1.7' }); await settle();
+      p.fireMessage({ id: 42, tool: 'click_last_runs', args: { ignored: true } }); await settle();
+      assert.deepStrictEqual(p.posted.find(m => m.id === 42), { id: 42, ok: true, result: { runs: [] } });
+      assert.deepStrictEqual(await press(env, false), { ok: true }); await settle();
+      assert.strictEqual(env.localData.kcAiDrive.on, false); assert.strictEqual(p.disconnected, false, 'Stop keeps the Bridge connection');
+      p.fireMessage({ id: 43, tool: 'click_status' }); await settle();
+      assert.deepStrictEqual(p.posted.find(m => m.id === 43), { id: 43, ok: false, error: AI_OFF });
+      assert.ok(!env.alarmClears.includes('kcAiTick'));
+    }
+
+    {   // R1061: no call path but his press sets on: false (aiOff is called only from the panel's KC_AI_SET); the switch is never kept in session storage (D1749)
+      const code = source.replace(/\/\/.*$/gm, '');
+      assert.deepStrictEqual(code.match(/on:\s*false/g), ['on: false']); assert.match(code, /async function aiOff\(\) \{[^}]*on: false \}\); \}/);
+      assert.deepStrictEqual(code.match(/aiOff\(/g).length, 2, 'declared once, called once'); assert.match(code, /msg\.on === true \? aiOn\(\) : aiOff\(\)/);
+      assert.doesNotMatch(code, /storage\.session\.[a-z]+\(\{?\s*kcAiDrive/);
+    }
+
+    // Stop pressed while a call is running stays Stop: a call writes nothing to the switch
     {
-      const env = boot();
-      await settle();
-      env.message({ type: 'KC_AI_SET', on: true }, { url: env.chrome.runtime.getURL('panel.html') }, () => {});
-      await settle();
-      const p = env.port;
-      p.fireMessage({ bridge: 'kartaan', version: '3.4.5' });
-      await settle();
-      assert.strictEqual(env.localData.kcAiDrive.on, true);
-      assert.strictEqual(env.localData.kcAiDrive.version, '3.4.5');
-      assert.strictEqual(env.localData.kcAiDrive.problem, '');
-      assert.deepStrictEqual(p.posted, [{ tool: '__hello' }]);
-      env.fire(10000);
-      await settle();
-      assert.strictEqual(env.localData.kcAiDrive.on, true);
-    }
-
-    {
-      const env = boot();
-      await settle();
-      env.message({ type: 'KC_AI_SET', on: true }, { url: env.chrome.runtime.getURL('panel.html') }, () => {});
-      await settle();
-      const p = env.port;
-      p.fireMessage({ bridge: 'kartaan', version: '0.1.1', refused: 'another-profile' });
-      await settle();
-      assert.deepStrictEqual(env.localData.kcAiDrive, { on: false, problem: 'profile' });
-      assert.strictEqual(p.disconnected, true);
-      assert.ok(env.alarmClears.includes('kcAiTick'));
-    }
-
-    {
-      const env = boot();
-      await settle();
-      env.message({ type: 'KC_AI_SET', on: true }, { url: env.chrome.runtime.getURL('panel.html') }, () => {});
-      await settle();
-      const p = env.port;
-      env.fire(10000);
-      await settle();
-      assert.deepStrictEqual(env.localData.kcAiDrive, { on: false, problem: 'old' });
-      assert.strictEqual(p.disconnected, true);
-    }
-
-    for (const [message, problem] of [
-      ['Specified native messaging host not found.', 'missing'],
-      ['Access to the specified native messaging host is forbidden.', 'old'],
-      ['Something else went wrong.', 'closed']
-    ]) {
-      const env = boot();
-      await settle();
-      env.message({ type: 'KC_AI_SET', on: true }, { url: env.chrome.runtime.getURL('panel.html') }, () => {});
-      await settle();
-      const p = env.port;
-      env.chrome.runtime.lastError = { message };
-      p.fireDisconnect();
-      await settle();
-      assert.deepStrictEqual(env.localData.kcAiDrive, { on: false, problem });
-      assert.strictEqual(p.disconnected, true);
-    }
-
-    {
-      const env = boot({ noConnectNative: true });
-      await settle();
-      env.message({ type: 'KC_AI_SET', on: true }, { url: env.chrome.runtime.getURL('panel.html') }, () => {});
-      await settle();
-      assert.deepStrictEqual(env.localData.kcAiDrive, { on: false, problem: 'restart' });
-      assert.strictEqual(env.ports.length, 0);
-    }
-
-    {
-      const env = boot();
-      await settle();
-      env.message({ type: 'KC_AI_SET', on: true }, { url: env.chrome.runtime.getURL('panel.html') }, () => {});
-      await settle();
-      const p = env.port;
-      p.fireMessage({ id: 42, tool: 'click_last_runs', args: { ignored: true } });
-      await settle();
-      assert.deepStrictEqual(p.posted[1], { id: 42, ok: true, result: { runs: [] } });
-      assert.strictEqual(p.posted.length, 2);
-    }
-
-    {
-      const env = boot();
-      await settle();
-      env.message({ type: 'KC_AI_SET', on: true }, { url: env.chrome.runtime.getURL('panel.html') }, () => {});
-      await settle();
-      const p = env.port;
-      let reply = null;
-      env.message({ type: 'KC_AI_SET', on: false }, { url: env.chrome.runtime.getURL('panel.html') }, r => { reply = r; });
-      await settle();
-      assert.deepStrictEqual(reply, { ok: true });
-      assert.deepStrictEqual(env.localData.kcAiDrive, { on: false, problem: '' });
-      assert.strictEqual(p.disconnected, true);
-      assert.deepStrictEqual(p.posted, [{ tool: '__hello' }]);
-      p.fireMessage({ id: 1, tool: 'click_status' });
-      await settle();
-      assert.deepStrictEqual(p.posted, [{ tool: '__hello' }]);
-      assert.ok(env.alarmClears.includes('kcAiTick'));
-    }
-
-    // Stop pressed while a call is running stays Stop: the call's last write must not turn the switch back on
-    {
-      let state = { on: true, lastCall: 0 }, release;
+      let state = { on: true }, release;
       const gate = new Promise(r => { release = r; });
-      const deps = { now: () => 1000, waiting: async () => { await gate; return []; }, version: '1', getState: async () => state, setState: async s => { state = s; }, off: async () => {}, saved: async () => ({}) };
+      const deps = { waiting: async () => { await gate; return []; }, version: '1', getState: async () => state, saved: async () => ({}) };
       const running = aiCall(deps, 'click_status', {});
       state = { on: false, problem: '' }; release();
       assert.strictEqual((await running).ok, true);
       assert.deepStrictEqual(state, { on: false, problem: '' });
     }
 
-    // a worker that wakes up with the switch on has not heard the Bridge yet: the old version and apps are cleared until its hello comes
-    {
-      const env = boot({ localData: { kcAiDrive: { on: true, lastCall: 5, version: '0.1.1', apps: ['claude'], problem: '' } } }); await settle();
-      assert.deepStrictEqual(env.localData.kcAiDrive, { on: true, lastCall: 5, version: undefined, apps: undefined, problem: '' });
+    // a worker that wakes up has not heard the Bridge yet: the old version and apps are cleared until its hello comes, switch on or off
+    for (const on of [true, false]) {
+      const env = boot({ localData: { kcAiDrive: { on, version: '0.1.1', apps: ['claude'], problem: '' } } }); await settle();
+      assert.deepStrictEqual(env.localData.kcAiDrive, { on, version: undefined, apps: undefined, problem: '' });
       env.port.fireMessage({ bridge: 'kartaan', version: '0.1.2', apps: [] }); await settle();
-      assert.deepStrictEqual([env.localData.kcAiDrive.version, env.localData.kcAiDrive.apps], ['0.1.2', []]);
+      assert.deepStrictEqual([env.localData.kcAiDrive.on, env.localData.kcAiDrive.version, env.localData.kcAiDrive.apps], [on, '0.1.2', []]);
     }
     // the Bridge's hello says which AI apps it found: kept as a short list of words; an older Bridge says nothing (apps unknown)
     for (const [sent, kept] of [[['claude'], ['claude']], [[], []], [undefined, undefined], ['claude', undefined], [[1, 'claude'], ['claude']], [Array.from({ length: 12 }, (_, i) => 'a' + i), Array.from({ length: 10 }, (_, i) => 'a' + i)], [['x'.repeat(100)], ['x'.repeat(40)]]]) {
       const env = boot(); await settle();
-      env.message({ type: 'KC_AI_SET', on: true }, { url: env.chrome.runtime.getURL('panel.html') }, () => {}); await settle();
       env.port.fireMessage({ bridge: 'kartaan', version: '0.1.2', apps: sent }); await settle();
       assert.deepStrictEqual(env.localData.kcAiDrive.apps, kept, 'apps ' + JSON.stringify(sent));
+    }
+
+    {   // WHATIF gap 1: the print times and labels due, told when connected and at once when they change or a print run ends
+      const local = { kcPrintTimes: { amazon: { times: ['07:00'] } }, kcPrintNext: { amazon: 5000 }, kcOrders: { meesho: { a: { accepted: 1 }, b: { made: 2 }, c: { printed: 3 }, d: { closed: 4 }, e: { pressed: 5 } } } };
+      const env = boot({ localData: local }); await settle();
+      const p = env.port, plans = () => p.posted.filter(m => m.plan);
+      assert.strictEqual(plans().length, 0, 'not before the Bridge answered');
+      p.fireMessage({ bridge: 'kartaan', version: '0.1.7' }); await settle();
+      assert.deepStrictEqual(plans(), [{ plan: [
+        { platform: 'meesho', print_times: [], next_print: null, labels_due: 2 },
+        { platform: 'flipkart', print_times: [], next_print: null, labels_due: 0 },
+        { platform: 'amazon', print_times: ['07:00'], next_print: iso(5000), labels_due: 0 }] }]);
+      assert.ok(!('id' in plans()[0]) && !('tool' in plans()[0]) && !('turn' in plans()[0]), 'a message Bridge 0.1.7 drops: no id, tool or turn');
+      env.localData.kcPrintTimes = { amazon: { times: ['08:00'] } };
+      env.changed({ kcPrintTimes: { newValue: env.localData.kcPrintTimes } }); await settle();
+      assert.deepStrictEqual(plans()[1].plan[2].print_times, ['08:00'], 'new times sent at once');
+      env.changed({ kcPrintNext: { newValue: {} } }); env.changed({ kcCutoff: { newValue: {} } }); env.changed({ kcPrintRun_meesho: { oldValue: {} } }); await settle();
+      assert.strictEqual(plans().length, 5, 'next print, cutoff and a print run that ended');
+      env.changed({ kcPrintRun_meesho: { newValue: { state: 'printing' } } }); env.changed({ kcCheckinLog: { newValue: [] } }); env.changed({ kcPrintTimes: { newValue: {} } }, 'sync'); await settle();
+      assert.strictEqual(plans().length, 5, 'a run still going, another key, another storage area: nothing sent');
+      env.chrome.runtime.lastError = { message: 'Native host has exited.' }; p.fireDisconnect(); await settle();
+      env.changed({ kcPrintTimes: { newValue: {} } }); await settle();
+      assert.strictEqual(plans().length, 5, 'not connected: nothing sent, no note');
+      env.chrome.runtime.lastError = undefined; env.alarm({ name: 'kcAiTick' }); await settle();
+      env.port.fireMessage({ bridge: 'kartaan', version: '0.1.7' }); await settle();
+      assert.strictEqual(env.port.posted.filter(m => m.plan).length, 1, 'told again at the next connect');
+    }
+
+    {   // the Bridge's queue answers go to turn.js; it hears the connection and the Bridge's version, and that it is gone
+      const heard = [], used = [];
+      const env = boot({ globals: { turnHeard: m => heard.push(m), turnUse: (p, v) => used.push([!!p, v]) } }); await settle();
+      env.port.fireMessage({ bridge: 'kartaan', version: '0.1.7' }); await settle();
+      env.port.fireMessage({ id: 7, turn: 'ask', answer: 'go' }); await settle();
+      assert.deepStrictEqual(heard, [{ id: 7, turn: 'ask', answer: 'go' }]); assert.ok(!env.port.posted.some(m => m.id === 7), 'not taken for a tool call');
+      env.chrome.runtime.lastError = { message: 'Native host has exited.' }; env.port.fireDisconnect(); await settle();
+      assert.deepStrictEqual(used, [[true, '0.1.7'], [false, undefined]]);
     }
 
     // ── the acting tools (1.8.9) ──
@@ -665,7 +678,7 @@ function boot(options = {}) {
       const env = boot({ localData: { kcAiDrive: { on: true, lastCall: Date.now() - 600000, problem: '' } } }); await settle();
       assert.strictEqual(env.localData.kcAiDrive.on, true); assert.strictEqual(env.ports.length, 1); assert.ok(env.alarmCreates.some(a => a.name === 'kcAiTick'));
       const off = boot({ localData: { kcAiDrive: { on: false, problem: '' } } }); await settle();
-      assert.strictEqual(off.ports.length, 0);
+      assert.strictEqual(off.localData.kcAiDrive.on, false); assert.strictEqual(off.ports.length, 1, "off: still connected (R1061)");
     }
   } catch (err) {
     console.error(err);

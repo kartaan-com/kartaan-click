@@ -30,7 +30,7 @@ const rules = tryOn(stale, 'check.js');
 assert.strictEqual(rules.code, 1, rules.said);
 assert.match(rules.said, /button\.css" is not the live one/);
 
-for (const [left, missed] of [['fonts', /not packaged\s+"fonts\//], ['panel.css', /"panel\.css" is used/], ['self-reload.js', /"self-reload\.js" is used/]]) {
+for (const [left, missed] of [['fonts', /not packaged\s+"fonts\//], ['panel.css', /"panel\.css" is used/], ['self-reload.js', /"self-reload\.js" is used/], ['turn.js', /"turn\.js" is used/]]) {
   const r = tryOn(edit => edit('tools/make-zip.js', s => s.replace(new RegExp(`\n  '${left}',`), '')), 'check.js');
   assert.match(r.said, missed, left);
 }

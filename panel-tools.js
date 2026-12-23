@@ -50,7 +50,6 @@ const AI_INTRO = [
 const AI_ON = [
   'Now open your AI app and ask it',
   'A check-in round your AI starts can accept orders, as your Accepting settings say',
-  'Turns off after 60 minutes with no request',
 ];
 const AI_RESTART_LINE = 'Then close Chrome fully and open it again';
 const AI_CLAUDE = { words: 'Claude', url: 'claude.com/download' };   // each maker's own download page; only apps proven to take a local connection are named
@@ -62,6 +61,7 @@ function aiCardView(st) {
   const s = st || {};
   const base = { intro: AI_INTRO, head: '', headMode: '', bullets: [], links: [], prompt: '', button: 'start', note: '' };
   if (s.on === true) {
+    if (!s.version && s.problem) return { ...aiCardView({ problem: s.problem }), button: 'stop' };   // on, but the Bridge is not reached: the same note, tried again by itself (R1061)
     if (!s.version) return { ...base, head: 'Looking for the Kartaan Bridge…', headMode: 'idle', button: 'stop' };
     // The Bridge says which AI apps it found. An older Bridge says nothing (apps unknown): then the prompt is shown, as before.
     if (Array.isArray(s.apps) && s.apps.length === 0) return { ...base, head: 'On — Kartaan Bridge found, but no AI app', headMode: 'on', bullets: ['Install an AI app of your choice on this computer. Today that is Claude.'], links: [AI_CLAUDE], button: 'stop' };

@@ -111,7 +111,7 @@ async function printNote(p, text, bridge) {
 // Before a print run (D1746): the check-in's own accept step for this platform, waited for, so what it accepts is printed too.
 // Returns '' or why it did not run to the end. It never stops the print.
 const PRINT_ACCEPT_MAX_MS = 10 * 60 * 1000, PRINT_ACCEPT_START_MS = 90 * 1000;
-async function acceptBeforePrint(p) {
+async function acceptBeforePrint(p, byHand) {
   if (typeof startAcceptRun !== 'function') return '';
   const alive = setInterval(() => chrome.runtime.getPlatformInfo(() => void chrome.runtime.lastError), 20000);
   try {
@@ -120,10 +120,15 @@ async function acceptBeforePrint(p) {
     const off = await acceptOff(p, s);
     if (off) return off[1];
     await startAcceptRun(p, s);
-    for (const t0 = Date.now(); Date.now() - t0 < PRINT_ACCEPT_MAX_MS - PRINT_ACCEPT_START_MS;) {
+    for (let t0 = Date.now(), tryAt = t0, tries = 0; Date.now() - t0 < PRINT_ACCEPT_MAX_MS - PRINT_ACCEPT_START_MS;) {
       const st = (await chrome.storage.local.get(ACCEPT_STATE_KEY[p]))[ACCEPT_STATE_KEY[p]];
       if (!st || !st.running) return '';
-      if (st.started === false && Date.now() - t0 > PRINT_ACCEPT_START_MS) { await endAcceptRun(p, 0); return 'the orders page did not start accepting'; }
+      if (st.started === false && Date.now() - tryAt > PRINT_ACCEPT_START_MS) {
+        await endAcceptRun(p, 0);
+        if (p !== 'flipkart' || (tries = await printFrontWait(tries, byHand)) < 0) return 'the orders page did not start accepting';
+        tries++; await startAcceptRun(p, s); const wid = await ownWindowId(p);   // R1170-13: started again after 1, 4, 5 minutes (D2002), its window and tab to the front
+        await printToFront(Number.isInteger(wid) ? (await chrome.tabs.query({ windowId: wid }))[0] || { windowId: wid } : null); t0 = tryAt = Date.now();
+      }
       await new Promise(r => setTimeout(r, 2000));
     }
     await endAcceptRun(p, PRINT_ACCEPT_START_MS);   // or it would go on under the print
@@ -136,6 +141,28 @@ const printOwn = async p => {
   const url = p === 'flipkart' ? (typeof fkwTabUrl === 'string' ? fkwTabUrl : '') : typeof meeshoOrdersUrl === 'function' ? await meeshoOrdersUrl() : '';
   return url ? openInOwnWindow('print_' + p, url) : null;
 };
+// A hidden Flipkart page at print time (R1170-13, D2002): its tab and window to the front and the walk again, 3 times over 10 minutes, then today's failure.
+// A try still stops when he uses the computer (the walk's own 3 idle minutes); a walk that failed made no labels, so nothing prints twice.
+const PRINT_FRONT_MIN = [1, 4, 5];
+// Waits for try i (1, 4 then 5 minutes, a Chrome call every 20 s so the worker is not stopped): the index of the try it may make, or -1 when none is left.
+// A timed print with him at the computer at a try: none is made, nothing comes to the front under his hands (C19), and it gives up as today (he can see the page himself).
+async function printFrontWait(i, byHand) {
+  if (i >= PRINT_FRONT_MIN.length) return -1;
+  for (const end = Date.now() + PRINT_FRONT_MIN[i] * 60000; Date.now() < end;) { chrome.runtime.getPlatformInfo(() => void chrome.runtime.lastError); await new Promise(r => setTimeout(r, Math.min(20000, end - Date.now()))); }
+  return !byHand && typeof computerInUse === 'function' && await computerInUse() ? -1 : i;   // his own Print now: his action, tried while he is there (Control, 22 Dec)
+}
+async function printFront(p, tab, go, byHand) {
+  for (let i = 0; ; i++) {
+    try { return await go(); } catch (e) {
+      if (p !== 'flipkart' || !/page: hidden/.test(String(e && e.message)) || (i = await printFrontWait(i, byHand)) < 0) throw e;
+      await printToFront(tab || (await chrome.tabs.query({ url: 'https://seller.flipkart.com/*' }))[0]);
+    }
+  }
+}
+async function printToFront(tab) {   // why the catch is safe: the next try says in the run log what the page shows
+  try { if (tab && Number.isInteger(tab.windowId)) await chrome.windows.update(tab.windowId, { focused: true }); if (tab && Number.isInteger(tab.id)) await chrome.tabs.update(tab.id, { active: true }); }
+  catch (e) { console.log('[Kartaan Dispatch] could not bring the Flipkart page to the front: ' + e); }
+}
 const printOwnClose = p => typeof closeOwnWindow === 'function' ? closeOwnWindow('print_' + p) : undefined;
 const printName = platform => platform.charAt(0).toUpperCase() + platform.slice(1);
 const goId = (p, at) => 'kcPrintGo_' + p + '_' + at;      // "Print now?"
@@ -262,8 +289,12 @@ const PRINT_MODES = { silent: printTabs('&s=1'), box: printTabs('') };
 // seller, then the count question. `since` is when it first had to wait. Callers hold the print chain.
 // `byHand`: he pressed Print now himself (the panel, or the notice button): the source need not wait for 3 idle minutes, as with a check-in round he starts by hand.
 // `only` 1: the one-order test print (his D1734): the source takes one order, and labels kept from an earlier try are not used.
+// First it asks the Kartaan Bridge's queue (R1059, turn.js); one the Bridge refuses for this profile prints nothing and its why goes in the run log.
 async function printStart(p, at, since = Date.now(), byHand = false, only = 0) {
-  await runPut(p, { at, state: 'printing', since });
+  await runPut(p, { at, state: 'printing', since });   // before the queue: a reload or restart while it waits still finds this print and offers it again
+  return typeof turnHold !== 'function' ? printStartRun(p, at, since, byHand, only) : turnHold('print', t => printStartRun(p, at, since, byHand, only, t), async why => { await runEnd(p); await printNote(p, why); }, byHand);
+}
+async function printStartRun(p, at, since, byHand, only, turn) {
   chrome.notifications.clear(goId(p, at));   // a "Print now?" for this time is spent
   const name = printName(p);
   const stop = async (message, bridge) => { await runEnd(p); await printNote(p, message, bridge); return printSay(name, message); };
@@ -272,9 +303,11 @@ async function printStart(p, at, since = Date.now(), byHand = false, only = 0) {
   try {
     const saved = await chrome.storage.local.get([PRINT_KEY, 'kcCutoff']);
     const source = printSources[p];
-    if (!source) {   // said once a day: several print times a day would fill the short list of runs
-      const seen = ((await chrome.storage.local.get(PRINT_LOG))[PRINT_LOG] || []).some(e => e.p === p && /cannot fetch/.test(e.text) && new Date(e.ts).toDateString() === new Date(Date.now()).toDateString());
-      return seen ? await runEnd(p) : await stop('Print time reached, but Dispatch cannot fetch ' + name + ' labels yet. Nothing was printed.');
+    if (!source) {   // said once for each setting of its print times (R1170 item 15), not every day: changed times say it once more
+      const times = JSON.stringify(printPlan(saved, p).times), said = (await chrome.storage.local.get('kcNoSourceSaid')).kcNoSourceSaid || {};
+      if (said[p] === times) return await runEnd(p);
+      await chrome.storage.local.set({ kcNoSourceSaid: { ...said, [p]: times } });
+      return await stop('Print time reached, but Dispatch cannot fetch ' + name + ' labels yet. Nothing was printed.');
     }
     // The cutoff comes from the latest print time that has come round, not from the moment of the click: a late "Print now" is still for today's orders.
     const shipBy = printShipBy((saved.kcCutoff || {})[p], Math.max(at, printLatest(printPlan(saved, p).times, Date.now())));
@@ -294,12 +327,14 @@ async function printStart(p, at, since = Date.now(), byHand = false, only = 0) {
       return true;
     };
     await printTakeTurn(p, { at, state: 'printing', since });
-    if (p === 'flipkart' || p === 'meesho') { const why = await acceptBeforePrint(p); if (why) await printNote(p, 'Before printing, not all orders may be accepted: ' + why); }
+    if (turn) await turn.again();   // the Bridge gave the turn away while it was lost: wait for it again before the seller pages
+    if (p === 'flipkart' || p === 'meesho') { const why = await acceptBeforePrint(p, byHand); if (why) await printNote(p, 'Before printing, not all orders may be accepted: ' + why); }
     // Flipkart and Meesho: the run opens its OWN maximised window for the orders page (as check-ins do) and closes it when the labels are in, so a seller tab he left open, or none, does not matter.
+    if (turn) await turn.again();
     const own = !reuse && (p === 'flipkart' || p === 'meesho') ? await printOwn(p) : null;
     // Orders on paper whose question is still open are not fetched again (Meesho picks a label it made and got no Yes for): a No puts them back.
     const open = (await asksGet(p)).flatMap(a => a.orderIds), skip = open.length ? { skip: open } : {};
-    let got; try { got = reuse ? stash.got : await source(shipBy, { byHand, ...(only ? { only } : {}), ...skip, ...(own ? { tab: own } : {}) }); } finally { if (own) await printOwnClose(p); }   // a list of files, or { files, orderIds }: the ids the walk fetched (N9)
+    let got; try { got = reuse ? stash.got : await printFront(p, own, () => source(shipBy, { byHand, ...(only ? { only } : {}), ...skip, ...(own ? { tab: own } : {}) }), byHand); } finally { if (own) await printOwnClose(p); }   // a list of files, or { files, orderIds }: the ids the walk fetched (N9)
     // R969: Flipkart labels kept from an earlier print go with this one; Mark RTD counts from before THEY were made. File names stay unique (a left-out label is named by file).
     if (stash && !reuse && p === 'flipkart' && got && !Array.isArray(got)) got = { ...got, files: stash.got.files.map((f, i) => ({ ...f, name: 'Flipkart_kept_' + (i + 1) + '.pdf' })).concat(got.files), markJob: stash.got.markJob || got.markJob };
     if (p === 'flipkart' && got && got.markJob && !got.afterPrint && typeof fkwIo !== 'undefined') got.afterPrint = fkwIo.after();   // a function is not kept with the labels

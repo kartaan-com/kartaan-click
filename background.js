@@ -777,7 +777,21 @@ async function releaseRoundLock() {
 
 // `force` is the settings page's "do one round now": the seller asked for it there
 // and then, so the working-hours window does not apply to it.
+// A round asks the Kartaan Bridge's queue first (R1059, turn.js) and keeps the turn while the accept runs it started go on. With accepting on it asks as
+// an accept, so its accept runs go first in the queue (D3). One already asking is not doubled; one he or his AI asked for meanwhile runs right after it.
+let _roundAsking = false, _roundNext = null;
 async function runCheckinRound(force, waitNote) {
+  if (typeof turnHold !== 'function') return runCheckinRoundRun(force, waitNote);
+  if (_roundAsking) { if (force) _roundNext = [force, waitNote]; return; } _roundAsking = true;
+  try {   // he pressed "do one round now" (force, no note): a run started by hand goes first
+    const asked = Date.now();
+    return await turnHold((await autoSettings()).enabled ? 'accept' : 'checkin', async t => {
+      if (!force && Date.now() - asked > 5000 && await computerInUse()) return roundWhenComputerFree(false);   // a timed round that waited for its turn, and he sat down meanwhile: 3 idle minutes again
+      await runCheckinRoundRun(force, waitNote, t);   // then it keeps the turn while its accept runs go on, but not past a print of this profile
+      for (const t0 = Date.now(); !t.away() && Date.now() - t0 < 10 * 60 * 1000 && await roundBusy() && !(await printFirst());) await new Promise(r => setTimeout(r, 5000)); }, why => checkinLog({ site: '\u2014', done: [], acceptNote: why }), force && !waitNote);
+  } finally { _roundAsking = false; const n = _roundNext; _roundNext = null; if (n) Promise.resolve(runCheckinRound(...n)).catch(e => console.log('[Kartaan Dispatch] round: ' + e)); }
+}
+async function runCheckinRoundRun(force, waitNote, turn) {
   const s = await checkinSettings();
   if (!s.enabled) return;
 
@@ -814,7 +828,7 @@ async function runCheckinRound(force, waitNote) {
 
     for (const key of Object.keys(CHECKIN_SITES)) {
       if (!s.sites[key]) continue;
-      if (await printFirst()) { cut = true; break; }
+      if (await printFirst() || (turn && turn.away())) { cut = true; break; }   // the Bridge asked it to give way: ends here, comes back as after a print
       if (key === 'flipkart' && await flipkartRunInProgress()) {
         await checkinLog({ site: 'Flipkart', done: [], stoppedAt: null, skipped: true });
         continue;
@@ -890,7 +904,7 @@ async function runCheckinRound(force, waitNote) {
     // Nothing below may depend on this having finished.
     try {
       cut = await Promise.race([
-        startAcceptPasses(),
+        turn && turn.away() ? null : startAcceptPasses(),   // told to give way: no accept runs while another holds the turn
         new Promise(res => setTimeout(res, 60000)),
       ]) || cut;
     } catch (e) {
@@ -1683,9 +1697,9 @@ try {
   console.log('[Kartaan Click] cropper bridge did not load: ' + e);   // must never stop the rest of this file
 }
 
-// Print times, the next-cutoff rule and the print step (its own file; nothing above depends on it).
+// Print times, the next-cutoff rule and the print step (its own file; nothing above depends on it). turn.js: the Bridge's queue (R1059).
 try {
-  importScripts('order-list.js', 'print-flow.js');
+  importScripts('turn.js', 'order-list.js', 'print-flow.js');
 } catch (e) {
   console.log('[Kartaan Click] print flow did not load: ' + e);   // must never stop the rest of this file
 }
