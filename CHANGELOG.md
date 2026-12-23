@@ -3,6 +3,10 @@
 Newest first. Every released version has an entry here — the repository refuses a
 change whose version is not listed.
 
+## 1.8.20 — 23 December 2026
+
+**Amazon labels.** At an Amazon print time Dispatch reads every page of Easy Ship > Unshipped, books the pickup of every order that must ship by the cutoff (late ones first, at the earliest slot), fetches the labels Amazon makes, and prints them through the Label Cropper as for Meesho and Flipkart, then asks "did you get N?". Two new Amazon settings on the Printing tab: the lowest weight in grams and the saved package name (empty = keep what Amazon shows). Every order left out is named with the reason; Self Ship orders are left alone. An order is never booked twice: if the print fails, its labels are fetched again from Amazon at the next print. If Amazon is signed out, Dispatch tries once to sign in with what Chrome has saved. A print that has not ended 30 minutes after it started is given up, the run list says why, and the next prints and check-ins go on. The old "cannot fetch Amazon labels yet" line is gone.
+
 ## 1.8.18 — 22 December 2026
 
 **Let my AI run Dispatch** now stays on until you press **Stop**: no more turning off after 60 minutes, and a Kartaan Bridge update, restart or close no longer turns it off. Dispatch stays connected to the Bridge by itself, and connects again within a minute when the connection drops. Before a print, and before a check-in round, Dispatch asks the Bridge whose turn it is, so only one run works on your seller pages at a time; a print goes first and a check-in round gives way to it. Without the Bridge, Dispatch keeps its own rules as before. Each Chrome profile tells the Bridge which profile it is, and Dispatch tells the Bridge its print times. When the Flipkart page is hidden at print time, Dispatch brings it to the front and tries again, 3 times over 10 minutes. The Amazon "cannot fetch labels yet" line is said once when the print times are set, not every day.

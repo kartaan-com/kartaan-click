@@ -51,6 +51,11 @@ async function aiCall(deps, tool, args) {
     else if (tool === 'click_last_runs') result = { runs: lastRuns(await deps.saved()) };
     else if (tool === 'click_checkin_log') result = { rounds: checkinRows(await deps.saved()) };
     else if (tool === 'click_set_cutoff') result = await setCutoff(deps, args);
+    else if (tool === 'dispatch_amazon_settings') {   // his two Amazon settings (R943 D15): no arguments reads them; grams and pack set both, as the panel's Save does
+      const s = (await deps.saved()).kcAmazon || { grams: null, pack: '' };
+      if (!args || (args.grams === undefined && args.pack === undefined)) result = { lowest_weight_grams: s.grams || null, saved_package: s.pack || '' };
+      else { const r = (typeof module !== 'undefined' ? require('./order-list.js').amazonWith : amazonWith)(args.grams, args.pack); if (r.error) throw new Error(r.error); await deps.putAmazon(r.set); result = { lowest_weight_grams: r.set.grams, saved_package: r.set.pack }; }
+    }
     else if (tool === 'click_print_now') {
       if (!args || !SHOPS.includes(args.platform)) throw new Error('platform must be meesho, flipkart or amazon.');
       result = await ask(() => deps.printNow(args.platform), r => ({ started: true, waiting_for_the_seller_to_leave_the_computer: r.waiting, next: 'Read what happened with click_last_runs. The seller still answers whether the labels came out.' }));
@@ -73,7 +78,7 @@ const aiPlan = saved => ({ plan: SHOPS.map(p => ({ platform: p, print_times: (sa
 if (typeof module !== 'undefined') module.exports = { aiCall };
 else {
   let port = null, helloTimer = null, queue = Promise.resolve();
-  const saved = () => chrome.storage.local.get(['kcCutoff','kcPrintTimes','kcPrintNext','kcPrintLog','kcCheckin','kcCheckinNext','kcCheckinLog','kcRecord','kcOrders','kcCheckinWaitsPrint','kcPrintQueued',...SHOPS.flatMap(p => ['kcPrintRun_' + p, 'kcPrintAsks_' + p])]);
+  const saved = () => chrome.storage.local.get(['kcAmazon', 'kcCutoff','kcPrintTimes','kcPrintNext','kcPrintLog','kcCheckin','kcCheckinNext','kcCheckinLog','kcRecord','kcOrders','kcCheckinWaitsPrint','kcPrintQueued',...SHOPS.flatMap(p => ['kcPrintRun_' + p, 'kcPrintAsks_' + p])]);
   const AI_PRINTS = 'kcAiPrints', CI_ALARM = 'kcAiCheckin', CI_ASK = 'kcAiCheckinAsk', CI_MAX_MS = 30 * 60 * 1000;
   // Everything the AI asked for that is still waiting for the seller to leave the computer alone.
   async function waiting() {
@@ -148,7 +153,7 @@ else {
     if (port || !(await chrome.permissions.contains({ permissions: ['nativeMessaging'] }))) return;   // never given: his press asks for it
     if (port) return; if (typeof chrome.runtime.connectNative !== 'function') { await aiLost('restart'); return; }   // port: opened while the permission was looked up
     let p; try { p = chrome.runtime.connectNative('com.kartaan.bridge'); } catch (err) { console.log(err); await aiLost('closed'); return; }
-    port = p; const deps = { version: chrome.runtime.getManifest().version, getState, saved, waiting, printNow: aiPrintNow, answerPrint: aiAnswerPrint, checkinNow: aiCheckinNow, putCutoff: o => chrome.storage.local.set({ kcCutoff: o }) };
+    port = p; const deps = { version: chrome.runtime.getManifest().version, getState, saved, waiting, printNow: aiPrintNow, answerPrint: aiAnswerPrint, checkinNow: aiCheckinNow, putCutoff: o => chrome.storage.local.set({ kcCutoff: o }), putAmazon: o => chrome.storage.local.set({ kcAmazon: o }) };
     p.onMessage.addListener(async m => {
       if (port !== p) return;
       if (m.turn !== undefined) { if (typeof turnHeard === 'function') turnHeard(m); return; }

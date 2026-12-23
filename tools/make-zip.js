@@ -36,6 +36,7 @@ const include = [
   'order-list.js',
   'record-send.js',
   'fk-label-walk.js',
+  'amazon-label-walk.js',
   'print.html',
   'print.js',
   'self-reload.js',

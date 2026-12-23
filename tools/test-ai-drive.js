@@ -559,6 +559,17 @@ function boot(options = {}) {
       const cn = act({ checkinNow: async () => ({ ok: false, reason: 'Check-ins are off.' }) });
       assert.deepStrictEqual(await aiCall(cn.deps, 'click_checkin_now', {}), { ok: false, error: 'Check-ins are off.' });
       for (const t of ['click_set_cutoff', 'click_print_now', 'click_checkin_now']) { const off = act({}, { on: false }); assert.deepStrictEqual(await aiCall(off.deps, t, { platform: 'meesho', time: '10:00', remind_min: 1 }), { ok: false, error: AI_OFF }); assert.deepStrictEqual(off.calls, [], t + ' does nothing while the switch is off'); }
+      // R943 D15: his two Amazon settings, read and set by MCP with the panel's own checks; nothing while the switch is off
+      const am = act({ putAmazon: async o => am.calls.push(['amazon', o]) });
+      assert.deepStrictEqual(await aiCall(am.deps, 'dispatch_amazon_settings', {}), { ok: true, result: { lowest_weight_grams: null, saved_package: '' } });
+      assert.deepStrictEqual(await aiCall(am.deps, 'dispatch_amazon_settings', { grams: 65, pack: ' Box A ' }), { ok: true, result: { lowest_weight_grams: 65, saved_package: 'Box A' } });
+      assert.deepStrictEqual(am.calls, [['amazon', { grams: 65, pack: 'Box A' }]]);
+      const set = act({ saved: async () => ({ kcAmazon: { grams: 65, pack: 'Box A' } }) });
+      assert.deepStrictEqual((await aiCall(set.deps, 'dispatch_amazon_settings', null)).result, { lowest_weight_grams: 65, saved_package: 'Box A' });
+      for (const bad of [{ grams: 0 }, { grams: 1.5 }, { grams: 30001 }, { grams: 'x' }, { pack: 'a'.repeat(101) }, { pack: 'a\nb' }]) {
+        const b = act({ putAmazon: async o => b.calls.push(o) }); assert.strictEqual((await aiCall(b.deps, 'dispatch_amazon_settings', bad)).ok, false, JSON.stringify(bad)); assert.deepStrictEqual(b.calls, []);
+      }
+      const amOff = act({ putAmazon: async o => amOff.calls.push(o) }, { on: false }); assert.deepStrictEqual(await aiCall(amOff.deps, 'dispatch_amazon_settings', { grams: 65 }), { ok: false, error: AI_OFF }); assert.deepStrictEqual(amOff.calls, []);
       const w = act({ waiting: async () => ['check-in round'] });
       assert.deepStrictEqual((await aiCall(w.deps, 'click_status', {})).result.waiting_for_the_seller_to_leave_the_computer, ['check-in round']);
     }

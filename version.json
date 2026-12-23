@@ -1,5 +1,5 @@
 {
-  "version": "1.8.13",
+  "version": "1.8.20",
   "url": "https://github.com/kartaan-com/kartaan-click/releases/latest/download/kartaan-click.zip",
-  "notes": "You can answer \"did you get your labels?\" on the Dispatch panel too, not only on the pop-up."
+  "notes": "Amazon labels: at an Amazon print time Dispatch books the Easy Ship pickup of every order due, fetches the labels and prints them. A print stuck for 30 minutes is given up and the panel says why."
 }

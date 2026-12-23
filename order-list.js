@@ -110,4 +110,12 @@ const askNo = p => p === 'flipkart' ? 'Yes also presses Mark RTD. No = Mark RTD 
 const asksOpen = saved => ['meesho', 'flipkart', 'amazon'].flatMap(p => (saved['kcPrintAsks_' + p] || []).map(rec => ({ p, rec })))
   .map(({ p, rec }) => ({ platform: p, print: String(rec.at), paper: rec.paper || rec.at, labels: rec.n, no: askNo(p) })).sort((a, b) => a.paper - b.paper);
 
-if (typeof module !== 'undefined') module.exports = { askNo, asksOpen, turnWaiting, kcOrdersChange, kcOrdersNote, kcOrdersMade, kcOrdersWaiting, kcOrdersSeen, kcOrdersSteps, recordWhy, recordView, RECORD_NOT_ALLOWED, RECORD_IS_OFF };
+// His two Amazon settings (R943 D15), from the panel or MCP: { set: { grams, pack } } or { error }. Empty = keep what Amazon shows.
+function amazonWith(grams, pack) {
+  const g = String(grams == null ? '' : grams).trim(), k = String(pack == null ? '' : pack).trim();
+  if (g && !(/^\d+$/.test(g) && g >= 1 && g <= 30000)) return { error: 'Lowest weight: a whole number of grams, 1 to 30000, or empty.' };
+  if (k.length > 100 || /[\u0000-\u001f]/.test(k)) return { error: 'Saved package: up to 100 letters, as Amazon shows it, or empty.' };
+  return { set: { grams: g ? Number(g) : null, pack: k } };
+}
+
+if (typeof module !== 'undefined') module.exports = { amazonWith, askNo, asksOpen, turnWaiting, kcOrdersChange, kcOrdersNote, kcOrdersMade, kcOrdersWaiting, kcOrdersSeen, kcOrdersSteps, recordWhy, recordView, RECORD_NOT_ALLOWED, RECORD_IS_OFF };

@@ -2,7 +2,7 @@
 // What each box shows comes from panel-print.js; the page helpers (el, button, tile, state, store) are panel.js's.
 'use strict';
 
-const PRINT_KEYS = ['kcPrintTimes', 'kcCutoff', 'kcPrintNext', 'kcPrintLog', 'kcReloadedTo', 'kcRecord', 'kcOrders', 'kcCheckinWaitsPrint', 'kcPrintQueued', 'kcPrintRun_meesho', 'kcPrintRun_flipkart', 'kcPrintRun_amazon', 'kcPrintAsks_meesho', 'kcPrintAsks_flipkart', 'kcPrintAsks_amazon'];
+const PRINT_KEYS = ['kcAmazon', 'kcPrintTimes', 'kcCutoff', 'kcPrintNext', 'kcPrintLog', 'kcReloadedTo', 'kcRecord', 'kcOrders', 'kcCheckinWaitsPrint', 'kcPrintQueued', 'kcPrintRun_meesho', 'kcPrintRun_flipkart', 'kcPrintRun_amazon', 'kcPrintAsks_meesho', 'kcPrintAsks_flipkart', 'kcPrintAsks_amazon'];
 const nameOf = p => p.charAt(0).toUpperCase() + p.slice(1);
 const when = ms => new Date(ms).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const COLOUR = { meesho: '--meesho', flipkart: '--flipkart', amazon: '--amazon' };
@@ -35,6 +35,21 @@ function cutoffRow(p, v, said) {
   return el('div', 'p-row', null, [el('span', 'p-label', 'Cutoff'), input, el('span', '', 'remind me'), min, el('span', '', 'min before'), save]);
 }
 
+// The two Amazon settings the walk reads (his picture, D2041). Typed and not saved yet is kept through a redraw, as the cutoff is.
+function amazonRows(saved, said) {
+  const s = saved.kcAmazon || {}, grams = el('input', 'k-control p-min'), pack = el('input', 'k-control');
+  grams.type = 'number'; grams.min = 1; grams.max = 30000; grams.setAttribute('aria-label', 'Amazon lowest weight in grams'); pack.maxLength = 100; pack.setAttribute('aria-label', 'Amazon saved package name');
+  [grams.value, pack.value] = typed.amazon || [s.grams || '', s.pack || ''];
+  for (const box of [grams, pack]) box.addEventListener('input', () => { typed.amazon = [grams.value, pack.value]; });
+  const save = button('Save', 'k-button--quiet k-button--small', async () => {
+    const r = amazonWith(grams.value, pack.value);
+    if (r.error) { said.textContent = 'Amazon: ' + r.error; return; }
+    delete typed.amazon; await chrome.storage.local.set({ kcAmazon: r.set }); said.textContent = 'Amazon: settings saved.';
+  });
+  return [el('div', 'p-row', null, [el('span', 'p-label', 'Lowest weight'), grams, el('span', '', 'grams')]), el('div', 'p-row', null, [el('span', 'p-label', 'Saved package'), pack, save]),
+    el('p', 'p-note', 'Dispatch books the Amazon pickup itself, at the earliest slot, for every Easy Ship order due by the cutoff. A weight below the lowest weight is raised to it. The saved package is picked by its name, as it shows in Amazon\'s Package Dimensions list. Empty = keep what Amazon shows.')];
+}
+
 function platformBox(p, saved, said) {
   const v = platformView(saved, p, when);
   const chips = v.times.map(t => el('span', 'p-chip', t, [button('✕', 'k-button--quiet k-button--small', async () => { await savePrintTimes(p, { times: removeTime(v.times, t) }); })]));
@@ -59,7 +74,7 @@ function platformBox(p, saved, said) {
   })] : [];
   const box = el('div', 'p-platform', null, [el('div', 'p-platform-name', nameOf(p)),
     cutoffRow(p, v, said),
-    el('div', 'p-row', null, [el('span', 'p-label', 'Print times'), ...chips, input, add]),
+    el('div', 'p-row', null, [el('span', 'p-label', 'Print times'), ...chips, input, add]), ...(p === 'amazon' ? amazonRows(saved, said) : []),
     el('div', 'p-kv', null, [el('span', '', 'Next print'), el('span', '', v.next), el('span', '', 'Last print run'), el('span', '', v.last)])].concat(
       v.needsCutoff ? [state('Set the cutoff above first: without it nothing prints.', 'no')] : [], [el('div', 'p-actions', null, [now, ...testOne, ...markNow])]));
   box.style.borderLeft = '4px solid var(' + COLOUR[p] + ')';
