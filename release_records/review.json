@@ -201,49 +201,56 @@
    "files": [
     "print-flow.js"
    ],
-   "belongs_to": "repair of review finding (pass 1, 3600ffa)"
+   "belongs_to": {"BRIEF_R1061-D2-3-DISPATCH.md": ["YES 1", "BUILD 5"]},
+   "note": "repair of review finding (pass 1, 3600ffa)"
   },
   {
    "what": "The queue wait never goes past 10 minutes (then own rules), makes a Chrome call before every sleep so the worker is not stopped, and 'no_bridge' after the Bridge has answered counts as the Bridge gone (own rules after 2 minutes)",
    "files": [
     "turn.js"
    ],
-   "belongs_to": "repair of review finding (pass 1, 3600ffa)"
+   "belongs_to": {"BRIEF_R1061-D2-3-DISPATCH.md": ["YES 1", "BUILD 5"]},
+   "note": "repair of review finding (pass 1, 3600ffa)"
   },
   {
    "what": "One round asks at a time: a second one is not doubled, and one he or his AI asked for meanwhile runs right after the first",
    "files": [
     "background.js"
    ],
-   "belongs_to": "repair of review finding (pass 1, 3600ffa)"
+   "belongs_to": {"BRIEF_R1061-D2-3-DISPATCH.md": ["YES 1", "BUILD 5"]},
+   "note": "repair of review finding (pass 1, 3600ffa)"
   },
   {
    "what": "A timed round that waited for its turn checks again that he is not using the computer before it starts (3 idle minutes, as 1.8.15)",
    "files": [
     "background.js"
    ],
-   "belongs_to": "repair of review finding (pass 2, 97997ad)"
+   "belongs_to": {"BRIEF_R1061-D2-3-DISPATCH.md": ["YES 1", "BUILD 5"]},
+   "note": "repair of review finding (pass 2, 97997ad)"
   },
   {
    "what": "A round does not hold the turn for its accept runs past a print of this profile, and opens no accept runs once told to give way",
    "files": [
     "background.js"
    ],
-   "belongs_to": "repair of review finding (pass 2, 97997ad)"
+   "belongs_to": {"BRIEF_R1061-D2-3-DISPATCH.md": ["YES 1", "BUILD 5"]},
+   "note": "repair of review finding (pass 2, 97997ad)"
   },
   {
    "what": "'no_bridge' before the Bridge has ever answered means it is not running: own rules at once, not 2 minutes late",
    "files": [
     "turn.js"
    ],
-   "belongs_to": "repair of review finding (pass 2, 97997ad)"
+   "belongs_to": {"BRIEF_R1061-D2-3-DISPATCH.md": ["YES 1", "BUILD 5"]},
+   "note": "repair of review finding (pass 2, 97997ad)"
   },
   {
    "what": "turnSend's early return for no connection or an old Bridge is removed: every caller checks first and a missing connection is caught as no answer",
    "files": [
     "turn.js"
    ],
-   "belongs_to": "repair of proving finding (a line that did nothing, e6e1506)"
+   "belongs_to": {"BRIEF_R1061-D2-3-DISPATCH.md": ["YES 1", "BUILD 5"]},
+   "note": "repair of proving finding (a line that did nothing, e6e1506)"
   },
   {
    "what": "A hidden Flipkart page at print time: the labels walk that fails with 'page: hidden' is tried again after 1, 4 and 5 minutes with its tab and window brought to the front, then today's failure; Meesho and other faults are not tried again",
@@ -285,7 +292,8 @@
    "files": [
     "print-flow.js"
    ],
-   "belongs_to": "Control ruling 22 Dec (the 3-idle-minutes rule C19 is for what Dispatch starts by itself)"
+   "belongs_to": {"BRIEF_R1061-D2-3-DISPATCH.md": ["YES 5", "BUILD 7"]},
+   "note": "Control ruling 22 Dec (the 3-idle-minutes rule C19 is for what Dispatch starts by itself)"
   },
   {
    "what": "The Amazon 'cannot fetch labels yet' line is said once for each setting of the print times (kept in kcNoSourceSaid), not once a day; same words",
@@ -317,7 +325,9 @@
    "files": [
     "tools/test-fk-walk.js"
    ],
-   "belongs_to": "no brief row or ruling found: repair of a dated check, test file only"
+   "needed_by": {"BRIEF_R1061-D2-3-DISPATCH.md": ["BUILD 7"]},
+   "reason": "The brief's Run line needs every tools/test-*.js to pass before the approved builds are released; this check of the Flipkart labels walk (the walk Build 7 tries again) failed from 20 Dec by its fixed date alone. Test file only, no program line",
+   "note": "no brief row or ruling found: repair of a dated check, test file only"
   },
   {
    "what": "Checks for the above: new tools/test-turn.js and tools/test-queue.js (stand-in Bridge, moved clock); test-ai-drive.js rewritten for always connected, no 60 minutes, profile, plan message, old connection ignored, the panel press answered; panel and print checks for the card, the removed line and the Amazon line",
@@ -362,21 +372,27 @@
     "CHANGELOG.md",
     "STORE-LISTING.md"
    ],
-   "belongs_to": "version 1.8.18 set by Control (the HP ran test builds 1.8.16 and 1.8.17)"
+   "needed_by": {"BRIEF_R1061-D2-3-DISPATCH.md": ["BUILD 1", "BUILD 2", "BUILD 3", "BUILD 4", "BUILD 5", "BUILD 6", "BUILD 7", "BUILD 8"]},
+   "reason": "The approved builds go out as a new version: the repository refuses a version with no changelog entry, and the store listing names the upload file by its version. The brief gave 1.8.16; the HP ran test builds numbered 1.8.16 and 1.8.17 and Dispatch reloads itself only on a different number, so Control set 1.8.18; his D2035 releases it under that number ('you can release dispatch 1.8.18')",
+   "note": "version 1.8.18 set by Control (the HP ran test builds 1.8.16 and 1.8.17)"
   },
   {
    "what": "print-flow.js keeps its Windows line endings (a tool had stripped them; no word changed)",
    "files": [
     "print-flow.js"
    ],
-   "belongs_to": "repair, no behaviour (44ecc7e)"
+   "needed_by": {"BRIEF_R1061-D2-3-DISPATCH.md": ["BUILD 5", "BUILD 7", "BUILD 8"]},
+   "reason": "Builds 5, 7 and 8 change print-flow.js; a tool had stripped the file's Windows line endings on the way, and putting them back keeps every line he approved no change to exactly as the live 1.8.15 has it. No word changed",
+   "note": "repair, no behaviour (44ecc7e)"
   },
   {
    "what": "The round's working record: what was tried on the HP and the result",
    "files": [
     "release_records/WORKING_R1061-D2-3.json"
    ],
-   "belongs_to": "the brief's Try it section (working record, C26)"
+   "needed_by": {"BRIEF_R1061-D2-3-DISPATCH.md": ["BUILD 1", "BUILD 2", "BUILD 3", "BUILD 4", "BUILD 5", "BUILD 6", "BUILD 7", "BUILD 8"]},
+   "reason": "The brief's Try it section: every changed thing tried for real is written in this record, and only after PASS may the round go to review, security, proving and release (C26)",
+   "note": "the brief's Try it section (working record, C26)"
   }
  ]
 }
