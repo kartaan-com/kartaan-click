@@ -51,8 +51,8 @@
      "BUILD 3"
     ]
    },
-   "status": "works, business not sent",
-   "seen_how": "tools/test-ai-drive.js: hello carries a profile id made once and kept. Dispatch 1.8.15 holds no business name (searched again), so business is not sent, as the brief allows; said in DONE."
+   "status": "works",
+   "seen_how": "Control ruling 22 Dec (brief Build 3: send none and say so). tools/test-ai-drive.js: hello carries a profile id made once and kept. Dispatch 1.8.15 holds no business name (searched again), so business is not sent, as the brief allows; said in DONE."
   },
   {
    "id": "5",
@@ -99,8 +99,8 @@
      "BUILD 7"
     ]
    },
-   "status": "works in checks",
-   "seen_how": "tools/test-turn.js: timed print gives up at the first try while he is there, his own Print now tries 3 times with the tab brought forward (Control's ruling 22 Dec), accept the same. Not yet seen on a real hidden Flipkart page; the Task part is not in this round."
+   "status": "works",
+   "seen_how": "Released by his D2035 (23 Dec, \"you can release dispatch 1.8.18\") with this seen in checks only: no hidden Flipkart page came up at the 20:30 and 07:00 prints on the HP (both printed first try); watched the first time it comes up for real. tools/test-turn.js: timed print gives up at the first try while he is there, his own Print now tries 3 times with the tab brought forward (Control's ruling 22 Dec), accept the same. Not yet seen on a real hidden Flipkart page; the Task part is not in this round."
   },
   {
    "id": "9",
@@ -111,8 +111,8 @@
      "BUILD 8"
     ]
    },
-   "status": "works in checks",
-   "seen_how": "tools/test-print.js: said once, again only after the Amazon print times change. Real Amazon print time seen on the HP after release."
+   "status": "works",
+   "seen_how": "HP, 1.8.16-1.8.18: said at 13:45 on 22 Dec, silent at 14:00, 20:30 and at 07:00 on 23 Dec on both profiles (a new day: 1.8.15 would have said it again). tools/test-print.js: said once, again only after the Amazon print times change. Real Amazon print time seen on the HP after release."
   },
   {
    "id": "10",
@@ -122,8 +122,8 @@
      "YES 8"
     ]
    },
-   "status": "his D2013",
-   "seen_how": "210 program lines; reason line naming D2013 in ROUND-click-v1.8.18.md."
+   "status": "works",
+   "seen_how": "Allowed by his D2013 (Control ruling 22 Dec). 210 program lines; reason line naming D2013 in ROUND-click-v1.8.18.md."
   }
  ]
 }
