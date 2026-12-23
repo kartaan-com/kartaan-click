@@ -14,16 +14,20 @@ async function savePrintTimes(p, patch) {
   await chrome.storage.local.set({ kcPrintTimes: all });
 }
 
-const typed = {};   // typed and not saved yet, per platform: a redraw must not wipe it
+const typed = {}, nightAsked = {};   // typed and not saved yet, per platform: a redraw must not wipe it; the night time asked about once
 // The cutoff and its reminder, always on the platform's box (his words, 8 Dec). reminders.js follows what is saved here.
 function cutoffRow(p, v, said) {
   const input = el('input', 'k-control'); input.type = 'time'; input.value = v.cutoff || ''; input.setAttribute('aria-label', nameOf(p) + ' cutoff time');
   const min = el('input', 'k-control p-min'); min.type = 'number'; min.min = 0; min.max = 1439; min.value = v.remindMin; min.setAttribute('aria-label', nameOf(p) + ' reminder, minutes before');
   if (typed[p]) [input.value, min.value] = typed[p];
-  for (const box of [input, min]) box.addEventListener('input', () => { typed[p] = [input.value, min.value]; });
+  const words = el('span', '', dayPart(input.value));
+  for (const box of [input, min]) box.addEventListener('input', () => { typed[p] = [input.value, min.value]; words.textContent = dayPart(input.value); });
   const save = button('Save', 'k-button--quiet k-button--small', async () => {
     const all = (await store('kcCutoff')).kcCutoff || {}, r = cutoffWith(input.value, min.value);
     if (r.error || (!r.cutoff && !all[p])) { said.textContent = nameOf(p) + ': ' + (r.error || 'Pick a time first.'); return; }
+    const ask = r.cutoff && (all[p] || {}).time !== r.cutoff.time && nightAsk(nameOf(p), r.cutoff.time);   // a night time is asked once, saved on the second press
+    if (ask && nightAsked[p] !== r.cutoff.time) { nightAsked[p] = r.cutoff.time; said.textContent = ask; return; }
+    delete nightAsked[p];
     const next = { ...all, [p]: r.cutoff };
     if (!r.cutoff) delete next[p];
     delete typed[p];
@@ -32,7 +36,17 @@ function cutoffRow(p, v, said) {
     const muted = r.cutoff && await chrome.notifications.getPermissionLevel() !== 'granted';
     said.textContent = nameOf(p) + (!r.cutoff ? ': cutoff removed.' : muted ? ': saved, but the browser is not allowed to show notices — switch them on in the computer’s settings or no reminder will appear.' : ': cutoff saved.');
   });
-  return el('div', 'p-row', null, [el('span', 'p-label', 'Cutoff'), input, el('span', '', 'remind me'), min, el('span', '', 'min before'), save]);
+  return el('div', 'p-row', null, [el('span', 'p-label', 'Cutoff'), input, words, el('span', '', 'remind me'), min, el('span', '', 'min before'), save]);
+}
+
+// R967: when Mark RTD is pressed (Flipkart only). Default: after his "Yes, got them", as before.
+function rtdRows(saved, said) {
+  const now = ((saved.kcPrintTimes || {}).flipkart || {}).rtd === 'print' ? 'print' : 'yes';
+  const pick = (v, words) => { const r = el('input'); r.type = 'radio'; r.name = 'kcRtd'; r.checked = v === now;
+    r.addEventListener('change', async () => { await savePrintTimes('flipkart', { rtd: v }); said.textContent = 'Flipkart: Mark RTD is now pressed ' + (v === 'print' ? 'straight after printing.' : 'after you confirm you got the labels.'); });
+    return el('label', '', null, [r, document.createTextNode(' ' + words)]); };
+  return [el('div', 'p-row', null, [el('span', 'p-label', 'Mark RTD'), pick('yes', 'after I confirm I got the labels'), pick('print', 'straight after printing')]),
+    el('p', 'p-note', 'Straight after printing: Flipkart is told the orders are ready even if the printer jammed or a label was missed. Check every label is on paper before the courier comes.')];
 }
 
 function platformBox(p, saved, said) {
@@ -59,7 +73,7 @@ function platformBox(p, saved, said) {
   })] : [];
   const box = el('div', 'p-platform', null, [el('div', 'p-platform-name', nameOf(p)),
     cutoffRow(p, v, said),
-    el('div', 'p-row', null, [el('span', 'p-label', 'Print times'), ...chips, input, add]),
+    el('div', 'p-row', null, [el('span', 'p-label', 'Print times'), ...chips, input, add]), ...(p === 'flipkart' ? rtdRows(saved, said) : []),
     el('div', 'p-kv', null, [el('span', '', 'Next print'), el('span', '', v.next), el('span', '', 'Last print run'), el('span', '', v.last)])].concat(
       v.needsCutoff ? [state('Set the cutoff above first: without it nothing prints.', 'no')] : [], [el('div', 'p-actions', null, [now, ...testOne, ...markNow])]));
   box.style.borderLeft = '4px solid var(' + COLOUR[p] + ')';

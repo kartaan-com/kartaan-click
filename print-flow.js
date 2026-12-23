@@ -374,6 +374,12 @@ async function printStartRun(p, at, since, byHand, only, turn) {
     const orderIds = came ? came.orderIds : fetched ? kept.filter(id => typeof id === 'string' && !r.alreadyPrinted.includes(id))
       : r.rows.filter(o => o && typeof o.orderId === 'string' && !r.alreadyPrinted.includes(o.orderId)).map(o => o.orderId);
     const rec = { at, paper: Date.now(), orderIds, n: r.count.ordersOut, ...(got && !Array.isArray(got) && got.markJob ? { mark: { ...got.markJob, ordersOut: r.count.ordersOut, leftOut: (r.leftOut || []).length } } : {}), msg: 'Printed ' + r.count.ordersOut + ' — did you get ' + r.count.ordersOut + '? ' + askNo(p) + ' ' + r.count.text + (got && !Array.isArray(got) && got.note ? ' ' + got.note : '') + (came && came.note ? ' ' + came.note : '') + (after ? ' ' + after : '') + (r.notRecorded ? ' NOT in your order record yet: ' + r.notRecorded + '. Dispatch sends it again by itself.' : '') };
+    // R967: "straight after printing" presses Mark RTD now, on a print that went to the printer; his answer then only marks the labels printed.
+    if (rec.mark && ((saved[PRINT_KEY] || {})[p] || {}).rtd === 'print' && typeof fkwMarkAfterYes === 'function') {
+      const marked = await fkwMarkAfterYes({ ...rec.mark, late: false }), all = /^Mark RTD pressed on (\d+) of \1 order/.exec(marked);
+      delete rec.mark; rec.rtd = 'print'; rec.msg += ' Straight after printing: ' + marked;
+      if (all && Number(all[1]) === orderIds.length) await printList(p, orderIds, { rtd: Date.now() });
+    }
     await askAdd(p, rec);
     await printList(p, orderIds, { made: Date.now() });
     await printNote(p, rec.msg, 'ok');
@@ -484,7 +490,7 @@ async function askAnswer(p, at, got, by = '', all = null) {
   if (pressed && Number(pressed[1]) === ids.length) await printList(p, ids, { rtd: Date.now() });
   printRecord();
   if (marked) await printSay(printName(p), marked);
-  if (!got) await printSay(printName(p), 'Not marked as printed. ' + (p === 'flipkart' ? 'Mark RTD was not pressed: the order(s) wait on Flipkart > Pending RTD.' + (takes.length ? ' Nor for the print(s) from ' + hm(Math.min(...takes)) + ' on that you answered Yes to: press it yourself for those too.' : '') : 'Dispatch prints these labels again at the next print, so do not print them yourself.'));
+  if (!got) await printSay(printName(p), 'Not marked as printed. ' + (rec.rtd === 'print' ? 'Mark RTD was already pressed straight after printing: these orders are on Flipkart\'s Ready to Dispatch. Print their labels from your Downloads folder before the courier comes.' : p === 'flipkart' ? 'Mark RTD was not pressed: the order(s) wait on Flipkart > Pending RTD.' + (takes.length ? ' Nor for the print(s) from ' + hm(Math.min(...takes)) + ' on that you answered Yes to: press it yourself for those too.' : '') : 'Dispatch prints these labels again at the next print, so do not print them yourself.'));
   return { ok: true, said: marked };
 }
 

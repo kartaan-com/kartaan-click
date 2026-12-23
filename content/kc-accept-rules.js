@@ -59,7 +59,9 @@ const DEFAULTS = {
 
 async function settings() {
   const saved = (await chrome.storage.local.get(SETTINGS_KEY))[SETTINGS_KEY] || {};
-  return { ...DEFAULTS, ...saved, sites: { ...DEFAULTS.sites, ...(saved.sites || {}) } };
+  // R973: each portal its own "due within"; one not saved yet keeps the older single number.
+  const own = (saved.dueDays || {})[/meesho/.test(location.hostname) ? 'meesho' : 'flipkart'];
+  return { ...DEFAULTS, ...saved, sites: { ...DEFAULTS.sites, ...(saved.sites || {}) }, ...(Number.isFinite(own) ? { dueWithinDays: own } : {}) };
 }
 
 // ── the date ────────────────────────────────────────────────────────────────

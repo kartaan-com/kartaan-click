@@ -3,6 +3,10 @@
 Newest first. Every released version has an entry here — the repository refuses a
 change whose version is not listed.
 
+## 1.8.21 — 23 December 2026
+
+**Due within, per portal.** On the Accepting tab, Meesho and Flipkart each have their own "Accept orders due within N day(s)"; a number saved before carries over to both. **When Mark RTD is pressed.** The Flipkart box on the Printing tab has a choice: after you confirm you got the labels (as before, the default) or straight after printing, with a warning that a jammed or missed print still gets marked. **A cutoff that cannot be misread.** Beside every cutoff box the time is written out (for example "= 14:00, in the afternoon"), and a time from 00:00 to 05:59 is asked about before it is saved. Your AI app can read and set all three through MCP (dispatch_settings, and at_night on dispatch_set_cutoff). Dispatch now brings its own tools to Kartaan Bridge 0.1.7 under dispatch_ names; the old click_ names still work.
+
 ## 1.8.18 — 22 December 2026
 
 **Let my AI run Dispatch** now stays on until you press **Stop**: no more turning off after 60 minutes, and a Kartaan Bridge update, restart or close no longer turns it off. Dispatch stays connected to the Bridge by itself, and connects again within a minute when the connection drops. Before a print, and before a check-in round, Dispatch asks the Bridge whose turn it is, so only one run works on your seller pages at a time; a print goes first and a check-in round gives way to it. Without the Bridge, Dispatch keeps its own rules as before. Each Chrome profile tells the Bridge which profile it is, and Dispatch tells the Bridge its print times. When the Flipkart page is hidden at print time, Dispatch brings it to the front and tries again, 3 times over 10 minutes. The Amazon "cannot fetch labels yet" line is said once when the print times are set, not every day.

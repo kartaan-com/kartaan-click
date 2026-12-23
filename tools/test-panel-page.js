@@ -246,8 +246,8 @@ async function acceptingTab() {
   const a = await page(fresh);
   const $ = (p, id) => p.d.getElementById(id);
   const values = p => ['autoEnabled', 'autoFlipkart', 'autoMeesho', 'autoOnlyTicked', 'autoBreached'].map(i => $(p, i).checked)
-    .concat(['autoDays', 'autoMax', 'autoMaxDay'].map(i => $(p, i).value));
-  assert.deepStrictEqual(values(a), [false, false, false, true, true, '1', '', ''], 'out of the box: off, no portal, only ticked');
+    .concat(['autoDaysMeesho', 'autoDaysFlipkart', 'autoMax', 'autoMaxDay'].map(i => $(p, i).value));
+  assert.deepStrictEqual(values(a), [false, false, false, true, true, '1', '1', '', ''], 'out of the box: off, no portal, only ticked, 1 day on each portal');
   assert.ok($(a, 'autoRead').open, 'Read first is open while accepting is off');
   assert.strictEqual($(a, 'acceptLog').textContent, 'Nothing yet.');
   assert.strictEqual($(a, 'acceptCount').textContent, '');
@@ -258,25 +258,25 @@ async function acceptingTab() {
   const press = async (p, words) => { [...p.d.getElementById('autoRead').closest('.p-two').querySelectorAll('button')].find(b => b.textContent === words).click(); await wait(); };
   const type = (p, o) => { for (const [id, v] of Object.entries(o)) $(p, id)[typeof v === 'boolean' ? 'checked' : 'value'] = v; };
   await press(a, 'Save');
-  assert.deepStrictEqual(fresh.kcAutoAccept, { enabled: false, sites: { flipkart: false, meesho: false }, onlyTickedSkus: true, includeBreached: true, dueWithinDays: 1, maxPerRound: null, maxPerDay: null });
+  assert.deepStrictEqual(fresh.kcAutoAccept, { enabled: false, sites: { flipkart: false, meesho: false }, onlyTickedSkus: true, includeBreached: true, dueWithinDays: 1, dueDays: { meesho: 1, flipkart: 1 }, maxPerRound: null, maxPerDay: null });
   assert.strictEqual($(a, 'autoSaved').textContent, 'Saved — accepting is off.');
 
-  type(a, { autoEnabled: true, autoFlipkart: true, autoDays: '99', autoMax: '900', autoMaxDay: '5000' });
+  type(a, { autoEnabled: true, autoFlipkart: true, autoDaysMeesho: '99', autoDaysFlipkart: '2.5', autoMax: '900', autoMaxDay: '5000' });
   await press(a, 'Save');
-  assert.deepStrictEqual(fresh.kcAutoAccept, { enabled: true, sites: { flipkart: true, meesho: false }, onlyTickedSkus: true, includeBreached: true, dueWithinDays: 30, maxPerRound: 500, maxPerDay: 2000 });
-  assert.deepStrictEqual(values(a).slice(5), ['30', '500', '2000'], 'the tidied values are shown back');
+  assert.deepStrictEqual(fresh.kcAutoAccept, { enabled: true, sites: { flipkart: true, meesho: false }, onlyTickedSkus: true, includeBreached: true, dueWithinDays: 1, dueDays: { meesho: 30, flipkart: 2 }, maxPerRound: 500, maxPerDay: 2000 });
+  assert.deepStrictEqual(values(a).slice(5), ['30', '2', '500', '2000'], 'the tidied values are shown back');
   assert.match($(a, 'autoSaved').textContent, /check-ins are switched off/);
   assert.match($(a, 'autoWarn').textContent, /nothing will be accepted/, 'on with nothing ticked says so on the tab');
 
   fresh.kcCheckin = { enabled: true };
-  type(a, { autoMeesho: true, autoDays: '0', autoMax: '-3', autoMaxDay: '', autoBreached: false });
+  type(a, { autoMeesho: true, autoDaysMeesho: '3', autoDaysFlipkart: '0', autoMax: '-3', autoMaxDay: '', autoBreached: false });
   await press(a, 'Save');
-  assert.deepStrictEqual(fresh.kcAutoAccept, { enabled: true, sites: { flipkart: true, meesho: true }, onlyTickedSkus: true, includeBreached: false, dueWithinDays: 0, maxPerRound: null, maxPerDay: null });
+  assert.deepStrictEqual(fresh.kcAutoAccept, { enabled: true, sites: { flipkart: true, meesho: true }, onlyTickedSkus: true, includeBreached: false, dueWithinDays: 1, dueDays: { meesho: 3, flipkart: 0 }, maxPerRound: null, maxPerDay: null });
   assert.match($(a, 'autoSaved').textContent, /Now tick your SKUs.*nothing will be accepted/);
-  type(a, { autoOnlyTicked: false, autoDays: 'x' });
+  type(a, { autoOnlyTicked: false, autoDaysMeesho: 'x', autoDaysFlipkart: '-1' });
   await press(a, 'Save');
   assert.strictEqual(fresh.kcAutoAccept.onlyTickedSkus, false);
-  assert.strictEqual(fresh.kcAutoAccept.dueWithinDays, 1);
+  assert.deepStrictEqual(fresh.kcAutoAccept.dueDays, { meesho: 1, flipkart: 1 }, 'nonsense or below 0 = 1');
   assert.strictEqual($(a, 'autoSaved').textContent, 'Saved. Warning: it may accept ANY SKU.');
 
   await a.set({ kcOrdersFilter: { accept: ['a', 'b'], meeshoAccept: ['c'] } });
@@ -323,8 +323,12 @@ async function acceptingTab() {
   type(one, { autoMaxDay: '40' });
   await press(one, 'Save');
   assert.strictEqual(both.kcAutoAccept.enabled, false, 'an older form cannot switch accepting back on');
-  const kept = await page({ kcAutoAccept: { enabled: true, sites: { meesho: true }, dueWithinDays: 3, maxPerDay: 40, includeBreached: false } });
-  assert.deepStrictEqual(values(kept), [true, false, true, true, false, '3', '', '40'], 'what was saved before is shown as it was');
+  const keptSaved = { kcAutoAccept: { enabled: true, sites: { meesho: true }, dueWithinDays: 3, maxPerDay: 40, includeBreached: false } }, kept = await page(keptSaved);
+  assert.deepStrictEqual(values(kept), [true, false, true, true, false, '3', '3', '', '40'], 'what was saved before is shown as it was: the older single number on both portals (R973)');
+  type(kept, { autoDaysFlipkart: '1' }); await press(kept, 'Save');
+  assert.deepStrictEqual(keptSaved.kcAutoAccept.dueDays, { meesho: 3, flipkart: 1 }); assert.strictEqual(keptSaved.kcAutoAccept.dueWithinDays, 3, 'the older number stays, for 1.8.20 and as a fallback');
+  const mixed = await page({ kcAutoAccept: { dueWithinDays: 2, dueDays: { meesho: 5 } } });
+  assert.deepStrictEqual(values(mixed).slice(5, 7), ['5', '2'], 'a portal with no number of its own shows the older one');
   assert.ok(!$(kept, 'autoRead').open, 'Read first is folded once accepting is on');
   const fk = await page({ kcAutoAccept: { enabled: true, sites: { flipkart: true } } });
   assert.deepStrictEqual(values(fk).slice(1, 3), [true, false]);
@@ -376,6 +380,24 @@ async function acceptingTab() {
   assert.strictEqual(p.said(), 'Flipkart: cutoff removed.');
   await p.save('Amazon', '', '');
   assert.strictEqual(p.said(), 'Amazon: Pick a time first.');
+  // R944 (his picture, D2067): the cutoff in words beside its box; 00:00 to 05:59 is asked on the first Save and saved on the second
+  assert.match(p.box('Meesho').textContent, /Cutoff= 17:00, in the eveningremind me/);
+  for (const [t, words] of [['00:00', 'at midnight'], ['02:00', 'at night'], ['09:30', 'in the morning'], ['12:00', 'at noon'], ['14:00', 'in the afternoon'], ['', '']]) { type('Amazon', 0, t); assert.strictEqual(p.box('Amazon').querySelector('.p-row > span:nth-of-type(2)').textContent, t ? '= ' + t + ', ' + words : '', t); }
+  await p.save('Meesho', '02:00', '30');
+  assert.strictEqual(p.said(), 'Meesho: 02:00 is at night. If you meant the afternoon, pick 02:00 PM. To keep 02:00 at night, press Save again.'); assert.strictEqual(saved.kcCutoff.meesho.time, '17:00', 'not saved on the first press');
+  await p.save('Meesho', '02:00', '30'); assert.strictEqual(saved.kcCutoff.meesho.time, '02:00'); assert.strictEqual(p.said(), 'Meesho: cutoff saved.');
+  await p.save('Meesho', '02:00', '10'); assert.strictEqual(saved.kcCutoff.meesho.remindMin, 10, 'the night time already saved is not asked again');
+  await p.save('Flipkart', '00:00', '5'); assert.match(p.said(), /^Flipkart: 00:00 is at midnight\. If you meant noon, pick 12:00 PM\. To keep 00:00 at midnight, press Save again\.$/); assert.ok(!saved.kcCutoff.flipkart);
+  await p.save('Flipkart', '12:00', '5'); assert.strictEqual(saved.kcCutoff.flipkart.time, '12:00', 'noon is saved on the first press');
+  // R967 (his picture, D2067): Mark RTD's choice only on the Flipkart box, after the labels are confirmed by default, the warning always shown
+  const rtd = () => [...p.box('Flipkart').querySelectorAll('input[type=radio]')];
+  assert.deepStrictEqual(rtd().map(r => r.checked), [true, false]); assert.ok(!p.box('Meesho').querySelector('input[type=radio]') && !p.box('Amazon').querySelector('input[type=radio]'));
+  assert.match(p.box('Flipkart').textContent, /Mark RTD after I confirm I got the labels straight after printingStraight after printing: Flipkart is told the orders are ready even if the printer jammed or a label was missed\. Check every label is on paper before the courier comes\./);
+  rtd()[1].checked = true; rtd()[1].dispatchEvent(new p.d.defaultView.Event('change')); await wait();
+  assert.strictEqual(saved.kcPrintTimes.flipkart.rtd, 'print'); assert.deepStrictEqual(saved.kcPrintTimes.flipkart.times, ['09:00'], 'the print times stay'); assert.strictEqual(p.said(), 'Flipkart: Mark RTD is now pressed straight after printing.');
+  assert.deepStrictEqual(rtd().map(r => r.checked), [false, true], 'read back after a redraw');
+  rtd()[0].checked = true; rtd()[0].dispatchEvent(new p.d.defaultView.Event('change')); await wait();
+  assert.strictEqual(saved.kcPrintTimes.flipkart.rtd, 'yes'); assert.strictEqual(p.said(), 'Flipkart: Mark RTD is now pressed after you confirm you got the labels.');
   const muted = await page({}, 'denied');
   assert.ok(!muted.tabs[1].classList.contains('p-tab--dot'), 'no dot when nothing needs a cutoff');
   await muted.save('Amazon', '10:00', '');

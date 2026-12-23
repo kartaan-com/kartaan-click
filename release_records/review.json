@@ -1,472 +1,104 @@
 {
  "record": "review",
- "commit": "b5a94e60f344eb289bc7b2b5a17887b8197b4704",
- "run_at": "2026-12-22",
- "tool": "Read of the whole change since v1.8.15 by fresh Fable 5.2 readers in four passes: da08895 (2 HIGH, 6 MEDIUM, fixed in 3600ffa and 4413f82), 7698658 (3 MEDIUM, fixed in 97997ad), the fix diff 7698658..97997ad (no HIGH/MEDIUM behaviour; three fixes had checks passing without them, checks added in 1e545e9), and this pass on 97997ad..e6e1506",
- "invoked_as": "git diff v1.8.15 <commit> per pass; this pass git diff 97997ad e6e1506; the commit named here has the same program as e6e1506: after it only the working and asks records were added or changed",
- "ran_by": "Fable 5.2 sub-agents, wrote none of the code",
- "found": [
-  "Pass 1 on da08895: 2 HIGH, 6 MEDIUM, fixed in 3600ffa and 4413f82.",
-  "Pass 2 on 7698658: 3 MEDIUM, fixed in 97997ad.",
-  "Pass 3 on the fix diff 7698658..97997ad: no HIGH, no MEDIUM in behaviour; three fixes had checks that passed without them, checks added in 1e545e9.",
-  "Pass 4 (this pass) on 97997ad..e6e1506: No HIGH, no MEDIUM. Both changed checks were run at e6e1506: tools/test-turn.js 40 ok, tools/test-ai-drive.js all passed. print-flow.js has Windows line endings on all 553 lines, as at 97997ad; the diff of that file is 9 lines out, 9 in, all of them the byHand change.",
-  "Pass 4, security: byHand is true only from the panel page (print-flow.js:547 checks the sender is panel.html, then printNow :541) and from his press on the 'Print now?' notice (print-flow.js:449). A print the Bridge starts (ai-drive.js:86 aiPrintNow) goes through printWait and printStart without byHand, so it still waits for 3 idle minutes and still gives up at the first try when he is there: nothing from the Bridge reaches the new by-hand retries. turn.js sends the same message fields as before; no new private data leaves Dispatch. The new check proves a message on an old connection is not acted on (ai-drive.js:153).",
-  "Pass 4, LOW left open: turn.js:12-18 turnSend no longer looks at the Bridge version itself. Every caller does first (turn.js:26 before any ask; the renew at :38 and the done at :42 only after a 'go'), so a message reaches a Bridge older than 0.1.5 only if the Bridge is swapped for an older one while a run waits or holds the turn. Then one ask or done goes to a Bridge with no queue and gets no answer after 10 s, the same outcome as before (own rules). Left: needs a step back of the Bridge in the middle of a run.",
-  "Pass 4, LOW left open: his own Print now on a Flipkart page that stays hidden brings the Flipkart window to the front up to 6 times while he works (3 for the accept page, print-flow.js:128-130, then 3 for the labels page, :154-158) and can take about 26 minutes before it says it failed (4 accept starts of 90 s plus 10 minutes, then 10 minutes), holding the print chain for that time. Left: this is Control's ruling of 22 Dec (his own action is tried while he is there); the length is the same as a timed print on an idle computer already had.",
-  "LOW left open from earlier passes: a round is dropped silently when roundWhenComputerFree is reached while another round asks (the next round is set by the 15-minute watchdog).",
-  "LOW left open from earlier passes: printFirst is wider than 'this profile is printing' (a waiting or near-due print also ends the round's accept hold).",
-  "LOW left open from earlier passes: a cut round's accept runs wait for the next timed round when the turn was lost after the last site.",
-  "LOW left open from earlier passes: a first ask during a Bridge restart can run alongside a holder for seconds.",
-  "LOW left open from earlier passes: kcAiDrive is read then written, a window of milliseconds.",
-  "LOW left open from earlier passes: an Amazon Print now after the line was said is silent.",
-  "LOW left open from earlier passes: labels_due is 0 for Flipkart.",
-  "LOW left open from earlier passes: business is not sent in the hello or the asks (allowed by the brief, Build 3: v1.8.15 holds no business name).",
-  "Note, not code: the working folder had release_records/security.json changed and not committed when this pass ran; this reader did not touch it."
- ],
- "builder": "R1061-D2-3 builder session, Opus 5.5 (brief: only Control starts DeepSeek)",
- "reader": "Fable 5.2 sub-agents, wrote none of the code",
+ "commit": "",
+ "run_at": "",
+ "tool": "",
+ "invoked_as": "",
+ "ran_by": "",
+ "found": [],
+ "builder": "R973-D9 builder session (Opus 5.5; brief model Sonnet 5.5, same session as R943-D15; only Control starts DeepSeek)",
+ "reader": "",
  "changes": [
   {
-   "what": "Connecting to the Bridge is separate from the switch: Dispatch connects whenever Chrome's permission is given, switch on or off; a drop (aiLost) only sets the problem note and clears the Bridge version, never the switch; the one-minute alarm is always set and connects again by itself; at worker start it connects without looking at the switch; no permission = no try, his press asks",
+   "what": "Accepting: two due-within boxes, Meesho and Flipkart; Save writes dueDays {meesho, flipkart} and keeps the older single dueWithinDays as it was; a portal with no number shows the older one; bad numbers become 1, over 30 becomes 30; hint words as in the picture",
    "files": [
-    "ai-drive.js"
+    "panel-accept.js"
    ],
    "belongs_to": {
-    "BRIEF_R1061-D2-3-DISPATCH.md": [
-     "YES 1",
-     "BUILD 1"
-    ]
-   }
-  },
-  {
-   "what": "An old Bridge's 'refused' answer and a hello not answered in 10 s close that connection and set the note; they no longer turn the switch off. Only his press on the panel sets on:false (aiOff), and it keeps the connection",
-   "files": [
-    "ai-drive.js"
-   ],
-   "belongs_to": {
-    "BRIEF_R1061-D2-3-DISPATCH.md": [
-     "YES 1",
-     "BUILD 1"
-    ]
-   }
-  },
-  {
-   "what": "A message or a close on an old connection, after a new one was made, is not acted on",
-   "files": [
-    "ai-drive.js"
-   ],
-   "belongs_to": {
-    "BRIEF_R1061-D2-3-DISPATCH.md": [
-     "YES 1",
-     "BUILD 1"
-    ]
-   }
-  },
-  {
-   "what": "A new Bridge taking over from an old one: comes from the reconnect above, no code of its own",
-   "files": [
-    "ai-drive.js"
-   ],
-   "belongs_to": {
-    "BRIEF_R1061-D2-3-DISPATCH.md": [
+    "BRIEF_R973-D9-DISPATCH-DUE-WITHIN.md": [
      "YES 3",
-     "BUILD 6"
-    ]
-   }
-  },
-  {
-   "what": "Panel card: switch on but Bridge not reached shows the existing problem note (missing, old, restart, closed, profile) with the Stop button instead of 'Looking for the Kartaan Bridge'; no new words",
-   "files": [
-    "panel-tools.js"
-   ],
-   "belongs_to": {
-    "BRIEF_R1061-D2-3-DISPATCH.md": [
-     "YES 1",
      "BUILD 1"
     ]
    }
   },
   {
-   "what": "The 60-minute self-off is taken out: AI_IDLE_MS, aiSlept, the check in aiCall and in the alarm, lastCall and tick, minutes_left in click_status; switch off still refuses every AI tool call with the same words",
+   "what": "An accept run reads its own portal's number (by the page's host); one not saved falls back to the older single number, then 1",
    "files": [
-    "ai-drive.js"
+    "content/kc-accept-rules.js"
    ],
    "belongs_to": {
-    "BRIEF_R1061-D2-3-DISPATCH.md": [
+    "BRIEF_R973-D9-DISPATCH-DUE-WITHIN.md": [
+     "YES 3",
+     "BUILD 1"
+    ]
+   }
+  },
+  {
+   "what": "Flipkart box: Mark RTD choice (after I confirm I got the labels / straight after printing), saved as rtd in its print-times record, warning always shown, what is said after a change",
+   "files": [
+    "panel-print-ui.js"
+   ],
+   "belongs_to": {
+    "BRIEF_R973-D9-DISPATCH-DUE-WITHIN.md": [
      "YES 4",
      "BUILD 2"
     ]
    }
   },
   {
-   "what": "The panel line 'Turns off after 60 minutes with no request' is removed, nothing put in its place",
+   "what": "Straight after printing: Mark RTD pressed once after a print that went to the printer (not on a failed print), the answer then only marks printed; a No says the orders are on Ready to Dispatch and to print from Downloads",
    "files": [
-    "panel-tools.js"
+    "print-flow.js"
    ],
    "belongs_to": {
-    "BRIEF_R1061-D2-3-DISPATCH.md": [
+    "BRIEF_R973-D9-DISPATCH-DUE-WITHIN.md": [
      "YES 4",
      "BUILD 2"
     ]
    }
   },
   {
-   "what": "The hello carries 'profile': an id made once per Chrome profile and kept (kcProfileId); no business is sent because Dispatch holds none",
+   "what": "Cutoff box: the time in 24-hour and the part of the day beside it; 00:00 to 05:59 asked on the first Save and saved on the second, not asked again when already saved",
    "files": [
-    "ai-drive.js"
+    "panel-print-ui.js",
+    "panel-print.js"
    ],
    "belongs_to": {
-    "BRIEF_R1061-D2-3-DISPATCH.md": [
-     "YES 7",
+    "BRIEF_R973-D9-DISPATCH-DUE-WITHIN.md": [
+     "YES 5",
      "BUILD 3"
     ]
    }
   },
   {
-   "what": "Dispatch tells the Bridge each platform's print times, next print and labels due (message {plan: [...]}) when connected, when print times or the next print change, and when a print run ends",
+   "what": "MCP: dispatch_set_cutoff refuses 00:00 to 05:59 unless at_night is true (not when already saved); new dispatch_settings reads and sets due within per portal and Flipkart's Mark RTD with the screen's checks",
    "files": [
     "ai-drive.js"
    ],
    "belongs_to": {
-    "BRIEF_R1061-D2-3-DISPATCH.md": [
+    "BRIEF_R973-D9-DISPATCH-DUE-WITHIN.md": [
      "YES 1",
      "BUILD 4"
     ]
    }
   },
   {
-   "what": "The same plan message is also sent when a cutoff (kcCutoff) changes; the brief names only a change of print times and the end of a print run. A cutoff change moves the next print time, which is in the message",
-   "files": [
-    "ai-drive.js"
-   ],
-   "belongs_to": {
-    "BRIEF_R1061-D2-3-DISPATCH.md": [
-     "BUILD 4"
-    ]
-   }
-  },
-  {
-   "what": "New file turn.js, loaded by background.js before the print flow: asks the Bridge's queue {turn:'ask'} with kind and profile, waits for 'go' (asks again in 1 to 20 s on 'wait'), renews every 20 s, sends 'done' however the work ends; no Bridge, one older than 0.1.5 or an answer not understood = Dispatch's own rules; Bridge gone while waiting = own rules after 2 minutes; turn given away = away(), and again() waits for it once more",
-   "files": [
-    "turn.js",
-    "background.js",
-    "ai-drive.js"
-   ],
-   "belongs_to": {
-    "BRIEF_R1061-D2-3-DISPATCH.md": [
-     "YES 1",
-     "BUILD 5"
-    ]
-   }
-  },
-  {
-   "what": "A print or round he started by hand says so in its ask (byPerson: true). The brief does not name this field; it says a print and an accept 'say so' to go first",
-   "files": [
-    "turn.js",
-    "print-flow.js",
-    "background.js"
-   ],
-   "belongs_to": {
-    "BRIEF_R1061-D2-3-DISPATCH.md": [
-     "BUILD 5"
-    ]
-   }
-  },
-  {
-   "what": "A print asks the queue before it starts; one the Bridge refuses because another profile prints for the business prints nothing, ends its run record and puts the Bridge's own why in the run log; the print waits for its turn again before the accept step and before the label walk when the turn was given away",
-   "files": [
-    "print-flow.js"
-   ],
-   "belongs_to": {
-    "BRIEF_R1061-D2-3-DISPATCH.md": [
-     "YES 1",
-     "BUILD 5"
-    ]
-   }
-  },
-  {
-   "what": "A check-in round asks the queue first (as 'accept' when accepting is on, else 'checkin'); told to give way it stops before the next site and comes back as after a print; it keeps the turn while its accept runs go on, up to 10 minutes",
-   "files": [
-    "background.js"
-   ],
-   "belongs_to": {
-    "BRIEF_R1061-D2-3-DISPATCH.md": [
-     "YES 1",
-     "BUILD 5"
-    ]
-   }
-  },
-  {
-   "what": "The print's run record is written before it waits in the queue, so a reload or restart in the wait still offers it",
-   "files": [
-    "print-flow.js"
-   ],
-   "belongs_to": {
-    "BRIEF_R1061-D2-3-DISPATCH.md": [
-     "YES 1",
-     "BUILD 5"
-    ]
-   },
-   "note": "repair of review finding (pass 1, 3600ffa)"
-  },
-  {
-   "what": "The queue wait never goes past 10 minutes (then own rules), makes a Chrome call before every sleep so the worker is not stopped, and 'no_bridge' after the Bridge has answered counts as the Bridge gone (own rules after 2 minutes)",
-   "files": [
-    "turn.js"
-   ],
-   "belongs_to": {
-    "BRIEF_R1061-D2-3-DISPATCH.md": [
-     "YES 1",
-     "BUILD 5"
-    ]
-   },
-   "note": "repair of review finding (pass 1, 3600ffa)",
-   "ruling": "D1827 point 2 (Control, 23 Dec): the cap ends one wait only, then the print goes ahead by Dispatch own rules (turn.js:28, then printTakeTurn as 1.8.15); it never gives the print up"
-  },
-  {
-   "what": "One round asks at a time: a second one is not doubled, and one he or his AI asked for meanwhile runs right after the first",
-   "files": [
-    "background.js"
-   ],
-   "belongs_to": {
-    "BRIEF_R1061-D2-3-DISPATCH.md": [
-     "YES 1",
-     "BUILD 5"
-    ]
-   },
-   "note": "repair of review finding (pass 1, 3600ffa)"
-  },
-  {
-   "what": "A timed round that waited for its turn checks again that he is not using the computer before it starts (3 idle minutes, as 1.8.15)",
-   "files": [
-    "background.js"
-   ],
-   "belongs_to": {
-    "BRIEF_R1061-D2-3-DISPATCH.md": [
-     "YES 1",
-     "BUILD 5"
-    ]
-   },
-   "note": "repair of review finding (pass 2, 97997ad)"
-  },
-  {
-   "what": "A round does not hold the turn for its accept runs past a print of this profile, and opens no accept runs once told to give way",
-   "files": [
-    "background.js"
-   ],
-   "belongs_to": {
-    "BRIEF_R1061-D2-3-DISPATCH.md": [
-     "YES 1",
-     "BUILD 5"
-    ]
-   },
-   "note": "repair of review finding (pass 2, 97997ad)"
-  },
-  {
-   "what": "'no_bridge' before the Bridge has ever answered means it is not running: own rules at once, not 2 minutes late",
-   "files": [
-    "turn.js"
-   ],
-   "belongs_to": {
-    "BRIEF_R1061-D2-3-DISPATCH.md": [
-     "YES 1",
-     "BUILD 5"
-    ]
-   },
-   "note": "repair of review finding (pass 2, 97997ad)"
-  },
-  {
-   "what": "turnSend's early return for no connection or an old Bridge is removed: every caller checks first and a missing connection is caught as no answer",
-   "files": [
-    "turn.js"
-   ],
-   "belongs_to": {
-    "BRIEF_R1061-D2-3-DISPATCH.md": [
-     "YES 1",
-     "BUILD 5"
-    ]
-   },
-   "note": "repair of proving finding (a line that did nothing, e6e1506)"
-  },
-  {
-   "what": "A hidden Flipkart page at print time: the labels walk that fails with 'page: hidden' is tried again after 1, 4 and 5 minutes with its tab and window brought to the front, then today's failure; Meesho and other faults are not tried again",
-   "files": [
-    "print-flow.js"
-   ],
-   "belongs_to": {
-    "BRIEF_R1061-D2-3-DISPATCH.md": [
-     "YES 5",
-     "BUILD 7"
-    ]
-   }
-  },
-  {
-   "what": "The accept page before a print that does not start accepting (Flipkart) is started again after 1, 4 and 5 minutes with its window to the front; the waits make a Chrome call every 20 s so the worker is not stopped (his D2013 (4413f82))",
-   "files": [
-    "print-flow.js"
-   ],
-   "belongs_to": {
-    "BRIEF_R1061-D2-3-DISPATCH.md": [
-     "YES 5",
-     "BUILD 7"
-    ]
-   }
-  },
-  {
-   "what": "A timed print with him at the computer at a try: no try is made, nothing comes to the front, it gives up at once as today (his D2013 and repair of review finding (pass 2, 97997ad))",
-   "files": [
-    "print-flow.js"
-   ],
-   "belongs_to": {
-    "BRIEF_R1061-D2-3-DISPATCH.md": [
-     "BUILD 7"
-    ]
-   }
-  },
-  {
-   "what": "His own Print now (panel, or the 'Print now?' notice button) tries the hidden Flipkart labels page and accept page 3 times over 10 minutes also while he uses the computer (byHand handed to acceptBeforePrint, printFront and printFrontWait)",
-   "files": [
-    "print-flow.js"
-   ],
-   "belongs_to": {
-    "BRIEF_R1061-D2-3-DISPATCH.md": [
-     "YES 5",
-     "BUILD 7"
-    ]
-   },
-   "note": "Control ruling 22 Dec (the 3-idle-minutes rule C19 is for what Dispatch starts by itself)",
-   "ruling": "D2035 (23 Dec): his answer to a question naming \"Print now tries a hidden Flipkart page 3 times\": \"you can release dispatch 1.8.18\" (tied by Control, 23 Dec)"
-  },
-  {
-   "what": "The Amazon 'cannot fetch labels yet' line is said once for each setting of the print times (kept in kcNoSourceSaid), not once a day; same words",
-   "files": [
-    "print-flow.js"
-   ],
-   "belongs_to": {
-    "BRIEF_R1061-D2-3-DISPATCH.md": [
-     "YES 6",
-     "BUILD 8"
-    ]
-   }
-  },
-  {
-   "what": "turn.js added to the zip list; the packaging check now reads every file name in an importScripts call, not only the first (turn.js had been missed); the zip check proves a left-out turn.js is caught",
-   "files": [
-    "tools/make-zip.js",
-    "tools/check.js",
-    "tools/test-zip.js"
-   ],
-   "belongs_to": {
-    "BRIEF_R1061-D2-3-DISPATCH.md": [
-     "BUILD 5"
-    ]
-   }
-  },
-  {
-   "what": "A Flipkart walk check used the fixed date '20 Dec' and failed from that day on; it now uses a date 5 days ahead. Test file only, no program line; no row in the brief names it (the brief's Run line needs every check to pass)",
-   "files": [
-    "tools/test-fk-walk.js"
-   ],
-   "needed_by": {
-    "BRIEF_R1061-D2-3-DISPATCH.md": [
-     "BUILD 7"
-    ]
-   },
-   "reason": "The brief's Run line needs every tools/test-*.js to pass before the approved builds are released; this check of the Flipkart labels walk (the walk Build 7 tries again) failed from 20 Dec by its fixed date alone. Test file only, no program line",
-   "note": "no brief row or ruling found: repair of a dated check, test file only"
-  },
-  {
-   "what": "Checks for the above: new tools/test-turn.js and tools/test-queue.js (stand-in Bridge, moved clock); test-ai-drive.js rewritten for always connected, no 60 minutes, profile, plan message, old connection ignored, the panel press answered; panel and print checks for the card, the removed line and the Amazon line",
-   "files": [
-    "tools/test-turn.js",
-    "tools/test-queue.js",
-    "tools/test-ai-drive.js",
-    "tools/test-panel.js",
-    "tools/test-panel-page.js",
-    "tools/test-print.js"
-   ],
-   "belongs_to": {
-    "BRIEF_R1061-D2-3-DISPATCH.md": [
-     "BUILD 1",
-     "BUILD 2",
-     "BUILD 3",
-     "BUILD 4",
-     "BUILD 5",
-     "BUILD 7",
-     "BUILD 8"
-    ]
-   }
-  },
-  {
-   "what": "Manual and store listing say what changed: the switch stays on until Stop, each profile connects on its own, the extension stays connected to the Bridge while the permission is given",
-   "files": [
-    "MANUAL.md",
-    "STORE-LISTING.md"
-   ],
-   "belongs_to": {
-    "BRIEF_R1061-D2-3-DISPATCH.md": [
-     "BUILD 1",
-     "BUILD 2",
-     "BUILD 3"
-    ]
-   }
-  },
-  {
-   "what": "Version 1.8.18 with its changelog entry and the zip name in the store listing",
+   "what": "Version 1.8.21, CHANGELOG entry, store zip name, update notes",
    "files": [
     "manifest.json",
+    "version.json",
     "CHANGELOG.md",
     "STORE-LISTING.md"
    ],
    "needed_by": {
-    "BRIEF_R1061-D2-3-DISPATCH.md": [
+    "BRIEF_R973-D9-DISPATCH-DUE-WITHIN.md": [
      "BUILD 1",
      "BUILD 2",
      "BUILD 3",
-     "BUILD 4",
-     "BUILD 5",
-     "BUILD 6",
-     "BUILD 7",
-     "BUILD 8"
+     "BUILD 4"
     ]
    },
-   "reason": "The approved builds go out as a new version: the repository refuses a version with no changelog entry, and the store listing names the upload file by its version. The brief gave 1.8.16; the HP ran test builds numbered 1.8.16 and 1.8.17 and Dispatch reloads itself only on a different number, so Control set 1.8.18; his D2035 releases it under that number ('you can release dispatch 1.8.18')",
-   "note": "version 1.8.18 set by Control (the HP ran test builds 1.8.16 and 1.8.17)"
-  },
-  {
-   "what": "print-flow.js keeps its Windows line endings (a tool had stripped them; no word changed)",
-   "files": [
-    "print-flow.js"
-   ],
-   "needed_by": {
-    "BRIEF_R1061-D2-3-DISPATCH.md": [
-     "BUILD 5",
-     "BUILD 7",
-     "BUILD 8"
-    ]
-   },
-   "reason": "Builds 5, 7 and 8 change print-flow.js; a tool had stripped the file's Windows line endings on the way, and putting them back keeps every line he approved no change to exactly as the live 1.8.15 has it. No word changed",
-   "note": "repair, no behaviour (44ecc7e)"
-  },
-  {
-   "what": "The round's working record: what was tried on the HP and the result",
-   "files": [
-    "release_records/WORKING_R1061-D2-3.json"
-   ],
-   "needed_by": {
-    "BRIEF_R1061-D2-3-DISPATCH.md": [
-     "BUILD 1",
-     "BUILD 2",
-     "BUILD 3",
-     "BUILD 4",
-     "BUILD 5",
-     "BUILD 6",
-     "BUILD 7",
-     "BUILD 8"
-    ]
-   },
-   "reason": "The brief's Try it section: every changed thing tried for real is written in this record, and only after PASS may the round go to review, security, proving and release (C26)",
-   "note": "the brief's Try it section (working record, C26)"
+   "reason": "check.js refuses a version not listed; the release needs the number the brief gave"
   }
  ]
 }
