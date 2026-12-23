@@ -406,6 +406,16 @@ async function acceptingTab() {
   assert.deepStrictEqual(rtd().map(r => r.checked), [false, true], 'read back after a redraw');
   rtd()[0].checked = true; rtd()[0].dispatchEvent(new p.d.defaultView.Event('change')); await wait();
   assert.strictEqual(saved.kcPrintTimes.flipkart.rtd, 'yes'); assert.strictEqual(p.said(), 'Flipkart: Mark RTD is now pressed after you confirm you got the labels.');
+  // R943 D15 (his picture, D2041) + D2087: the Amazon settings sit only in the Amazon box; Save keeps all three, a wrong one is said and not kept; due within is 1 when empty
+  const am = p.box('Amazon'), q = k => p.box('Amazon').querySelector('[aria-label="' + k + '"]'), W = 'Amazon lowest weight in grams', K = 'Amazon saved package name', Dw = 'Amazon labels for orders due within this many days';
+  assert.ok(!p.box('Meesho').querySelector('[aria-label="' + W + '"]') && !p.box('Flipkart').querySelector('[aria-label="' + Dw + '"]'));
+  assert.deepStrictEqual([q(W).value, q(K).value, q(Dw).value], ['', '', '1']); assert.match(am.textContent, /Lowest weightgramsSaved packageDue withinSave/);
+  const amSave = async (g, k, d) => { q(W).value = g; q(K).value = k; q(Dw).value = d; [...p.box('Amazon').querySelectorAll('button')].filter(b => b.textContent === 'Save')[1].click(); await wait(); };
+  await amSave('65', ' Box A ', '2'); assert.deepStrictEqual(saved.kcAmazon, { grams: 65, pack: 'Box A', due: 2 }); assert.strictEqual(p.said(), 'Amazon: settings saved.');
+  assert.deepStrictEqual([q(W).value, q(K).value, q(Dw).value], ['65', 'Box A', '2']);
+  await amSave('0', '', '2'); assert.strictEqual(p.said(), 'Amazon: Lowest weight: a whole number of grams, 1 to 30000, or empty.'); assert.strictEqual(saved.kcAmazon.grams, 65);
+  await amSave('65', 'Box A', '31'); assert.strictEqual(p.said(), 'Amazon: Due within: a whole number of days, 0 to 30.'); assert.strictEqual(saved.kcAmazon.due, 2);
+  await amSave('', '', ''); assert.deepStrictEqual(saved.kcAmazon, { grams: null, pack: '', due: 1 }, 'emptied = keep what Amazon shows, due within 1');
   await acceptingTab();
   await aiCardTab();
   await checkinsTab();
