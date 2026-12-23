@@ -1,6 +1,6 @@
 {
  "record": "security",
- "commit": "dfa0394eb7b6d93244fc722821941c365228b7c3",
+ "commit": "b5a94e60f344eb289bc7b2b5a17887b8197b4704",
  "run_at": "2026-12-22",
  "tool": "Security read of the whole change since v1.8.15 by fresh Fable 5.2 readers: on da08895, on 7698658, and the later fix diffs (7698658..97997ad, 97997ad..e6e1506) read for security inside the review passes",
  "invoked_as": "git diff v1.8.15 da08895, then git diff v1.8.15 7698658 with git diff da08895 7698658, read for what the Bridge, any process speaking to the native host, an MCP client or a seller page can reach; Bridge v0.1.7 source read beside it; the commit named here has the same program as e6e1506: after it only the working and asks records were added or changed",
