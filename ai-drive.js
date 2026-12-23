@@ -42,7 +42,25 @@ async function ask(fn, ok) {
   return ok(r);
 }
 
-async function aiCall(deps, tool, args) {
+// The tools Dispatch brings in its hello (Bridge 0.1.7, R938-B4): a Bridge then lists only these, so all 8 are here under dispatch_ names
+// (Control, 23 Dec, R943-D15). The old click_ names are still answered for a Bridge before 0.1.7; an answer uses the names it was asked by.
+const T_NONE = { type: 'object', properties: {}, additionalProperties: false }, T_SHOP = { type: 'string', enum: SHOPS }, RO = { readOnlyHint: true }, ACTS = { readOnlyHint: false, destructiveHint: true };
+const aiTool = (name, annotations, description, properties, required) => ({ name: 'dispatch_' + name, annotations, description: 'Kartaan Dispatch: ' + description, inputSchema: properties ? { type: 'object', properties, required, additionalProperties: false } : T_NONE });
+const AI_TOOLS = [
+  aiTool('status', RO, 'its version, each platform\'s cutoff, print times and next print, whether check-ins are on, the prints waiting for his answer, and anything still waiting. Call it first. Read only.'),
+  aiTool('last_runs', RO, 'what the last print runs did, newest first, in plain words. Read only.'),
+  aiTool('checkin_log', RO, 'what the last check-in rounds did on each seller site (clicked, stopped at, sign-in needed, skipped), newest first. Read only.'),
+  aiTool('set_cutoff', { readOnlyHint: false, destructiveHint: false }, 'set one platform\'s cutoff time (HH:MM, 24-hour) and how many minutes before it the reminder appears. Changes nothing on any seller page.', { platform: T_SHOP, time: { type: 'string', pattern: '^[0-2]\\d:[0-5]\\d$', maxLength: 5 }, remind_min: { type: 'integer', minimum: 0, maximum: 1439 } }, ['platform', 'time', 'remind_min']),
+  aiTool('print_now', ACTS, 'make and print one platform\'s labels, the same as the panel\'s Print now. On Amazon this BOOKS the Easy Ship pickup of every order due, a promise to hand them over: say so to him first. It waits until the seller has left the computer alone for 3 minutes. The seller still answers whether the labels came out. Returns at once; read what happened with dispatch_last_runs.', { platform: T_SHOP }, ['platform']),
+  aiTool('answer_print', ACTS, 'answer one open "Did you get N?" question, the same as Yes (got = true) or No (got = false) on the panel. dispatch_status lists them in open_questions, each with its print id and what a No means. It cannot be undone, and it commits the seller: on Flipkart a Yes also presses Mark RTD; a No prints the same labels again at the next print. Ask him first, for this very print, and never guess. Returns at once; read what happened with dispatch_last_runs.', { platform: T_SHOP, print: { type: 'string', pattern: '^\\d{13}$', maxLength: 13 }, got: { type: 'boolean' } }, ['platform', 'print', 'got']),
+  aiTool('checkin_now', ACTS, 'do one check-in round now on the seller sites he ticked, the same as the panel\'s button. If his automatic accepting is on, the round also ACCEPTS ORDERS under his own settings, which is a promise to dispatch them: say so to him before calling. It waits until the computer has been left alone for 3 minutes. Returns at once; read what happened with dispatch_checkin_log.'),
+  aiTool('amazon_settings', { readOnlyHint: false, destructiveHint: false }, 'read (no arguments) or set his two Amazon settings, as on the panel: lowest package weight in grams (1 to 30000, 0 = keep what Amazon shows) and the saved package name as Amazon lists it ("" = keep what Amazon shows). Setting takes both. Changes nothing on any seller page.', { grams: { type: 'integer', minimum: 0, maximum: 30000 }, pack: { type: 'string', maxLength: 100 } }, []),
+];
+async function aiCall(deps, name, args) {
+  const now = /^dispatch_/.test(name), r = await aiCallRun(deps, now && name !== 'dispatch_amazon_settings' ? 'click_' + name.slice(9) : name, args);
+  return now ? JSON.parse(JSON.stringify(r).replace(/\bclick_(status|last_runs|checkin_log|set_cutoff|print_now|answer_print|checkin_now)\b/g, 'dispatch_$1')) : r;
+}
+async function aiCallRun(deps, tool, args) {
   try {
     const state = await deps.getState();
     if (!state || state.on !== true) return { ok: false, error: AI_OFF };   // the switch is only what an AI may start: the Bridge connection stays (R1061)
@@ -54,7 +72,7 @@ async function aiCall(deps, tool, args) {
     else if (tool === 'dispatch_amazon_settings') {   // his two Amazon settings (R943 D15): no arguments reads them; grams and pack set both, as the panel's Save does
       const s = (await deps.saved()).kcAmazon || { grams: null, pack: '' };
       if (!args || (args.grams === undefined && args.pack === undefined)) result = { lowest_weight_grams: s.grams || null, saved_package: s.pack || '' };
-      else { const r = (typeof module !== 'undefined' ? require('./order-list.js').amazonWith : amazonWith)(args.grams, args.pack); if (r.error) throw new Error(r.error); await deps.putAmazon(r.set); result = { lowest_weight_grams: r.set.grams, saved_package: r.set.pack }; }
+      else { const r = (typeof module !== 'undefined' ? require('./order-list.js').amazonWith : amazonWith)(args.grams === 0 || args.grams === null ? '' : args.grams, args.pack); if (r.error) throw new Error(r.error); await deps.putAmazon(r.set); result = { lowest_weight_grams: r.set.grams, saved_package: r.set.pack }; }
     }
     else if (tool === 'click_print_now') {
       if (!args || !SHOPS.includes(args.platform)) throw new Error('platform must be meesho, flipkart or amazon.');
@@ -75,7 +93,7 @@ async function aiCall(deps, tool, args) {
 const aiPlan = saved => ({ plan: SHOPS.map(p => ({ platform: p, print_times: (saved.kcPrintTimes && saved.kcPrintTimes[p] && saved.kcPrintTimes[p].times) || [], next_print: iso(saved.kcPrintNext && saved.kcPrintNext[p]),
   labels_due: Object.values((saved.kcOrders || {})[p] || {}).filter(o => o && !o.made && !o.printed && !o.closed).length })) });   // told to the Bridge (WHATIF gap 1): each platform's print times, next print and labels due (orders Dispatch has seen, no label made yet)
 
-if (typeof module !== 'undefined') module.exports = { aiCall };
+if (typeof module !== 'undefined') module.exports = { aiCall, AI_TOOLS };
 else {
   let port = null, helloTimer = null, queue = Promise.resolve();
   const saved = () => chrome.storage.local.get(['kcAmazon', 'kcCutoff','kcPrintTimes','kcPrintNext','kcPrintLog','kcCheckin','kcCheckinNext','kcCheckinLog','kcRecord','kcOrders','kcCheckinWaitsPrint','kcPrintQueued',...SHOPS.flatMap(p => ['kcPrintRun_' + p, 'kcPrintAsks_' + p])]);
@@ -174,7 +192,7 @@ else {
       const msg = (chrome.runtime.lastError && chrome.runtime.lastError.message) || '';
       aiLost(msg.indexOf('not found') !== -1 ? 'missing' : msg.indexOf('forbidden') !== -1 ? 'old' : 'closed', p);
     });
-    p.postMessage({ tool: '__hello', profile: await profileId() }); helloTimer = setTimeout(() => { if (port === p) { p.disconnect(); aiLost('old', p); } }, 10000);
+    p.postMessage({ tool: '__hello', profile: await profileId(), tools: AI_TOOLS }); helloTimer = setTimeout(() => { if (port === p) { p.disconnect(); aiLost('old', p); } }, 10000);
   }
   chrome.storage.onChanged.addListener((c, area) => { if (area === 'local' && Object.keys(c).some(k => /^(kcPrintTimes|kcPrintNext|kcCutoff)$/.test(k) || (k.startsWith('kcPrintRun_') && c[k].newValue === undefined))) tellPlan().catch(err => console.log(err)); });   // new print times, or a print run that ended: told at once; not heard = told again at the next connect
   chrome.alarms.onAlarm.addListener(a => {

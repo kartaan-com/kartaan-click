@@ -1,7 +1,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
-const { aiCall } = require('../ai-drive.js');
+const { aiCall, AI_TOOLS } = require('../ai-drive.js');
 
 const AI_OFF = 'Dispatch\'s "Let my AI run Dispatch" switch is off. Ask the seller to turn it on in the Dispatch panel, Tools tab.';
 const iso = v => new Date(v).toISOString();
@@ -370,11 +370,11 @@ function boot(options = {}) {
       const env = boot(); await settle();
       assert.strictEqual(env.ports.length, 1); assert.strictEqual(env.ports[0].host, 'com.kartaan.bridge');
       const hello = env.ports[0].posted[0];
-      assert.deepStrictEqual(Object.keys(hello), ['tool', 'profile']); assert.strictEqual(hello.tool, '__hello');
+      assert.deepStrictEqual(Object.keys(hello), ['tool', 'profile', 'tools']); assert.strictEqual(hello.tool, '__hello'); assert.deepStrictEqual(hello.tools, AI_TOOLS, 'Dispatch brings its tools (Bridge 0.1.7)');
       assert.match(hello.profile, UUID); assert.ok(hello.profile.length <= 60 && !/[\u0000-\u001f\u007f]/.test(hello.profile));
       assert.strictEqual(env.localData.kcProfileId, hello.profile);
       const again = boot({ localData: env.localData }); await settle();
-      assert.deepStrictEqual(again.ports[0].posted[0], { tool: '__hello', profile: hello.profile }, 'the same profile id after a reload');
+      assert.deepStrictEqual(again.ports[0].posted[0], { tool: '__hello', profile: hello.profile, tools: AI_TOOLS }, 'the same profile id after a reload');
       assert.ok(env.alarmCreates.some(a => a.name === 'kcAiTick' && a.info.periodInMinutes === 1), 'the one-minute alarm runs with the switch off too');
       const other = boot(); await settle();
       assert.notStrictEqual(other.ports[0].posted[0].profile, hello.profile, 'another Chrome profile makes its own id');
@@ -566,10 +566,25 @@ function boot(options = {}) {
       assert.deepStrictEqual(am.calls, [['amazon', { grams: 65, pack: 'Box A' }]]);
       const set = act({ saved: async () => ({ kcAmazon: { grams: 65, pack: 'Box A' } }) });
       assert.deepStrictEqual((await aiCall(set.deps, 'dispatch_amazon_settings', null)).result, { lowest_weight_grams: 65, saved_package: 'Box A' });
-      for (const bad of [{ grams: 0 }, { grams: 1.5 }, { grams: 30001 }, { grams: 'x' }, { pack: 'a'.repeat(101) }, { pack: 'a\nb' }]) {
+      for (const bad of [{ grams: -1 }, { grams: 1.5 }, { grams: 30001 }, { grams: 'x' }, { pack: 'a'.repeat(101) }, { pack: 'a\nb' }]) {
         const b = act({ putAmazon: async o => b.calls.push(o) }); assert.strictEqual((await aiCall(b.deps, 'dispatch_amazon_settings', bad)).ok, false, JSON.stringify(bad)); assert.deepStrictEqual(b.calls, []);
       }
       const amOff = act({ putAmazon: async o => amOff.calls.push(o) }, { on: false }); assert.deepStrictEqual(await aiCall(amOff.deps, 'dispatch_amazon_settings', { grams: 65 }), { ok: false, error: AI_OFF }); assert.deepStrictEqual(amOff.calls, []);
+      // R943-D15 (Control, 23 Dec): the 8 tools brought in the hello, all dispatch_, inside Bridge 0.1.7's limits; the old click_ names answer as before
+      assert.deepStrictEqual(AI_TOOLS.map(t => t.name), ['dispatch_status', 'dispatch_last_runs', 'dispatch_checkin_log', 'dispatch_set_cutoff', 'dispatch_print_now', 'dispatch_answer_print', 'dispatch_checkin_now', 'dispatch_amazon_settings']);
+      const words = { object: ['properties', 'required', 'additionalProperties'], string: ['pattern', 'maxLength', 'enum'], integer: ['minimum', 'maximum'], boolean: [] };
+      for (const t of AI_TOOLS) {
+        assert.ok(t.description.length <= 1000 && !/[\u0000-\u001f]/.test(t.description) && !/click_/.test(t.description), t.name);
+        assert.ok(!(t.annotations.readOnlyHint && t.annotations.destructiveHint), t.name);
+        for (const s of [t.inputSchema, ...Object.values(t.inputSchema.properties)]) for (const k of Object.keys(s)) assert.ok(k === 'type' || words[s.type].includes(k), t.name + ' ' + k);
+        for (const s of Object.values(t.inputSchema.properties)) if (s.pattern) assert.ok(s.maxLength && !/[|]/.test(s.pattern), t.name);
+      }
+      assert.ok(JSON.stringify(AI_TOOLS).length < 65536);
+      { const d = act(), c = act(); const rd = await aiCall(d.deps, 'dispatch_print_now', { platform: 'meesho' }), rc = await aiCall(c.deps, 'click_print_now', { platform: 'meesho' });
+        assert.deepStrictEqual(d.calls, c.calls); assert.match(rd.result.next, /dispatch_last_runs/); assert.match(rc.result.next, /click_last_runs/, 'an old name gets the old words'); }
+      assert.strictEqual((await aiCall(act().deps, 'dispatch_answer_print', { platform: 'meesho', print: 'x', got: true })).error, 'print must be the id dispatch_status gives in open_questions.');
+      assert.deepStrictEqual(await aiCall(act().deps, 'dispatch_nothing', {}), { ok: false, error: 'Dispatch has no tool called that.' });
+      { const z = act({ saved: async () => ({ kcAmazon: { grams: 65, pack: 'Box A' } }), putAmazon: async o => z.calls.push(o) }); assert.deepStrictEqual((await aiCall(z.deps, 'dispatch_amazon_settings', { grams: 0, pack: '' })).result, { lowest_weight_grams: null, saved_package: '' }, '0 = keep what Amazon shows'); }
       const w = act({ waiting: async () => ['check-in round'] });
       assert.deepStrictEqual((await aiCall(w.deps, 'click_status', {})).result.waiting_for_the_seller_to_leave_the_computer, ['check-in round']);
     }
