@@ -388,6 +388,7 @@ async function acceptingTab() {
   await p.save('Meesho', '02:00', '30'); assert.strictEqual(saved.kcCutoff.meesho.time, '02:00'); assert.strictEqual(p.said(), 'Meesho: cutoff saved.');
   await p.save('Meesho', '02:00', '10'); assert.strictEqual(saved.kcCutoff.meesho.remindMin, 10, 'the night time already saved is not asked again');
   await p.save('Flipkart', '00:00', '5'); assert.match(p.said(), /^Flipkart: 00:00 is at midnight\. If you meant noon, pick 12:00 PM\. To keep 00:00 at midnight, press Save again\.$/); assert.ok(!saved.kcCutoff.flipkart);
+  await p.save('Flipkart', '00:30', '5'); assert.strictEqual(p.said(), 'Flipkart: 00:30 is at night. If you meant the afternoon, pick 12:30 PM. To keep 00:30 at night, press Save again.');
   await p.save('Flipkart', '12:00', '5'); assert.strictEqual(saved.kcCutoff.flipkart.time, '12:00', 'noon is saved on the first press');
   // R967 (his picture, D2067): Mark RTD's choice only on the Flipkart box, after the labels are confirmed by default, the warning always shown
   const rtd = () => [...p.box('Flipkart').querySelectorAll('input[type=radio]')];

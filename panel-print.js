@@ -49,7 +49,7 @@ function dayPart(t) {
 function nightAsk(name, t) {
   if (!dayPart(t) || t >= '06:00') return '';
   const mid = t === '00:00', when = mid ? 'at midnight' : 'at night';
-  return name + ': ' + t + ' is ' + when + '. If you meant ' + (mid ? 'noon, pick 12:00 PM' : 'the afternoon, pick ' + t + ' PM') + '. To keep ' + t + ' ' + when + ', press Save again.';
+  return name + ': ' + t + ' is ' + when + '. If you meant ' + (mid ? 'noon, pick 12:00 PM' : 'the afternoon, pick ' + (t < '01:00' ? '12' + t.slice(2) : t) + ' PM') + '. To keep ' + t + ' ' + when + ', press Save again.';
 }
 
 // The cropper line: what the last run that reached it found. It is not asked about by itself: nothing is sent to it except to make labels.

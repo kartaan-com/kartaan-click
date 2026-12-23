@@ -374,16 +374,21 @@ async function printStartRun(p, at, since, byHand, only, turn) {
     const orderIds = came ? came.orderIds : fetched ? kept.filter(id => typeof id === 'string' && !r.alreadyPrinted.includes(id))
       : r.rows.filter(o => o && typeof o.orderId === 'string' && !r.alreadyPrinted.includes(o.orderId)).map(o => o.orderId);
     const rec = { at, paper: Date.now(), orderIds, n: r.count.ordersOut, ...(got && !Array.isArray(got) && got.markJob ? { mark: { ...got.markJob, ordersOut: r.count.ordersOut, leftOut: (r.leftOut || []).length } } : {}), msg: 'Printed ' + r.count.ordersOut + ' — did you get ' + r.count.ordersOut + '? ' + askNo(p) + ' ' + r.count.text + (got && !Array.isArray(got) && got.note ? ' ' + got.note : '') + (came && came.note ? ' ' + came.note : '') + (after ? ' ' + after : '') + (r.notRecorded ? ' NOT in your order record yet: ' + r.notRecorded + '. Dispatch sends it again by itself.' : '') };
-    // R967: "straight after printing" presses Mark RTD now, on a print that went to the printer; his answer then only marks the labels printed.
-    if (rec.mark && ((saved[PRINT_KEY] || {})[p] || {}).rtd === 'print' && typeof fkwMarkAfterYes === 'function') {
-      const marked = await fkwMarkAfterYes({ ...rec.mark, late: false }), all = /^Mark RTD pressed on (\d+) of \1 order/.exec(marked);
-      delete rec.mark; rec.rtd = 'print'; rec.msg += ' Straight after printing: ' + marked;
-      if (all && Number(all[1]) === orderIds.length) await printList(p, orderIds, { rtd: Date.now() });
-    }
+    // R967: "straight after printing" presses Mark RTD once the print is recorded (a stop mid-press loses no question); his answer then only marks
+    // the labels printed. Only when printing straight away: with 'box' nothing is on paper until he presses Print, so it waits for his Yes. Read now, not at the run's start.
+    const job = rec.mark, now = job && mode !== 'box' && typeof fkwMarkAfterYes === 'function' && (((await chrome.storage.local.get(PRINT_KEY))[PRINT_KEY] || {})[p] || {}).rtd === 'print';
+    if (now) { delete rec.mark; rec.rtd = 'print'; }
     await askAdd(p, rec);
     await printList(p, orderIds, { made: Date.now() });
-    await printNote(p, rec.msg, 'ok');
+    await printNote(p, rec.msg + (now ? ' Pressing Mark RTD now, straight after printing; if no line follows, press it yourself on Flipkart > Pending RTD.' : ''), 'ok');
     printRecord();   // after the labels are on paper, never before
+    if (now) {
+      const marked = await fkwMarkAfterYes({ ...job, late: false }), all = /^Mark RTD pressed on (\d+) of \1 order/.exec(marked);
+      if (all && Number(all[1]) === orderIds.length) await printList(p, orderIds, { rtd: Date.now() });
+      await printNote(p, 'Straight after printing: ' + marked);
+      const list = await asksGet(p), a = list.find(x => x.at === at);   // what the press did, for a No and the question's words
+      if (a) { a.rtdSaid = marked; await asksPut(p, list); }
+    }
     return askShow(p);
   } catch (e) {
     if (e && e.used) return printWait(p, at, since);   // he came back before any label was made: wait for 3 idle minutes again (N063)
@@ -447,7 +452,7 @@ const printClick = (id, button) => printSerial(async () => {
     if (list.length === 1) return askAnswer(p, list[0].at, button === 0);
     // "Yes, got them all": each print marked printed, newest first, then ONE Mark RTD for all of them (Flipkart), counted from before the oldest print.
     const jobs = list.map(a => a.mark).filter(Boolean), sum = k => jobs.reduce((n, j) => n + (j[k] || 0), 0);
-    const all = { job: jobs.length ? { ...jobs[0], ordersOut: sum('ordersOut'), leftOut: sum('leftOut') } : null, ids: list.flatMap(a => a.orderIds) };
+    const all = { job: jobs.length ? { ...jobs[0], ordersOut: sum('ordersOut'), leftOut: sum('leftOut') } : null, ids: list.filter(a => a.rtd !== 'print').flatMap(a => a.orderIds) };   // a print pressed straight after printing is not in this press
     for (const a of [...list].reverse()) if (!(await askAnswer(p, a.at, true, '', a === list[0] ? all : { job: null })).ok) return; return;
   }
   const rec = await runGet(p);
@@ -490,7 +495,7 @@ async function askAnswer(p, at, got, by = '', all = null) {
   if (pressed && Number(pressed[1]) === ids.length) await printList(p, ids, { rtd: Date.now() });
   printRecord();
   if (marked) await printSay(printName(p), marked);
-  if (!got) await printSay(printName(p), 'Not marked as printed. ' + (rec.rtd === 'print' ? 'Mark RTD was already pressed straight after printing: these orders are on Flipkart\'s Ready to Dispatch. Print their labels from your Downloads folder before the courier comes.' : p === 'flipkart' ? 'Mark RTD was not pressed: the order(s) wait on Flipkart > Pending RTD.' + (takes.length ? ' Nor for the print(s) from ' + hm(Math.min(...takes)) + ' on that you answered Yes to: press it yourself for those too.' : '') : 'Dispatch prints these labels again at the next print, so do not print them yourself.'));
+  if (!got) await printSay(printName(p), 'Not marked as printed. ' + (rec.rtd === 'print' ? 'Straight after printing: ' + (rec.rtdSaid || 'Mark RTD was being pressed; check Flipkart > Pending RTD.') + ' Every order on Flipkart\'s Ready to Dispatch needs its label printed from your Downloads folder before the courier comes.' : p === 'flipkart' ? 'Mark RTD was not pressed: the order(s) wait on Flipkart > Pending RTD.' + (takes.length ? ' Nor for the print(s) from ' + hm(Math.min(...takes)) + ' on that you answered Yes to: press it yourself for those too.' : '') : 'Dispatch prints these labels again at the next print, so do not print them yourself.'));
   return { ok: true, said: marked };
 }
 
