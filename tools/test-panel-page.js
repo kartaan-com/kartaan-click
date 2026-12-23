@@ -376,6 +376,15 @@ async function acceptingTab() {
   assert.strictEqual(p.said(), 'Flipkart: cutoff removed.');
   await p.save('Amazon', '', '');
   assert.strictEqual(p.said(), 'Amazon: Pick a time first.');
+  // R943 D15 (his picture, D2041): the two Amazon settings, only on the Amazon box, empty by default; Save keeps them, a wrong one is said and not kept
+  const am = p.box('Amazon'), grams = am.querySelector('[aria-label="Amazon lowest weight in grams"]'), pack = am.querySelector('[aria-label="Amazon saved package name"]');
+  assert.ok(!p.box('Meesho').querySelector('[aria-label="Amazon lowest weight in grams"]'));
+  assert.deepStrictEqual([grams.value, pack.value], ['', '']); assert.match(am.textContent, /Lowest weight.*grams.*Saved package.*Empty = keep what Amazon shows\./);
+  const amSave = async (g, k) => { const a = p.box('Amazon'); a.querySelector('[aria-label="Amazon lowest weight in grams"]').value = g; a.querySelector('[aria-label="Amazon saved package name"]').value = k; [...a.querySelectorAll('button')].filter(b => b.textContent === 'Save')[1].click(); await wait(); };
+  await amSave('65', ' Box A '); assert.deepStrictEqual(saved.kcAmazon, { grams: 65, pack: 'Box A' }); assert.strictEqual(p.said(), 'Amazon: settings saved.');
+  assert.deepStrictEqual([p.box('Amazon').querySelector('[aria-label="Amazon lowest weight in grams"]').value, p.box('Amazon').querySelector('[aria-label="Amazon saved package name"]').value], ['65', 'Box A']);
+  await amSave('0', ''); assert.strictEqual(p.said(), 'Amazon: Lowest weight: a whole number of grams, 1 to 30000, or empty.'); assert.strictEqual(saved.kcAmazon.grams, 65);
+  await amSave('', ''); assert.deepStrictEqual(saved.kcAmazon, { grams: null, pack: '' }, 'emptied = keep what Amazon shows');
   const muted = await page({}, 'denied');
   assert.ok(!muted.tabs[1].classList.contains('p-tab--dot'), 'no dot when nothing needs a cutoff');
   await muted.save('Amazon', '10:00', '');
