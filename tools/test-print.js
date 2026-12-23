@@ -604,6 +604,27 @@ async function check(name, fn) {
     assert.deepStrictEqual(await answerFrom(yes), { ok: false, reason: 'That print is already answered.' }); assert.strictEqual(marks.length, 1);
     delete global.fkwMarkAfterYes;
   });
+  await check('R967: Mark RTD "straight after printing" is pressed once, at the print; a Yes only marks printed, a No says to print from Downloads', async () => {
+    for (const got of [true, false]) {
+      const marks = []; global.fkwMarkAfterYes = async job => { marks.push(job); return 'Mark RTD pressed on 1 of 1 order(s).'; };
+      await setup(['18:00'], ['flipkart']); store.kcPrintTimes.flipkart.rtd = 'print';
+      P.printSources.flipkart = async () => ({ files: [{ name: 'l.pdf', base64: 'JVBERg==' }], markJob: { before: [], labels: 1 } }); bridgeImpl = async () => answer(['A']);
+      await main('flipkart', T(15, 18, 0));
+      assert.strictEqual(marks.length, 1, 'pressed at the print'); assert.strictEqual(marks[0].late, false); assert.match(Q('flipkart').msg, / Straight after printing: Mark RTD pressed on 1 of 1 order\(s\)\.$/); assert.strictEqual(Q('flipkart').mark, undefined);
+      const r = await answerFrom({ platform: 'flipkart', print: String(Q('flipkart').at), got });
+      assert.strictEqual(r.ok, true); assert.strictEqual(marks.length, 1, 'never pressed twice');
+      if (got) assert.deepStrictEqual(await marked('flipkart', ['A']), ['A']);
+      else assert.ok(said.some(s => /Not marked as printed\. Mark RTD was already pressed straight after printing: these orders are on Flipkart's Ready to Dispatch\. Print their labels from your Downloads folder before the courier comes\./.test(JSON.stringify(s))), JSON.stringify(said));
+      delete global.fkwMarkAfterYes;
+    }
+    const marks = []; global.fkwMarkAfterYes = async job => { marks.push(job); return 'x'; };
+    await setup(['18:00'], ['flipkart']); store.kcPrintTimes.flipkart.rtd = 'print'; bridgeImpl = async () => ({ ok: false, reason: 'busy' });
+    P.printSources.flipkart = async () => ({ files: [{ name: 'l.pdf', base64: 'JVBERg==' }], markJob: { before: [], labels: 1 } });
+    await main('flipkart', T(15, 18, 0)); assert.strictEqual(marks.length, 0, 'a print that did not reach the printer presses nothing');
+    await setup(['18:00'], ['flipkart']); P.printSources.flipkart = async () => ({ files: [{ name: 'l.pdf', base64: 'JVBERg==' }], markJob: { before: [], labels: 1 } }); bridgeImpl = async () => answer(['A']);
+    await main('flipkart', T(15, 18, 0)); assert.strictEqual(marks.length, 0, 'the default waits for his Yes'); assert.ok(Q('flipkart').mark);
+    delete global.fkwMarkAfterYes;
+  });
   await check('R975: the panel and the pop-up answered at the same moment: one answer counts', async () => {
     await setup(); await main('meesho', T(15, 18, 0)); const id = idOf('meesho'), print = String(Q('meesho').at);
     handlers.button(id, 0); const r = await answerFrom({ platform: 'meesho', print, got: false }); await settle();

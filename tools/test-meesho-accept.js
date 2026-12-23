@@ -59,5 +59,14 @@ let n = 0; const ok = name => { n++; console.log('ok ' + name); };
   w.c.Date.now = () => 1; w.c.pendingCount = () => 1; w.c.readRows = () => ({ rows: [{}], error: null }); w.c.rowsNow = () => [{ sku: 'S' }]; w.c.getState = async () => ({ running: true, batchFails: 2 });
   assert.strictEqual(await w.c.settleBatch({}), 'stop'); assert.ok(w.logs.some(l => /3 batches in a row cleared nothing\. Look at these orders by hand: 123456789\./.test(l)), w.logs.join('|'));
   ok('order numbers go on the list at the press, and are named when Accept keeps failing');
+
+  // R973: each portal's accept run reads its own "due within"; one with no number of its own keeps the older single number, then 1.
+  const rulesOn = async (host, saved) => { const r = { location: { hostname: host }, chrome: { storage: { local: { get: async () => ({ kcAutoAccept: saved }) } } } }; r.window = r; vm.createContext(r);
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '../content/kc-accept-rules.js'), 'utf8'), r); return (await r.KC_ACCEPT.settings()).dueWithinDays; };
+  const both = { dueWithinDays: 2, dueDays: { meesho: 3, flipkart: 0 } };
+  assert.strictEqual(await rulesOn('supplier.meesho.com', both), 3); assert.strictEqual(await rulesOn('seller.flipkart.com', both), 0, '0 is a number of its own, not "none"');
+  assert.strictEqual(await rulesOn('seller.flipkart.com', { dueWithinDays: 2, dueDays: { meesho: 3 } }), 2); assert.strictEqual(await rulesOn('supplier.meesho.com', { dueWithinDays: 2 }), 2);
+  assert.strictEqual(await rulesOn('supplier.meesho.com', undefined), 1);
+  ok('due within: each portal its own number, the older single number carried over, 1 when nothing is saved');
   console.log(n + ' checks passed');
 })().catch(e => { console.error('FAILED', e); process.exit(1); });

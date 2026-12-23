@@ -3,6 +3,10 @@
 Newest first. Every released version has an entry here — the repository refuses a
 change whose version is not listed.
 
+## 1.8.21 — 23 December 2026
+
+**Due within, per portal.** On the Accepting tab, Meesho and Flipkart each have their own "Accept orders due within N day(s)"; a number saved before carries over to both. **When Mark RTD is pressed.** The Flipkart box on the Printing tab has a choice: after you confirm you got the labels (as before, the default) or straight after printing, with a warning that a jammed or missed print still gets marked. **A cutoff that cannot be misread.** Beside every cutoff box the time is written out (for example "= 14:00, in the afternoon"), and a time from 00:00 to 05:59 is asked about before it is saved. Your AI app can read and set all three through MCP (dispatch_settings, and at_night on dispatch_set_cutoff).
+
 ## 1.8.20 — 23 December 2026
 
 **Amazon labels.** At an Amazon print time Dispatch reads every page of Easy Ship > Unshipped, books the pickup of every order that must ship by the cutoff (late ones first, at the earliest slot), fetches the labels Amazon makes, and prints them through the Label Cropper as for Meesho and Flipkart, then asks "did you get N?". Two new Amazon settings on the Printing tab: the lowest weight in grams and the saved package name (empty = keep what Amazon shows). Every order left out is named with the reason; Self Ship orders are left alone. An order is never booked twice: if the print fails, its labels are fetched again from Amazon at the next print. If Amazon is signed out, Dispatch tries once to sign in with what Chrome has saved. A print that has not ended 30 minutes after it started is given up, the run list says why, and the next prints and check-ins go on. The old "cannot fetch Amazon labels yet" line is gone.

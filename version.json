@@ -1,5 +1,5 @@
 {
-  "version": "1.8.20",
+  "version": "1.8.21",
   "url": "https://github.com/kartaan-com/kartaan-click/releases/latest/download/kartaan-click.zip",
-  "notes": "Amazon labels: at an Amazon print time Dispatch books the Easy Ship pickup of every order due, fetches the labels and prints them. A print stuck for 30 minutes is given up and the panel says why."
+  "notes": "Accepting: due within set per portal. Flipkart: choose when Mark RTD is pressed. Cutoff: the time is written out beside its box, and a night time is asked about before it is saved."
 }
