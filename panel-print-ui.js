@@ -2,7 +2,7 @@
 // What each box shows comes from panel-print.js; the page helpers (el, button, tile, state, store) are panel.js's.
 'use strict';
 
-const PRINT_KEYS = ['kcPrintTimes', 'kcCutoff', 'kcPrintNext', 'kcPrintLog', 'kcReloadedTo', 'kcRecord', 'kcOrders', 'kcCheckinWaitsPrint', 'kcPrintQueued', 'kcPrintStop', 'kcPrintRun_meesho', 'kcPrintRun_flipkart', 'kcPrintRun_amazon', 'kcPrintAsks_meesho', 'kcPrintAsks_flipkart', 'kcPrintAsks_amazon'];
+const PRINT_KEYS = ['kcAmazon', 'kcPrintTimes', 'kcCutoff', 'kcPrintNext', 'kcPrintLog', 'kcReloadedTo', 'kcRecord', 'kcOrders', 'kcCheckinWaitsPrint', 'kcPrintQueued', 'kcPrintStop', 'kcPrintRun_meesho', 'kcPrintRun_flipkart', 'kcPrintRun_amazon', 'kcPrintAsks_meesho', 'kcPrintAsks_flipkart', 'kcPrintAsks_amazon'];
 const nameOf = p => p.charAt(0).toUpperCase() + p.slice(1);
 const when = ms => new Date(ms).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const COLOUR = { meesho: '--meesho', flipkart: '--flipkart', amazon: '--amazon' };
@@ -59,6 +59,22 @@ function printPress(p, label, cls, only, said) {
 // R1219 / D2085: one box for each platform whose print stopped, until a print for it works.
 const stopBoxes = (saved, said) => Object.entries(saved.kcPrintStop || {}).map(([p, x]) => el('div', 'p-stop', null, [el('h3', 'p-stop-name', nameOf(p) + ' stopped'), el('p', '', x.text), printPress(p, 'Print now', 'k-button--main', 0, said)]));
 
+// His Amazon settings (D2041 weight and package, D2087 due within), as rows of the Amazon box's grid: label, box, then a word or Save. Typed and not saved yet is kept through a redraw, as the cutoff is.
+function amazonCells(saved, said) {
+  const s = saved.kcAmazon || {}, grams = el('input', 'k-control'), pack = el('input', 'k-control'), due = el('input', 'k-control');
+  grams.type = 'number'; grams.min = 1; grams.max = 30000; grams.setAttribute('aria-label', 'Amazon lowest weight in grams'); pack.maxLength = 100; pack.setAttribute('aria-label', 'Amazon saved package name');
+  due.type = 'number'; due.min = 0; due.max = 30; due.setAttribute('aria-label', 'Amazon labels for orders due within this many days'); due.title = 'Labels are printed only for orders that must ship within this many days (0 = today, 1 = today and tomorrow). Later orders are left for a later print.';
+  [grams.value, pack.value, due.value] = typed.amazon || [s.grams || '', s.pack || '', Number.isInteger(s.due) ? s.due : 1];
+  for (const box of [grams, pack, due]) box.addEventListener('input', () => { typed.amazon = [grams.value, pack.value, due.value]; });
+  const save = button('Save', 'k-button--quiet k-button--small', async () => {
+    const r = amazonWith(grams.value, pack.value), d = dueWithin(due.value);
+    if (r.error || d.error) { said.textContent = 'Amazon: ' + (r.error || d.error); return; }
+    delete typed.amazon; await chrome.storage.local.set({ kcAmazon: { ...r.set, due: d.days } }); said.textContent = 'Amazon: settings saved.';
+  });
+  return [el('span', 'p-label', 'Lowest weight'), grams, el('span', 'l', 'grams'), el('span', 'p-label', 'Saved package'), pack, el('span'), el('span', 'p-label', 'Due within'), due, save,
+    el('span', 'wd', 'Labels only for orders due within this many days; the pickup is booked at the earliest slot. Empty weight or package = keep what Amazon shows.')];
+}
+
 function platformBox(p, saved, said, pop) {
   const v = platformView(saved, p, when);
   const chips = v.times.map(t => el('span', 'p-chip', t, [button('✕', 'k-button--quiet k-button--small', async () => { await savePrintTimes(p, { times: removeTime(v.times, t) }); })]));
@@ -75,10 +91,10 @@ function platformBox(p, saved, said, pop) {
     said.textContent = 'Flipkart: marking RTD…';
     chrome.runtime.sendMessage({ type: 'KC_FK_MARK_NOW' }, r => { void chrome.runtime.lastError; said.textContent = 'Flipkart: ' + (r && r.ok ? 'Mark RTD pressed on ' + r.marked + ' order (' + r.sku + ').' : ((r && r.reason) || 'Dispatch did not answer.')); });
   })] : [];
-  const box = el('div', 'p-platform n', null, [el('div', 'p-platform-name', nameOf(p)), ...cutoffCells(p, v, said),
+  const box = el('div', 'p-platform n' + (p === 'amazon' ? ' amz' : ''), null, [el('div', 'p-platform-name', nameOf(p)), ...cutoffCells(p, v, said),
     el('span', 'p-label', 'Print times'), input, add, el('span', 'c', null, chips),
     el('span', 'l', 'Next print'), el('span', 'v', v.next), el('span', 'l', 'Last print run'), el('span', 'v', v.last),
-    ...(p === 'flipkart' ? rtdCells(saved, said, pop) : [el('span', 'e')]), el('div', 'a', null, [now, ...testOne, ...markNow])]);
+    ...(p === 'flipkart' ? rtdCells(saved, said, pop) : p === 'amazon' ? amazonCells(saved, said) : [el('span', 'e')]), el('div', 'a', null, [now, ...testOne, ...markNow])]);
   box.style.borderLeft = '4px solid var(' + COLOUR[p] + ')';
   return box;
 }

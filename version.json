@@ -1,5 +1,5 @@
 {
-  "version": "1.8.22",
+  "version": "1.8.23",
   "url": "https://github.com/kartaan-com/kartaan-click/releases/latest/download/kartaan-click.zip",
   "notes": "A stopped print is tried once more by itself after 5 minutes, with a stop box on the Printing tab and a mark on the toolbar button until a print works. Meesho's label pop-up is passed with Got it. A tidier Printing tab."
 }

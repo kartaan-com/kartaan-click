@@ -124,11 +124,11 @@ test('a round due 9 minutes before a print time waits; 11 minutes before it runs
   await w.go(15 * MIN); assert.ok(w.at('print+') < w.at('round+'));
   w = await world({ local: times('meesho', '10:11') }); round(w); await w.go(1000); assert.strictEqual(w.on.round, 1);
 });
-test('a print time that has just come keeps rounds out; one 6 minutes past, or of a platform that cannot print yet, does not', async () => {
+test('a print time that has just come keeps rounds out; one 6 minutes past does not', async () => {
   const w = await world(), say = async next => { w.local.kcPrintNext = next; return w.run('printTurn()'); };
   assert.strictEqual(await say({ meesho: START - 4 * MIN }), 'the 09:56 Meesho print');
   assert.strictEqual(await say({ meesho: START - 6 * MIN }), '');
-  assert.strictEqual(await say({ amazon: START + MIN }), '');
+  assert.strictEqual(await say({ amazon: START + MIN }), 'the 10:01 Amazon print');   // R943 D15: Amazon prints too
   assert.strictEqual(await say(undefined), '');
 });
 test('two print times 5 minutes apart run one after the other with no check-in between', async () => {

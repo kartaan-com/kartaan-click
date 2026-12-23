@@ -299,9 +299,15 @@ async function check(name, fn) {
     store.kcPrintTimes = {}; handlers.changed({ kcPrintTimes: {} }, 'sync'); await settle(); assert.ok(alarms.kcPrint_meesho, 'only local changes count');
     handlers.changed({ kcPrintTimes: {} }, 'local'); await settle(); assert.ok(!alarms.kcPrint_meesho);
   });
-  await check('no source yet: said, nothing asked', async () => {
-    await setup(); delete P.printSources.meesho; await main('meesho', T(15, 18, 0));
-    assert.ok(/cannot fetch Meesho labels/.test(said[0].message) && !bridgeCalls.length && !store.kcPrintRun_meesho);
+  await check('R943 D15: Amazon prints by the same chain and asks "got N?"; the old "cannot fetch labels yet" line is gone', async () => {
+    await setup(['18:00'], ['amazon']); await main('amazon', T(15, 18, 0));
+    assert.strictEqual(tabs.length, 1); assert.match(Q('amazon').msg, /^Printed 2 — did you get 2\? No = the same labels print again at the next print\./);
+    assert.ok(!JSON.stringify(store).includes('cannot fetch') && !('kcNoSourceSaid' in store));
+    await setup(['18:00'], ['amazon']); P.printSources.amazon = async () => { throw Object.assign(new Error('Amazon page changed at step 3 (Schedule Orders in Bulk page): nothing was pressed. Nothing was printed.'), { say: true }); };
+    await main('amazon', T(15, 18, 0)); assert.strictEqual(store.kcPrintLog[0].text, 'Amazon page changed at step 3 (Schedule Orders in Bulk page): nothing was pressed. Nothing was printed.', 'a walk\'s own line is said whole');
+    await setup(['18:00'], ['amazon']); P.printSources.amazon = async () => ({ files: [{ name: 'Amazon_1.pdf', base64: 'JVBERg==' }], orderIds: ['A'], booked: true }); bridgeImpl = async () => ({ ok: false, reason: 'the page broke.' });
+    await main('amazon', T(15, 18, 0)); assert.match(store.kcPrintLog[0].text, /Nothing was printed\. The Amazon pickup is booked; the labels stay on Amazon and Dispatch fetches them again at the next print, so do not book them again\./);
+    assert.ok(!store.kcPrintHeld_amazon && !sess.kcPrintHeld_amazon, 'Amazon labels are not kept: they are fetched again from Amazon');
   });
   await check('a good run: PDFs in front of him, count asked, nothing marked until Yes; No marks nothing', async () => {
     await setup(); await main('meesho', T(15, 18, 0));
@@ -535,13 +541,13 @@ async function check(name, fn) {
     const log = store.kcPrintLog; assert.strictEqual(log[0].p, 'meesho'); assert.strictEqual(log[0].bridge, 'ok'); assert.match(log[0].text, /^Printed 2/);
   });
   await check('R480W: the source is told when HE pressed Print now (no 3-minute wait), and not for a timed print', async () => {
-    const opts = [], src = async (by, o) => { opts.push(o); return [{ name: 'l.pdf', base64: 'JVBERg==' }]; };
+    const opts = [], src = async (by, o) => { const { step, ...rest } = o; assert.strictEqual(typeof step, 'function'); opts.push(rest); return [{ name: 'l.pdf', base64: 'JVBERg==' }]; };
     await setup(['18:00'], ['meesho']); P.printSources.meesho = src; setNow(T(15, 10, 0)); await now('meesho');
     await setup(['18:00'], ['meesho']); P.printSources.meesho = src; await main('meesho', T(16, 18, 0));
     assert.deepStrictEqual(opts, [{ byHand: true }, { byHand: false }]);
   });
   await check('D1734: the test print asks the source for exactly one order, and only the panel value 1 counts', async () => {
-    const opts = [], src = async (by, o) => { opts.push(o); return [{ name: 'l.pdf', base64: 'JVBERg==' }]; };
+    const opts = [], src = async (by, o) => { const { step, ...rest } = o; assert.strictEqual(typeof step, 'function'); opts.push(rest); return [{ name: 'l.pdf', base64: 'JVBERg==' }]; };
     const nowOnly = only => new Promise(r => { handlers.msg({ type: 'KC_PRINT_NOW', platform: 'meesho', only }, { id: 'self', url: 'chrome-extension://self/panel.html' }, r); });
     for (const only of [1, 2, '1', true]) { await setup(['18:00'], ['meesho']); P.printSources.meesho = src; setNow(T(15, 10, 0)); await nowOnly(only); }
     assert.deepStrictEqual(opts, [{ byHand: true, only: 1 }, { byHand: true }, { byHand: true }, { byHand: true }]);
@@ -765,15 +771,31 @@ async function check(name, fn) {
     await main('meesho', T(15, 18, 0)); assert.ok(!idOf('meesho') && !tabs.length); assert.match(store.kcPrintLog[0].text, /Nothing to print\. All printed before\./);
     delete global.mlwCheckFile; delete global.mlwIo; delete global.kcDropPages;
   });
-  await check('R1170 item 15: a platform Dispatch cannot print says so once for each setting of its print times, not every day', async () => {
-    await setup(['13:00', '18:00'], ['amazon']); delete P.printSources.amazon;
-    const said = () => store.kcPrintLog.filter(e => /^Print time reached, but Dispatch cannot fetch Amazon labels yet\. Nothing was printed\.$/.test(e.text)).length;
-    await main('amazon', T(15, 13, 0)); await main('amazon', T(15, 18, 0)); await main('amazon', T(16, 13, 0)); await main('amazon', T(16, 18, 0));
-    assert.strictEqual(said(), 1, JSON.stringify(store.kcPrintLog)); assert.ok(!store.kcPrintRun_amazon);
-    store.kcPrintTimes.amazon.times = ['07:00']; await main('amazon', T(17, 7, 0)); await main('amazon', T(18, 7, 0));
-    assert.strictEqual(said(), 2, 'changed times: one more line'); assert.ok(!store.kcPrintRun_amazon);
-    store.kcPrintTimes.amazon.times = ['13:00', '18:00']; await main('amazon', T(19, 13, 0)); assert.strictEqual(said(), 3, 'changed back is a change too');
-  });
+  // R1072 (D1914): timers shortened so the 30 minutes pass at once on the moved clock; only waits over 0.9 s are shortened (settle is not)
+  const quick = async fn => { const real = global.setTimeout; global.setTimeout = (f, ms, ...a) => real(f, ms > 900 ? 5 : ms, ...a); try { await fn(); } finally { global.setTimeout = real; } };
+  await check('R1072: a print stuck 30 minutes is given up with its reason; the next print goes on; the stuck one never prints later', async () => quick(async () => {
+    await setup(['18:00', '20:00'], ['amazon']); const stuck = gate(); bridgeImpl = () => stuck.wait;
+    await main('amazon', T(15, 18, 0)); assert.ok(!store.kcPrintLog || !store.kcPrintLog.length);
+    setNow(T(15, 18, 29)); await settle(60); assert.ok(store.kcPrintRun_amazon, 'not before 30 minutes');
+    setNow(T(15, 18, 32)); await settle(60);
+    assert.strictEqual(store.kcPrintLog[0].text, 'Gave up the 18:00 Amazon print after 30 minutes: it was still at the Label Cropper. Nothing more was printed. The next prints and check-ins go on.');
+    assert.ok(!store.kcPrintRun_amazon, 'its record is gone, so check-ins no longer wait for it');
+    stuck.go(answer(['A'])); await settle(60); assert.strictEqual(tabs.length, 0, 'woken later, it prints nothing'); assert.strictEqual(store.kcPrintLog.length, 1, 'and says nothing');
+    bridgeImpl = async () => answer(['B']); await main('amazon', T(15, 20, 0), T(15, 20, 0) + 1000, 60); assert.strictEqual(tabs.length, 1, 'the next print goes on');
+  }));
+  await check('R1072: the walk\'s own step is the reason', async () => quick(async () => {
+    await setup(['18:00'], ['amazon']); P.printSources.amazon = (by, o) => { o.step('step 6, waiting for Amazon to make the labels on the Upload Order-Related Files page'); return new Promise(() => {}); };
+    await main('amazon', T(15, 18, 0)); setNow(T(15, 18, 31)); await settle(60);
+    assert.strictEqual(store.kcPrintLog[0].text, 'Gave up the 18:00 Amazon print after 30 minutes: it was still at step 6, waiting for Amazon to make the labels on the Upload Order-Related Files page. Nothing more was printed. The next prints and check-ins go on.');
+  }));
+  await check('R1072: time waiting for the Bridge\'s turn or for a busy computer is not counted', async () => quick(async () => {
+    await setup(); global.turnHold = (kind, work) => work({ again: async () => { setNow(Date.now() + 40 * 60000); } });
+    try { await main('meesho', T(15, 18, 0), T(15, 18, 0) + 1000, 60); } finally { delete global.turnHold; }
+    assert.strictEqual(tabs.length, 1); assert.ok(!store.kcPrintLog.some(e => /^Gave up/.test(e.text)));
+    await setup(); idleActive = true; await main('meesho', T(15, 18, 0)); setNow(T(15, 19, 10)); idleActive = false;
+    await ring('kcPrintWait_meesho', Date.now() - 1000, Date.now(), 60); assert.strictEqual(tabs.length, 1, 'printed after 70 minutes of a busy computer');
+    assert.ok(!store.kcPrintLog.some(e => /^Gave up/.test(e.text)));
+  }));
   await check('R981: the order list gets made at the question, printed on his Yes, RTD only when every one was pressed; trouble with it never stops a print', async () => {
     const list = []; let paper; global.kcOrdersNote = async (p, ids, f) => { list.push([p, ids.join(), Object.keys(f)[0]]); if (f.printed) paper = f.printed; };
     const run = async (p, said) => { list.length = 0; global.fkwMarkAfterYes = async () => said; await setup(['18:00'], [p]); bridgeImpl = async () => answer(['A', 'B']);
@@ -859,4 +881,5 @@ async function check(name, fn) {
   });
   if (failed) { console.log(failed + ' check(s) failed'); process.exit(1); }
   console.log('print checks: all passed');
+  process.exit(0);   // a print a check left hanging still has its 30-minute give-up timer (R1072): it must not hold the check open
 })().catch(e => { console.error(e); process.exit(1); });

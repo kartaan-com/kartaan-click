@@ -588,7 +588,7 @@ function boot(options = {}) {
       assert.deepStrictEqual(await aiCall(cn.deps, 'click_checkin_now', {}), { ok: false, error: 'Check-ins are off.' });
       for (const t of ['click_set_cutoff', 'click_print_now', 'click_checkin_now']) { const off = act({}, { on: false }); assert.deepStrictEqual(await aiCall(off.deps, t, { platform: 'meesho', time: '10:00', remind_min: 1 }), { ok: false, error: AI_OFF }); assert.deepStrictEqual(off.calls, [], t + ' does nothing while the switch is off'); }
       // R973-D9 (Control, 23 Dec): the 8 tools brought in the hello, all dispatch_, inside Bridge 0.1.7's limits; the old click_ names answer as before
-      assert.deepStrictEqual(AI_TOOLS.map(t => t.name), ['dispatch_status', 'dispatch_last_runs', 'dispatch_checkin_log', 'dispatch_set_cutoff', 'dispatch_print_now', 'dispatch_answer_print', 'dispatch_checkin_now', 'dispatch_settings']); assert.strictEqual(AI_TOOLS[7].annotations.destructiveHint, true, 'setting after_print takes away his check: it acts');
+      assert.deepStrictEqual(AI_TOOLS.map(t => t.name), ['dispatch_status', 'dispatch_last_runs', 'dispatch_checkin_log', 'dispatch_set_cutoff', 'dispatch_print_now', 'dispatch_answer_print', 'dispatch_checkin_now', 'dispatch_settings', 'dispatch_amazon_settings']); assert.strictEqual(AI_TOOLS[7].annotations.destructiveHint, true, 'setting after_print takes away his check: it acts');
       const words = { object: ['properties', 'required', 'additionalProperties'], string: ['pattern', 'maxLength', 'enum'], integer: ['minimum', 'maximum'], boolean: [] };
       for (const t of AI_TOOLS) {
         assert.ok(t.description.length <= 1000 && !/[\u0000-\u001f]/.test(t.description) && !/click_/.test(t.description), t.name);
@@ -601,6 +601,19 @@ function boot(options = {}) {
         assert.deepStrictEqual(d.calls, c.calls); assert.match(rd.result.next, /dispatch_last_runs/); assert.match(rc.result.next, /click_last_runs/, 'an old name gets the old words'); }
       assert.strictEqual((await aiCall(act().deps, 'dispatch_answer_print', { platform: 'meesho', print: 'x', got: true })).error, 'print must be the id dispatch_status gives in open_questions.');
       assert.deepStrictEqual(await aiCall(act().deps, 'dispatch_nothing', {}), { ok: false, error: 'Dispatch has no tool called that.' });
+      // R943 D15: his two Amazon settings, read and set by MCP with the panel's own checks; nothing while the switch is off
+      const am = act({ putAmazon: async o => am.calls.push(['amazon', o]) });
+      assert.deepStrictEqual(await aiCall(am.deps, 'dispatch_amazon_settings', {}), { ok: true, result: { lowest_weight_grams: null, saved_package: '', due_within_days: 1 } });
+      assert.deepStrictEqual(await aiCall(am.deps, 'dispatch_amazon_settings', { grams: 65, pack: ' Box A ' }), { ok: true, result: { lowest_weight_grams: 65, saved_package: 'Box A', due_within_days: 1 } });
+      assert.deepStrictEqual(am.calls, [['amazon', { grams: 65, pack: 'Box A' }]]);
+      const set = act({ saved: async () => ({ kcAmazon: { grams: 65, pack: 'Box A' } }) });
+      assert.deepStrictEqual((await aiCall(set.deps, 'dispatch_amazon_settings', null)).result, { lowest_weight_grams: 65, saved_package: 'Box A', due_within_days: 1 });
+      for (const bad of [{ grams: 1.5 }, { grams: 30001 }, { grams: 'x' }, { pack: 'a'.repeat(101) }, { pack: 'a\nb' }, { due_within: -1 }, { due_within: 31 }, { due_within: 1.5 }]) {
+        const b = act({ putAmazon: async o => b.calls.push(o) }); assert.strictEqual((await aiCall(b.deps, 'dispatch_amazon_settings', bad)).ok, false, JSON.stringify(bad)); assert.deepStrictEqual(b.calls, []);
+      }
+      { const d = act({ putAmazon: async o => d.calls.push(o), saved: async () => ({ kcAmazon: { grams: 65, pack: 'Box A' } }) }); // D2087: its own number; weight and package stay
+        assert.deepStrictEqual((await aiCall(d.deps, 'dispatch_amazon_settings', { due_within: 3 })).result, { lowest_weight_grams: 65, saved_package: 'Box A', due_within_days: 3 }); assert.deepStrictEqual(d.calls, [{ grams: 65, pack: 'Box A', due: 3 }]); }
+      const amOff = act({ putAmazon: async o => amOff.calls.push(o) }, { on: false }); assert.deepStrictEqual(await aiCall(amOff.deps, 'dispatch_amazon_settings', { grams: 65 }), { ok: false, error: AI_OFF }); assert.deepStrictEqual(amOff.calls, []);
       const w = act({ waiting: async () => ['check-in round'] });
       assert.deepStrictEqual((await aiCall(w.deps, 'click_status', {})).result.waiting_for_the_seller_to_leave_the_computer, ['check-in round']);
     }

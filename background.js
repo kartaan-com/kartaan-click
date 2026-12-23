@@ -1724,6 +1724,11 @@ try {
 } catch (e) {
   console.log('[Kartaan Dispatch] Flipkart label walk did not load: ' + e);   // must never stop the rest of this file
 }
+try {
+  importScripts('amazon-label-walk.js');   // the Amazon label walk (R943 D15)
+} catch (e) {
+  console.log('[Kartaan Dispatch] Amazon label walk did not load: ' + e);   // must never stop the rest of this file
+}
 
 // The toolbar icon and the right-click menu (its own file; nothing above depends on it).
 try {

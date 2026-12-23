@@ -353,6 +353,7 @@ body {
 /* R1083 v2: the three boxes' lines line up (subgrid); columns 92px / rest / 64px; saved times one row that slides sideways, never a second line. */
 .p-grid:has(.n) { grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); }
 .n { display: grid; grid-row: span 10; grid-template-rows: subgrid; grid-template-columns: 92px minmax(0, 1fr) 64px; gap: 10px; padding: 14px; align-items: center; font-size: 13px; }
+.n.amz { grid-row: span 14; }
 .n .p-platform-name, .n .c, .n .e, .n .a, .n .w { grid-column: 1 / -1; }
 .n > .k-control { width: 118px; box-sizing: border-box; }
 .n > .k-button { width: 100%; }
