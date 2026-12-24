@@ -1,6 +1,6 @@
 {
  "record": "working",
- "commit": "0b67393",
+ "commit": "aa39b51",
  "run_at": "2026-12-24",
  "tool": "A real Chrome 159 (own empty profile on the Dell, started with --remote-debugging-port and --enable-unsafe-extension-debugging, driven over its debug port), the built Dispatch 1.8.23 loaded unpacked with CDP Extensions.loadUnpacked as ikhepghbkckopgbgfnpibcblmjagdkla. Note: --load-extension is ignored by this Chrome.",
  "invoked_as": "Dell test profile, no seller account signed in, no Amazon page opened, nothing booked, Schedule orders never pressed. Pop-ups are made by the real worker; titles read by calling kdTitle() in the worker (Chrome's notification list gives ids only).",
@@ -77,9 +77,9 @@
   },
   {
    "what": "Retry after the fix: kcBusiness added to the saved-settings read; new test fails without it, passes with it; all of test-ai-drive and release rules pass",
-   "result": "fixed in code and test; the HP retry of set, read back, clear is still to be done by Control on the new copy",
-   "pass": null,
-   "by": "R943-D15 run 3"
+   "result": "PASS on the HP with 1.8.24 (Control, 24 Dec, via Bridge): Dispatch self-reloaded to 1.8.24 by itself (copied 18:49:46, dispatch_status 1.8.24 about 4 min later), MCP still answering. business_name set 'Control test', read after 5 s 'Control test', cleared, read ''.",
+   "pass": true,
+   "by": "Kartaan Control"
   }
  ],
  "not_tried": [
@@ -92,13 +92,13 @@
    "why": "copy not yet given"
   },
   {
-   "what": "Real HP try still needed: set business_name through the Bridge (set, read back, clear), and one pop-up read on screen with the name",
-   "why": "HP only showed the field present and empty; setting it and seeing a KD pop-up with a name there was not done"
+   "what": "One KD pop-up with the business name read on screen on the HP",
+   "why": "needs a real pop-up; the title is proved only through kdTitle() in the Dell try"
   },
   {
    "what": "Real print through the Cropper",
    "why": "not reachable from the test profile"
   }
  ],
- "overall": "PARTIAL: everything tried PASSED (Dell Chrome + HP self-reload, MCP kept, business_name field present); Amazon walk, page 3, business_name set through the Bridge FAILED on the HP (fixed, retry pending) and a real print is NOT tried, so this is not yet the PASS the release needs"
+ "overall": "PARTIAL: everything tried PASSED (Dell Chrome; HP self-reload to 1.8.23 and 1.8.24, MCP kept, business_name set, read after 5 s and cleared after the fix). NOT tried: a KD pop-up with the name on screen, the Amazon walk (R943-D15P), page 3, a real print through the Cropper, so this is not yet the PASS the release needs"
 }
