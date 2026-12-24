@@ -1,129 +1,90 @@
 {
  "record": "asks",
  "product": "click",
- "round": "R1061-D2-3",
- "commit": "e6e1506",
- "run_at": "2026-12-22",
- "ran_by": "R1061-D2-3 builder session (Opus 5.5)",
+ "round": "R973-D9",
+ "commit": "3aa86a4",
+ "run_at": "2026-12-24",
+ "ran_by": "R973-D9 builder session (Opus 5.5)",
  "asks": [
   {
    "id": "1",
-   "ask": "Plan One D2 (always connected) and D3 (ask the Bridge's queue) as designed",
+   "ask": "Plan One round D9: due within per platform, when Mark RTD is pressed, a cutoff that cannot be misread, picture first",
    "covers": {
-    "BRIEF_R1061-D2-3-DISPATCH.md": [
-     "YES 1",
+    "BRIEF_R973-D9-DISPATCH-DUE-WITHIN.md": [
+     "YES 1"
+    ]
+   },
+   "status": "works",
+   "seen_how": "Picture notes/pic-d9.png and WHATIF_R973-D9.md sent to Control first; his yes D2067 ('Yes, build it'). Built as Builds 1-4 below; seen with them."
+  },
+  {
+   "id": "2",
+   "ask": "Built now, ahead of the Plan One order",
+   "covers": {
+    "BRIEF_R973-D9-DISPATCH-DUE-WITHIN.md": [
      "YES 2"
     ]
    },
    "status": "works",
-   "seen_how": "Built as Builds 1-6 below; seen with them. D6 not started in this round."
+   "seen_how": "Built 23-24 Dec on his D2040; 1.8.21 carried to live on its own ahead of D15 by Control (his D2073)."
   },
   {
-   "id": "2",
-   "ask": "Always connected: the Bridge link is apart from the switch, comes back by itself after any drop, a drop never turns the switch off",
+   "id": "3",
+   "ask": "R973: due within N days per portal, own number each, default 1, no Amazon number",
    "covers": {
-    "BRIEF_R1061-D2-3-DISPATCH.md": [
-     "YES 1",
+    "BRIEF_R973-D9-DISPATCH-DUE-WITHIN.md": [
+     "YES 3",
      "BUILD 1"
     ]
    },
    "status": "works",
-   "seen_how": "HP tries by Control (FACTS.md 'R1061-D2-3 Dispatch' lines): 1.8.16 (a4df737) and 1.8.17 (9eb316c) on both profiles; 1.8.18 (e6e1506) copied 22 Dec 15:57: Control stopped both Dispatch Bridge links at 14:16:36 and they came back by themselves at 14:17:34-35; after the 1.8.17 reload links came back by themselves (ced76415, d7815f50). tools/test-ai-drive.js: drop, old-Bridge refusal and switch-off cases."
+   "seen_how": "Checks: tools/test-panel-page.js (two boxes, carry-over of the older single number, default 1, bad and over-30 values), tools/test-meesho-accept.js (an accept run reads its own portal's number by host, carry-over, default: 6 checks). HP (Control, 24 Dec ~08:3x, through the Bridge): f47922c files and stamp copied 08:06; profile 5064a9c0 reloaded by itself (connection 00e31ff8), dispatch_status 1.8.21. dispatch_settings reads due_within_days meesho 5, flipkart 1. HP sighting after release, Control reads the ~12:00 run (D2081, his words: \"Don't hold further sessions who are building just for that ... this confirmation you can get around 12 ... keep moving\")."
   },
   {
-   "id": "3",
-   "ask": "The switch stays on until he turns it off: no 60-minute self-off; panel shows it on",
+   "id": "4",
+   "ask": "R967: Mark RTD after I confirm I got the labels (default) or straight after printing, with the warning",
    "covers": {
-    "BRIEF_R1061-D2-3-DISPATCH.md": [
+    "BRIEF_R973-D9-DISPATCH-DUE-WITHIN.md": [
      "YES 4",
      "BUILD 2"
     ]
    },
    "status": "works",
-   "seen_how": "HP tries by Control (FACTS.md 'R1061-D2-3 Dispatch' lines): 1.8.16 (a4df737) and 1.8.17 (9eb316c) on both profiles; 1.8.18 (e6e1506) copied 22 Dec 15:57: switch on (his words) and still on after the 1.8.17 self-reload; click_status 1.8.17 on both profiles. tools/test-ai-drive.js:153: a switch left on with no call for 3 days still answers (D2003)."
+   "seen_how": "Checks: tools/test-print.js R967 (pressed once at the print, a Yes only marks printed, a No and the question say what the press did, a failed or partial press, 'Show the labels' waits for the Yes, the setting read at the press, got-them-all count) and tools/test-panel-page.js (radios, default, saved and read back, warning). HP (Control, 24 Dec ~08:3x, through the Bridge): f47922c files and stamp copied 08:06; profile 5064a9c0 reloaded by itself (connection 00e31ff8), dispatch_status 1.8.21. dispatch_settings reads flipkart_mark_rtd after_yes; a real Flipkart print on the 22:25 copy: 01:33 printed 1, his Yes, Mark RTD pressed 1 of 1 at 01:57. 'Straight after printing' is not yet tried on the HP: it needs his setting changed (Control asks him). HP sighting after release, Control reads the ~12:00 run (D2081, his words: \"Don't hold further sessions who are building just for that ... this confirmation you can get around 12 ... keep moving\")."
   },
   {
-   "id": "4",
-   "ask": "Each connection says who it is (profile id; business when held)",
+   "id": "5",
+   "ask": "R944: the cutoff box shows the time so 2 a.m. and 2 p.m. cannot be mixed up; a doubtful time is asked",
    "covers": {
-    "BRIEF_R1061-D2-3-DISPATCH.md": [
-     "YES 7",
+    "BRIEF_R973-D9-DISPATCH-DUE-WITHIN.md": [
+     "YES 5",
      "BUILD 3"
     ]
    },
    "status": "works",
-   "seen_how": "Control ruling 22 Dec (brief Build 3: send none and say so). tools/test-ai-drive.js: hello carries a profile id made once and kept. Dispatch 1.8.15 holds no business name (searched again), so business is not sent, as the brief allows; said in DONE."
+   "seen_how": "Checks: tools/test-panel-page.js (words beside the box for 00:00, 02:00, 09:30, 12:00, 14:00, empty; 02:00 and 00:30 asked on the first Save, saved on the second; 00:00 asks about noon; 12:00 saved at once; changed away and back is asked again) and tools/test-ai-drive.js (set_cutoff needs at_night for 00:00-05:59). HP sighting after release, Control reads the ~12:00 run (D2081, his words: \"Don't hold further sessions who are building just for that ... this confirmation you can get around 12 ... keep moving\")."
   },
   {
-   "id": "5",
-   "ask": "Tell the Bridge the print times and labels due",
+   "id": "6",
+   "ask": "Rounds of up to 200 lines",
    "covers": {
-    "BRIEF_R1061-D2-3-DISPATCH.md": [
-     "YES 1",
+    "BRIEF_R973-D9-DISPATCH-DUE-WITHIN.md": [
+     "YES 6"
+    ]
+   },
+   "status": "works",
+   "seen_how": "146 program lines since v1.8.18 as release.py counts (git diff --numstat, tests and records not counted)."
+  },
+  {
+   "id": "7",
+   "ask": "MCP twin: the three settings read and set through MCP with the screen's checks",
+   "covers": {
+    "BRIEF_R973-D9-DISPATCH-DUE-WITHIN.md": [
      "BUILD 4"
     ]
    },
    "status": "works",
-   "seen_how": "tools/test-ai-drive.js: plan message on connect, on print time change and at the end of a print run. Bridge 0.1.7 drops an unknown message (read in its code). Shape written in DONE for the later Bridge round."
-  },
-  {
-   "id": "6",
-   "ask": "Ask the Bridge's queue before every print, accept and check-in; renew, done, give way; own rules when no queue",
-   "covers": {
-    "BRIEF_R1061-D2-3-DISPATCH.md": [
-     "YES 1",
-     "BUILD 5"
-    ]
-   },
-   "status": "works",
-   "seen_how": "tools/test-queue.js against the real Bridge queue code (13 checks) and tools/test-turn.js (40): go, wait, give way, refused, no Bridge, old Bridge, 2-minute rule, 10-minute cap. HP tries by Control (FACTS.md 'R1061-D2-3 Dispatch' lines): 1.8.16 (a4df737) and 1.8.17 (9eb316c) on both profiles; 1.8.18 (e6e1506) copied 22 Dec 15:57: queue_status empty with nothing running."
-  },
-  {
-   "id": "7",
-   "ask": "Case X19: a new Bridge takes over by itself",
-   "covers": {
-    "BRIEF_R1061-D2-3-DISPATCH.md": [
-     "YES 3",
-     "BUILD 6"
-    ]
-   },
-   "status": "works",
-   "seen_how": "Same as row 2: after the Bridge links were cut Dispatch connected again by itself within a minute, switch as he left it."
-  },
-  {
-   "id": "8",
-   "ask": "Hidden Flipkart page: bring the tab to the front and try again, 3 times over 10 minutes; timed tries only when the computer is idle",
-   "covers": {
-    "BRIEF_R1061-D2-3-DISPATCH.md": [
-     "YES 5",
-     "BUILD 7"
-    ]
-   },
-   "status": "works",
-   "seen_how": "Released by his D2035 (23 Dec, \"you can release dispatch 1.8.18\") with this seen in checks only: no hidden Flipkart page came up at the 20:30 and 07:00 prints on the HP (both printed first try); watched the first time it comes up for real. tools/test-turn.js: timed print gives up at the first try while he is there, his own Print now tries 3 times with the tab brought forward (Control's ruling 22 Dec), accept the same. Not yet seen on a real hidden Flipkart page; the Task part is not in this round."
-  },
-  {
-   "id": "9",
-   "ask": "The Amazon line once per print-time setting",
-   "covers": {
-    "BRIEF_R1061-D2-3-DISPATCH.md": [
-     "YES 6",
-     "BUILD 8"
-    ]
-   },
-   "status": "works",
-   "seen_how": "HP, 1.8.16-1.8.18: said at 13:45 on 22 Dec, silent at 14:00, 20:30 and at 07:00 on 23 Dec on both profiles (a new day: 1.8.15 would have said it again). tools/test-print.js: said once, again only after the Amazon print times change. Real Amazon print time seen on the HP after release."
-  },
-  {
-   "id": "10",
-   "ask": "Round over 200 lines",
-   "covers": {
-    "BRIEF_R1061-D2-3-DISPATCH.md": [
-     "YES 8"
-    ]
-   },
-   "status": "works",
-   "seen_how": "Allowed by his D2013 (Control ruling 22 Dec). 210 program lines; reason line naming D2013 in ROUND-click-v1.8.18.md."
+   "seen_how": "Checks: tools/test-ai-drive.js (dispatch_settings read, set one, set both, bad values refused before any write, switch off refused; set_cutoff at_night; the 8 tools in the hello inside Bridge 0.1.7's limits; notes/keep.mjs with the real Bridge keepTools keeps all 8). HP (Control, 24 Dec ~08:3x, through the Bridge): f47922c files and stamp copied 08:06; profile 5064a9c0 reloaded by itself (connection 00e31ff8), dispatch_status 1.8.21. dispatch_status and dispatch_settings answered through the Bridge (read). Setting through MCP on the HP not tried (it would change his live settings). HP sighting after release, Control reads the ~12:00 run (D2081, his words: \"Don't hold further sessions who are building just for that ... this confirmation you can get around 12 ... keep moving\")."
   }
  ]
 }
