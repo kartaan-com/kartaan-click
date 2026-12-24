@@ -387,6 +387,8 @@ async function acceptingTab() {
   assert.strictEqual(p.said(), 'Meesho: 02:00 is at night. If you meant the afternoon, pick 02:00 PM. To keep 02:00 at night, press Save again.'); assert.strictEqual(saved.kcCutoff.meesho.time, '17:00', 'not saved on the first press');
   await p.save('Meesho', '02:00', '30'); assert.strictEqual(saved.kcCutoff.meesho.time, '02:00'); assert.strictEqual(p.said(), 'Meesho: cutoff saved.');
   await p.save('Meesho', '02:00', '10'); assert.strictEqual(saved.kcCutoff.meesho.remindMin, 10, 'the night time already saved is not asked again');
+  await p.save('Meesho', '14:00', '10'); await p.save('Meesho', '02:00', '10'); assert.strictEqual(saved.kcCutoff.meesho.time, '14:00', 'changed away and back: asked again'); assert.match(p.said(), /^Meesho: 02:00 is at night\./);
+  await p.save('Meesho', '17:00', '30');
   await p.save('Flipkart', '00:00', '5'); assert.match(p.said(), /^Flipkart: 00:00 is at midnight\. If you meant noon, pick 12:00 PM\. To keep 00:00 at midnight, press Save again\.$/); assert.ok(!saved.kcCutoff.flipkart);
   await p.save('Flipkart', '00:30', '5'); assert.strictEqual(p.said(), 'Flipkart: 00:30 is at night. If you meant the afternoon, pick 12:30 PM. To keep 00:30 at night, press Save again.');
   await p.save('Flipkart', '12:00', '5'); assert.strictEqual(saved.kcCutoff.flipkart.time, '12:00', 'noon is saved on the first press');

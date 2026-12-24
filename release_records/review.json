@@ -1,13 +1,21 @@
 {
  "record": "review",
- "commit": "",
- "run_at": "",
- "tool": "",
- "invoked_as": "",
- "ran_by": "",
- "found": [],
+ "commit": "f47922cde447b65f7c492395b346f04e6bb1ce7e",
+ "run_at": "2026-12-24",
+ "tool": "Read of the whole change since v1.8.18 by fresh Fable 5.2 readers in four passes: cd3f34e (6 minor, with the security read's 3; fixed in e2a3ce7), 01acde2 (3 minor, fixed in febf5c8), the fix diff 01acde2..febf5c8 (2 minor, fixed in f47922c), and the fix diff febf5c8..f47922c (CLEAN)",
+ "invoked_as": "git diff origin/main <commit> per pass; pass 4 git diff febf5c8 f47922c with git diff origin/main f47922c for anything unlisted; the commit named here has the same program as f47922c: after it only release records were added or changed",
+ "ran_by": "Fable 5.2 sub-agents, wrote none of the code",
+ "found": [
+  "Pass 1 on cd3f34e: 0 blocking, 6 minor (early Mark RTD before anything is on paper in 'box' mode, a No claiming a press that failed, a stop mid-press losing the question, 00:30 asking for '00:30 PM', a check that proved nothing, the got-them-all count with mixed prints). Fixed in e2a3ce7.",
+  "Pass 2 on 01acde2: 0 blocking, 3 minor (pop-up words for an early-pressed print, a Yes after an unfinished press said nothing, three fixes with no check). Fixed in febf5c8.",
+  "Pass 3 on 01acde2..febf5c8: 0 blocking, 2 minor (got-them-all replaced the words of the press it just made; two fixes with no check). Fixed in f47922c.",
+  "Pass 4 on febf5c8..f47922c: CLEAN; 7 faults tried on the new checks, all red; no HIGH or MEDIUM left unlisted in the whole change.",
+  "Left, LOW (pass 4, read not run): a No to a print pressed early does not take an older waiting print's Mark RTD away; needs the setting changed between two unanswered Flipkart prints, a failed early press, a No to it and fewer older orders left; fkwMarkPlan normally refuses the press.",
+  "Left, for Control: 'Print straight away' without Chrome's kiosk printing shows Chrome's own print box, so straight-after-printing presses before he presses Print there; and whether the silent print still comes out while the Flipkart window opens for the press: one real try on the HP.",
+  "Wording items (not findings, Rule 34) are in the shared notes WORDING_R973-D9.md and the readers' notes."
+ ],
  "builder": "R973-D9 builder session (Opus 5.5; brief model Sonnet 5.5, same session as R943-D15; only Control starts DeepSeek)",
- "reader": "",
+ "reader": "Fable 5.2 sub-agents, wrote none of the code",
  "changes": [
   {
    "what": "Accepting: two due-within boxes, Meesho and Flipkart; Save writes dueDays {meesho, flipkart} and keeps the older single dueWithinDays as it was; a portal with no number shows the older one; bad numbers become 1, over 30 becomes 30; hint words as in the picture",
@@ -46,9 +54,11 @@
    }
   },
   {
-   "what": "Straight after printing: Mark RTD pressed once after a print that went to the printer (not on a failed print), the answer then only marks printed; a No says the orders are on Ready to Dispatch and to print from Downloads",
+   "what": "Straight after printing (Flipkart): only when printing straight away (with 'Show the labels and let me press Print' it waits for his Yes as before); the setting is read at the press; Mark RTD is pressed once, after the question and order list are saved, with a run line before it; the question, a Yes and a No say what the press did (rtdSaid); a Yes after a press that did not cover every order says to press the rest on Flipkart; 'Yes, got them all' counts only the prints that wait for the Yes; the ready-copy words leave out 'only when you answer Yes'",
    "files": [
-    "print-flow.js"
+    "print-flow.js",
+    "order-list.js",
+    "fk-label-walk.js"
    ],
    "belongs_to": {
     "BRIEF_R973-D9-DISPATCH-DUE-WITHIN.md": [
@@ -71,7 +81,7 @@
    }
   },
   {
-   "what": "MCP: dispatch_set_cutoff refuses 00:00 to 05:59 unless at_night is true (not when already saved); new dispatch_settings reads and sets due within per portal and Flipkart's Mark RTD with the screen's checks",
+   "what": "MCP: dispatch_set_cutoff refuses 00:00 to 05:59 unless at_night is true (not when already saved); new dispatch_settings (marked as acting, ask him first) reads and sets due within per portal and Flipkart's Mark RTD with the screen's checks; the 8 tools are brought in the hello under dispatch_ names so Bridge 0.1.7 lists dispatch_settings, old click_ names still answered (Control, 23 Dec)",
    "files": [
     "ai-drive.js"
    ],
