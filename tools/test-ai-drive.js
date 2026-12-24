@@ -570,6 +570,7 @@ function boot(options = {}) {
         assert.strictEqual((await aiCall(n.deps, 'dispatch_settings', {})).result.business_name, 'Shop A'); assert.deepStrictEqual(n.calls, []);
         assert.strictEqual((await aiCall(n.deps, 'dispatch_settings', { business_name: '  Shop B ' })).result.business_name, 'Shop B'); await aiCall(n.deps, 'dispatch_settings', { business_name: '' });
         assert.deepStrictEqual(n.calls, [['name', 'Shop B'], ['name', '']]); assert.strictEqual((await aiCall(n.deps, 'dispatch_settings', { business_name: 'x'.repeat(41) })).ok, false); assert.strictEqual(n.calls.length, 2); }
+      { const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'ai-drive.js'), 'utf8'), keys = (src.match(/const saved = \(\) => chrome\.storage\.local\.get\(\[([^\]]*)\]/) || [])[1] || ''; assert.ok(keys.includes("'kcBusiness'"), 'the worker read of saved settings must include kcBusiness, or business_name reads back empty'); }
       z = st({ dueDays: { meesho: 0, flipkart: 4 } }, { flipkart: { times: ['09:00'], mode: 'box' } });
       assert.deepStrictEqual((await aiCall(z.deps, 'dispatch_settings', { flipkart_mark_rtd: 'after_print' })).result, { due_within_days: { meesho: 0, flipkart: 4 }, flipkart_mark_rtd: 'after_print', business_name: '' });
       assert.deepStrictEqual(z.calls, [['times', { flipkart: { times: ['09:00'], mode: 'box', rtd: 'print' } }]], 'the print times and mode stay');

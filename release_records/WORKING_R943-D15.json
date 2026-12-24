@@ -68,6 +68,18 @@
    "result": "field business_name present and empty; due_within_days meesho 5 / flipkart 1; flipkart_mark_rtd after_yes",
    "pass": true,
    "by": "Kartaan Control"
+  },
+  {
+   "what": "HP: business_name set through the Bridge, then read again 5 s later (tried twice)",
+   "result": "FAIL: the set answered 'Control test' but the next plain read answered empty. Cause: the worker's read of saved settings (saved in ai-drive.js) listed fixed keys and kcBusiness was not one, so the stored name was never read back. The pop-up title read it correctly, only the MCP read was blind.",
+   "pass": false,
+   "by": "Kartaan Control"
+  },
+  {
+   "what": "Retry after the fix: kcBusiness added to the saved-settings read; new test fails without it, passes with it; all of test-ai-drive and release rules pass",
+   "result": "fixed in code and test; the HP retry of set, read back, clear is still to be done by Control on the new copy",
+   "pass": null,
+   "by": "R943-D15 run 3"
   }
  ],
  "not_tried": [
@@ -88,5 +100,5 @@
    "why": "not reachable from the test profile"
   }
  ],
- "overall": "PARTIAL: everything tried PASSED (Dell Chrome + HP self-reload, MCP kept, business_name field present); Amazon walk, page 3, business_name set through the Bridge and a real print are NOT tried, so this is not yet the PASS the release needs"
+ "overall": "PARTIAL: everything tried PASSED (Dell Chrome + HP self-reload, MCP kept, business_name field present); Amazon walk, page 3, business_name set through the Bridge FAILED on the HP (fixed, retry pending) and a real print is NOT tried, so this is not yet the PASS the release needs"
 }
