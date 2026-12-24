@@ -31,9 +31,9 @@ async function page(saved, level = 'granted', ai = {}, grant = true, clipFails =
   const shown = () => [...d.querySelectorAll('.p-body > .p-stack')].filter(p => !p.hidden).map(p => p.textContent).join('|');
   const box = n => d.querySelector(`[aria-label="${n} cutoff time"]`).closest('.p-platform');
   const said = () => d.querySelector('.p-said').textContent;
-  const save = async (n, time, min) => {
-    const [t, m] = box(n).querySelectorAll('input');
-    t.value = time; m.value = min;
+  const save = async (n, time) => {
+    const [t] = box(n).querySelectorAll('input');
+    t.value = time;
     [...box(n).querySelectorAll('button')].find(b => b.textContent === 'Save').click();
     await wait();
   };
@@ -347,65 +347,58 @@ async function acceptingTab() {
   const on = () => p.tabs.filter(t => t.getAttribute('aria-selected') === 'true').map(t => t.textContent).join();
   assert.strictEqual(on(), 'Printing');
   assert.match(p.shown(), /Printing, by platform.*What the last runs did/);
-  assert.match(p.shown(), /ⓘ Cutoff and reminder/);
+  assert.match(p.shown(), /ⓘ Cutoff/);
   for (const [i, words] of [[0, /Status.*Label Cropper/], [2, /Let it accept orders for me.*What it accepted for you/], [3, /Portal check-ins.*What the rounds did/], [4, /Copy product details/]]) {
     p.tabs[i].click(); assert.match(p.shown(), words); assert.doesNotMatch(p.shown(), /Printing, by platform/); assert.strictEqual(on(), p.tabs[i].textContent);
   }
   const dot = () => p.tabs[1].classList.contains('p-tab--dot');
   assert.ok(dot(), 'a platform with print times and no cutoff marks the Printing tab');
-  assert.match(p.box('Flipkart').textContent, /Print times09:00/);
+  assert.match(p.box('Flipkart').textContent, /Print timesAdd09:00/);
   // D1734 + R943: Meesho and Flipkart have the one-order test button, and it asks for exactly one order; Print now still asks for all.
   assert.match(p.box('Meesho').textContent, /Test: print one order/); assert.match(p.box('Flipkart').textContent, /Test: print one order/); assert.doesNotMatch(p.box('Amazon').textContent, /Test: print one order/);
   { const before = p.msgs.length; const bs = [...p.box('Meesho').querySelectorAll('button')]; bs.find(b => b.textContent === 'Test: print one order').click(); bs.find(b => b.textContent === 'Print now').click();
     assert.deepStrictEqual(p.msgs.slice(before).map(m => [m.type, m.platform, m.only]), [['KC_PRINT_NOW', 'meesho', 1], ['KC_PRINT_NOW', 'meesho', 0]]); }
-  const values = n => [...p.box(n).querySelectorAll('input')].slice(0, 2).map(i => i.value);
-  assert.deepStrictEqual(values('Meesho'), ['17:00', '30'], 'a saved cutoff is shown, not hidden');
-  assert.deepStrictEqual(values('Amazon'), ['', '']);
+  const values = n => [p.box(n).querySelector('input').value];
+  assert.deepStrictEqual(values('Meesho'), ['17:00'], 'a saved cutoff (an old one with minutes too) is shown, not hidden');
+  assert.deepStrictEqual(values('Amazon'), ['']);
   await p.save('Flipkart', '16:00', '20');
-  assert.deepStrictEqual(saved.kcCutoff.flipkart, { time: '16:00', remindMin: 20 });
+  assert.deepStrictEqual(saved.kcCutoff.flipkart, { time: '16:00' });
   assert.strictEqual(p.said(), 'Flipkart: cutoff saved.');
   assert.ok(!dot());
-  await p.save('Flipkart', '16:00', '2000');
-  assert.match(p.said(), /0 to 1439/); assert.strictEqual(saved.kcCutoff.flipkart.remindMin, 20);
-  await p.save('Flipkart', '', '20');
-  assert.strictEqual(p.said(), 'Flipkart: Pick a time first.'); assert.ok(saved.kcCutoff.flipkart, 'minutes alone do not remove it');
   const type = (n, i, v) => { const b = p.box(n).querySelectorAll('input')[i]; b.value = v; b.dispatchEvent(new b.ownerDocument.defaultView.Event('input')); };
-  type('Meesho', 0, '18:00'); type('Meesho', 1, '45');
+  type('Meesho', 0, '18:00');
   await p.save('Flipkart', '16:00', '20');
-  assert.deepStrictEqual(values('Meesho'), ['18:00', '45'], 'typed and unsaved values stay when the boxes are drawn again');
+  assert.deepStrictEqual(values('Meesho'), ['18:00'], 'typed and unsaved values stay when the boxes are drawn again');
   await p.save('Meesho', '17:00', '30');
-  assert.deepStrictEqual(values('Meesho'), ['17:00', '30']);
+  assert.deepStrictEqual(values('Meesho'), ['17:00']);
   await p.save('Flipkart', '', '');
   assert.deepStrictEqual(Object.keys(saved.kcCutoff), ['meesho'], 'emptying both removes only that cutoff');
   assert.strictEqual(p.said(), 'Flipkart: cutoff removed.');
   await p.save('Amazon', '', '');
   assert.strictEqual(p.said(), 'Amazon: Pick a time first.');
   // R944 (his picture, D2067): the cutoff in words beside its box; 00:00 to 05:59 is asked on the first Save and saved on the second
-  assert.match(p.box('Meesho').textContent, /Cutoff= 17:00, in the eveningremind me/);
-  for (const [t, words] of [['00:00', 'at midnight'], ['02:00', 'at night'], ['09:30', 'in the morning'], ['12:00', 'at noon'], ['14:00', 'in the afternoon'], ['', '']]) { type('Amazon', 0, t); assert.strictEqual(p.box('Amazon').querySelector('.p-row > span:nth-of-type(2)').textContent, t ? '= ' + t + ', ' + words : '', t); }
+  assert.match(p.box('Meesho').textContent, /CutoffSave= 17:00, in the evening/);
+  for (const [t, words] of [['00:00', 'at midnight'], ['02:00', 'at night'], ['09:30', 'in the morning'], ['12:00', 'at noon'], ['14:00', 'in the afternoon'], ['', '']]) { type('Amazon', 0, t); assert.strictEqual(p.box('Amazon').querySelector('.wd').textContent, t ? '= ' + t + ', ' + words : '', t); }
   await p.save('Meesho', '02:00', '30');
   assert.strictEqual(p.said(), 'Meesho: 02:00 is at night. If you meant the afternoon, pick 02:00 PM. To keep 02:00 at night, press Save again.'); assert.strictEqual(saved.kcCutoff.meesho.time, '17:00', 'not saved on the first press');
   await p.save('Meesho', '02:00', '30'); assert.strictEqual(saved.kcCutoff.meesho.time, '02:00'); assert.strictEqual(p.said(), 'Meesho: cutoff saved.');
-  await p.save('Meesho', '02:00', '10'); assert.strictEqual(saved.kcCutoff.meesho.remindMin, 10, 'the night time already saved is not asked again');
+  await p.save('Meesho', '02:00', '10'); assert.strictEqual(saved.kcCutoff.meesho.time, '02:00', 'the night time already saved is not asked again'); assert.strictEqual(p.said(), 'Meesho: cutoff saved.');
   await p.save('Meesho', '14:00', '10'); await p.save('Meesho', '02:00', '10'); assert.strictEqual(saved.kcCutoff.meesho.time, '14:00', 'changed away and back: asked again'); assert.match(p.said(), /^Meesho: 02:00 is at night\./);
   await p.save('Meesho', '17:00', '30');
   await p.save('Flipkart', '00:00', '5'); assert.match(p.said(), /^Flipkart: 00:00 is at midnight\. If you meant noon, pick 12:00 PM\. To keep 00:00 at midnight, press Save again\.$/); assert.ok(!saved.kcCutoff.flipkart);
   await p.save('Flipkart', '00:30', '5'); assert.strictEqual(p.said(), 'Flipkart: 00:30 is at night. If you meant the afternoon, pick 12:30 PM. To keep 00:30 at night, press Save again.');
   await p.save('Flipkart', '12:00', '5'); assert.strictEqual(saved.kcCutoff.flipkart.time, '12:00', 'noon is saved on the first press');
-  // R967 (his picture, D2067): Mark RTD's choice only on the Flipkart box, after the labels are confirmed by default, the warning always shown
+  // R967 (his picture, D2067): Mark RTD's choice only on the Flipkart box, after the labels are confirmed by default, the warning only behind the (i), shown on a press (D2079)
+  { const pop = p.d.querySelector('.pop'), i = [...p.box('Flipkart').querySelectorAll('button')].find(b => b.textContent === 'ⓘ');
+    assert.ok(pop.hidden && !/Straight after printing: Flipkart is told/.test(p.box('Flipkart').textContent)); i.click(); assert.ok(!pop.hidden); assert.match(pop.textContent, /Straight after printing: Flipkart is told the orders are ready even if the printer jammed or a label was missed\./); i.click(); assert.ok(pop.hidden); }
   const rtd = () => [...p.box('Flipkart').querySelectorAll('input[type=radio]')];
   assert.deepStrictEqual(rtd().map(r => r.checked), [true, false]); assert.ok(!p.box('Meesho').querySelector('input[type=radio]') && !p.box('Amazon').querySelector('input[type=radio]'));
-  assert.match(p.box('Flipkart').textContent, /Mark RTD after I confirm I got the labels straight after printingStraight after printing: Flipkart is told the orders are ready even if the printer jammed or a label was missed\. Check every label is on paper before the courier comes\./);
+  assert.match(p.box('Flipkart').textContent, /Mark RTD ⓘ after I confirm I got the labels straight after printing/);
   rtd()[1].checked = true; rtd()[1].dispatchEvent(new p.d.defaultView.Event('change')); await wait();
   assert.strictEqual(saved.kcPrintTimes.flipkart.rtd, 'print'); assert.deepStrictEqual(saved.kcPrintTimes.flipkart.times, ['09:00'], 'the print times stay'); assert.strictEqual(p.said(), 'Flipkart: Mark RTD is now pressed straight after printing.');
   assert.deepStrictEqual(rtd().map(r => r.checked), [false, true], 'read back after a redraw');
   rtd()[0].checked = true; rtd()[0].dispatchEvent(new p.d.defaultView.Event('change')); await wait();
   assert.strictEqual(saved.kcPrintTimes.flipkart.rtd, 'yes'); assert.strictEqual(p.said(), 'Flipkart: Mark RTD is now pressed after you confirm you got the labels.');
-  const muted = await page({}, 'denied');
-  assert.ok(!muted.tabs[1].classList.contains('p-tab--dot'), 'no dot when nothing needs a cutoff');
-  await muted.save('Amazon', '10:00', '');
-  assert.match(muted.said(), /not allowed to show notices/);
-
   await acceptingTab();
   await aiCardTab();
   await checkinsTab();

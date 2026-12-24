@@ -329,7 +329,6 @@ body {
 .p-platform .p-label { font-size: 13px; }
 .p-platform .p-chip { gap: 0; padding: 0 2px 0 8px; font-size: 11px; }
 .p-platform .k-control { width: auto; min-height: 30px; padding: 3px 6px; font-size: 13px; }
-.p-platform .p-min { width: 4.5em; }
 /* The Kartaan fonts, packed (fonts/, SIL OFL 1.1, text in each family's folder; the same unmodified files as Kartaan-Label-Cropper/fonts). Nothing from the web. */
 @font-face { font-family: 'Plus Jakarta Sans'; font-weight: 400 700; font-display: swap; src: url('fonts/plus-jakarta-sans-latin-ext.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 @font-face { font-family: 'Plus Jakarta Sans'; font-weight: 400 700; font-display: swap; src: url('fonts/plus-jakarta-sans-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
@@ -347,3 +346,20 @@ body {
 .p-switch:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .p-two select.k-control { width: auto; min-height: 30px; padding: 3px 6px; font-size: 13px; }
 .p-body > p a { color: var(--brand); }
+/* R1083 v2: the three boxes' lines line up (subgrid); columns 92px / rest / 64px; saved times one row that slides sideways, never a second line. */
+.p-grid:has(.n) { grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); }
+.n { display: grid; grid-row: span 10; grid-template-rows: subgrid; grid-template-columns: 92px minmax(0, 1fr) 64px; gap: 10px; padding: 14px; align-items: center; font-size: 13px; }
+.n .p-platform-name, .n .c, .n .e, .n .a, .n .w { grid-column: 1 / -1; }
+.n > .k-control { width: 118px; box-sizing: border-box; }
+.n > .k-button { width: 100%; }
+.n .c { display: flex; flex-wrap: nowrap; gap: 3px; overflow-x: auto; }
+.n .p-chip { flex: none; }
+.n .wd { grid-column: 2 / -1; margin-top: -8px; color: var(--text-muted); font-size: 12px; }
+.n .l { color: var(--text-muted); }
+.n .v { grid-column: 2 / -1; }
+.n .rd { grid-column: 2 / -1; display: flex; flex-direction: column; gap: 4px; }
+.n .i { border: 0; background: none; color: var(--text-muted); font-size: 14px; padding: 0 2px; cursor: pointer; }
+.n .a { align-self: start; margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--border); display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.n .a .k-button { padding-left: 6px; padding-right: 6px; }
+.pop { margin: 10px 0 0; padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); font-size: 13px; max-width: 560px; }
+.pop[hidden] { display: none; }

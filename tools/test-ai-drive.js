@@ -539,12 +539,13 @@ function boot(options = {}) {
     };
     {
       const a = act();
-      assert.deepStrictEqual(await aiCall(a.deps, 'click_set_cutoff', { platform: 'flipkart', time: '16:30', remind_min: 20 }), { ok: true, result: { platform: 'flipkart', time: '16:30', remind_min: 20 } });
-      assert.deepStrictEqual(a.calls, [['cutoff', { meesho: { time: '17:00', remindMin: 30 }, flipkart: { time: '16:30', remindMin: 20 } }]], 'the other platform keeps its cutoff');
-      for (const bad of [{ platform: 'x', time: '16:30', remind_min: 1 }, { platform: 'meesho', time: '24:00', remind_min: 1 }, { platform: 'meesho', time: '9:00', remind_min: 1 }, { platform: 'meesho', time: '09:00', remind_min: 1440 }, { platform: 'meesho', time: '09:00', remind_min: -1 }, { platform: 'meesho', time: '09:00', remind_min: 1.5 }, { platform: 'meesho', time: '09:00' }, { platform: 'meesho', time: ['09:00'], remind_min: 1 }, null]) {
+      assert.deepStrictEqual(await aiCall(a.deps, 'click_set_cutoff', { platform: 'flipkart', time: '16:30', remind_min: 20 }), { ok: true, result: { platform: 'flipkart', time: '16:30' } }, 'remind_min is accepted and ignored');
+      assert.deepStrictEqual(a.calls, [['cutoff', { meesho: { time: '17:00', remindMin: 30 }, flipkart: { time: '16:30' } }]], 'the other platform keeps its cutoff');
+      for (const bad of [{ platform: 'x', time: '16:30', remind_min: 1 }, { platform: 'meesho', time: '24:00', remind_min: 1 }, { platform: 'meesho', time: '9:00', remind_min: 1 }, { platform: 'meesho', time: ['09:00'], remind_min: 1 }, null]) {
         const b = act(); const r = await aiCall(b.deps, 'click_set_cutoff', bad);
         assert.strictEqual(r.ok, false, JSON.stringify(bad)); assert.deepStrictEqual(b.calls, []);
       }
+      { const n = act(); assert.strictEqual((await aiCall(n.deps, 'dispatch_set_cutoff', { platform: 'meesho', time: '09:00' })).ok, true, 'no remind_min needed'); assert.deepStrictEqual(n.calls, [['cutoff', { meesho: { time: '09:00' } }]]); }
       // R944: 00:00 to 05:59 needs at_night true, as the panel's second Save; a night time already saved is not asked again
       for (const [t, says] of [['02:00', '02:00 is at night. If the seller means the afternoon, send 14:00; if night is right, send it again with at_night true.'], ['00:00', '00:00 is at midnight. If the seller means noon, send 12:00; if night is right, send it again with at_night true.'], ['05:59', /send 17:59;/]]) {
         const n = act(); const r = await aiCall(n.deps, 'dispatch_set_cutoff', { platform: 'meesho', time: t, remind_min: 5 });
@@ -630,7 +631,7 @@ function boot(options = {}) {
       assert.strictEqual(pr.ok, true); assert.strictEqual(pr.result.waiting_for_the_seller_to_leave_the_computer, true); assert.deepStrictEqual(started, [['meesho', true]]);
       // cutoff: saved under the panel's own key and shape
       assert.strictEqual((await call(4, 'click_set_cutoff', { platform: 'amazon', time: '12:15', remind_min: 0 })).ok, true);
-      assert.deepStrictEqual(local.kcCutoff.amazon, { time: '12:15', remindMin: 0 });
+      assert.deepStrictEqual(local.kcCutoff.amazon, { time: '12:15' });
       // check-in: refused when off or a round runs; else one ask with its own one-minute alarm; none twice
       enabled = false; assert.match((await call(5, 'click_checkin_now', {})).error, /Check-ins are off/);
       enabled = true; local.lock = Date.now(); assert.match((await call(6, 'click_checkin_now', {})).error, /round is running/);

@@ -22,7 +22,7 @@
 // print time says so in a notice instead of doing nothing. No print time can be set on the settings page
 // yet, so nothing here fires for anyone until that exists.
 //
-// Loaded by background.js with importScripts, after reminders.js and cropper-bridge.js.
+// Loaded by background.js with importScripts, after cutoff.js and cropper-bridge.js.
 'use strict';
 
 const PRINT_KEY     = 'kcPrintTimes';      // { meesho: { times: ['18:00', '09:00'], mode: 'box' }, ... }
@@ -42,7 +42,7 @@ const PRINT_LOG     = 'kcPrintLog';        // [{ ts, p, text, bridge? }] newest 
 const PRINT_PLATFORMS = ['meesho', 'flipkart', 'amazon'];
 const printSources  = {};                  // platform -> async (shipBy) => [{ name, base64 }]
 
-const printCutoffClean = typeof module !== 'undefined' ? require('./reminders.js').cutoffClean : cutoffClean;
+const printCutoffClean = typeof module !== 'undefined' ? require('./cutoff.js').cutoffClean : cutoffClean;
 const printBusy = typeof module !== 'undefined' ? require('./cropper-bridge.js').BRIDGE_BUSY : BRIDGE_BUSY;
 
 // The seller's print times, cleaned: valid HH:MM only, no repeats, earliest first, at most 6.

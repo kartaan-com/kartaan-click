@@ -15,15 +15,14 @@ async function savePrintTimes(p, patch) {
 }
 
 const typed = {}, nightAsked = {};   // typed and not saved yet, per platform: a redraw must not wipe it; the night time asked about once
-// The cutoff and its reminder, always on the platform's box (his words, 8 Dec). reminders.js follows what is saved here.
-function cutoffRow(p, v, said) {
+// The cutoff: label, time, Save, then the time in words under it (R944). Its cells go straight into the box's grid (panel.css .n).
+function cutoffCells(p, v, said) {
   const input = el('input', 'k-control'); input.type = 'time'; input.value = v.cutoff || ''; input.setAttribute('aria-label', nameOf(p) + ' cutoff time');
-  const min = el('input', 'k-control p-min'); min.type = 'number'; min.min = 0; min.max = 1439; min.value = v.remindMin; min.setAttribute('aria-label', nameOf(p) + ' reminder, minutes before');
-  if (typed[p]) [input.value, min.value] = typed[p];
-  const words = el('span', '', dayPart(input.value));
-  for (const box of [input, min]) box.addEventListener('input', () => { typed[p] = [input.value, min.value]; words.textContent = dayPart(input.value); });
+  if (typed[p] !== undefined) input.value = typed[p];
+  const words = el('span', 'wd', v.needsCutoff && !input.value ? 'Set the cutoff above first: without it nothing prints.' : dayPart(input.value));
+  input.addEventListener('input', () => { typed[p] = input.value; words.textContent = dayPart(input.value); });
   const save = button('Save', 'k-button--quiet k-button--small', async () => {
-    const all = (await store('kcCutoff')).kcCutoff || {}, r = cutoffWith(input.value, min.value);
+    const all = (await store('kcCutoff')).kcCutoff || {}, r = cutoffWith(input.value);
     if (r.error || (!r.cutoff && !all[p])) { said.textContent = nameOf(p) + ': ' + (r.error || 'Pick a time first.'); return; }
     const ask = r.cutoff && (all[p] || {}).time !== r.cutoff.time && nightAsk(nameOf(p), r.cutoff.time);   // a night time is asked once, saved on the second press
     if (ask && nightAsked[p] !== r.cutoff.time) { nightAsked[p] = r.cutoff.time; said.textContent = ask; return; }
@@ -32,24 +31,22 @@ function cutoffRow(p, v, said) {
     if (!r.cutoff) delete next[p];
     delete typed[p];
     await chrome.storage.local.set({ kcCutoff: next });
-    // Notices switched off in the computer's own settings would make the reminder silently vanish, so say so here.
-    const muted = r.cutoff && await chrome.notifications.getPermissionLevel() !== 'granted';
-    said.textContent = nameOf(p) + (!r.cutoff ? ': cutoff removed.' : muted ? ': saved, but the browser is not allowed to show notices — switch them on in the computer’s settings or no reminder will appear.' : ': cutoff saved.');
+    said.textContent = nameOf(p) + (r.cutoff ? ': cutoff saved.' : ': cutoff removed.');
   });
-  return el('div', 'p-row', null, [el('span', 'p-label', 'Cutoff'), input, words, el('span', '', 'remind me'), min, el('span', '', 'min before'), save]);
+  return [el('span', 'p-label', 'Cutoff'), input, save, el('span'), words];
 }
 
-// R967: when Mark RTD is pressed (Flipkart only). Default: after his "Yes, got them", as before.
-function rtdRows(saved, said) {
+// R967: when Mark RTD is pressed (Flipkart only). Default: after his "Yes, got them", as before. D2079: what "straight after printing" means is behind the (i).
+function rtdCells(saved, said, pop) {
   const now = ((saved.kcPrintTimes || {}).flipkart || {}).rtd === 'print' ? 'print' : 'yes';
   const pick = (v, words) => { const r = el('input'); r.type = 'radio'; r.name = 'kcRtd'; r.checked = v === now;
     r.addEventListener('change', async () => { await savePrintTimes('flipkart', { rtd: v }); said.textContent = 'Flipkart: Mark RTD is now pressed ' + (v === 'print' ? 'straight after printing.' : 'after you confirm you got the labels.'); });
     return el('label', '', null, [r, document.createTextNode(' ' + words)]); };
-  return [el('div', 'p-row', null, [el('span', 'p-label', 'Mark RTD'), pick('yes', 'after I confirm I got the labels'), pick('print', 'straight after printing')]),
-    el('p', 'p-note', 'Straight after printing: Flipkart is told the orders are ready even if the printer jammed or a label was missed. Check every label is on paper before the courier comes.')];
+  const i = button('ⓘ', 'i', () => { pop.hidden = !pop.hidden; }); i.title = 'What straight after printing means';
+  return [el('span', 'p-label', 'Mark RTD ', [i]), el('span', 'rd', null, [pick('yes', 'after I confirm I got the labels'), pick('print', 'straight after printing')])];
 }
 
-function platformBox(p, saved, said) {
+function platformBox(p, saved, said, pop) {
   const v = platformView(saved, p, when);
   const chips = v.times.map(t => el('span', 'p-chip', t, [button('✕', 'k-button--quiet k-button--small', async () => { await savePrintTimes(p, { times: removeTime(v.times, t) }); })]));
   const input = el('input', 'k-control'); input.type = 'time'; input.setAttribute('aria-label', 'add a ' + nameOf(p) + ' print time');
@@ -65,17 +62,16 @@ function platformBox(p, saved, said) {
       said.textContent = r && r.ok ? nameOf(p) + (r.waiting ? ': the Label Cropper is busy — Dispatch tries again in a minute.' : ': print started — see the notice.') : nameOf(p) + ': ' + ((r && r.reason) || 'Dispatch did not answer.');
     });
   }); return b; };
-  const now = printButton('Print now', 'k-button--main', 0);
+  const now = printButton('Print now', 'k-button--main w', 0);
   const testOne = p !== 'amazon' ? [printButton('Test: print one order', 'k-button--quiet', 1)] : [];
   const markNow = p === 'flipkart' ? [button('Test: mark RTD now', 'k-button--quiet', () => {
     said.textContent = 'Flipkart: marking RTD…';
     chrome.runtime.sendMessage({ type: 'KC_FK_MARK_NOW' }, r => { void chrome.runtime.lastError; said.textContent = 'Flipkart: ' + (r && r.ok ? 'Mark RTD pressed on ' + r.marked + ' order (' + r.sku + ').' : ((r && r.reason) || 'Dispatch did not answer.')); });
   })] : [];
-  const box = el('div', 'p-platform', null, [el('div', 'p-platform-name', nameOf(p)),
-    cutoffRow(p, v, said),
-    el('div', 'p-row', null, [el('span', 'p-label', 'Print times'), ...chips, input, add]), ...(p === 'flipkart' ? rtdRows(saved, said) : []),
-    el('div', 'p-kv', null, [el('span', '', 'Next print'), el('span', '', v.next), el('span', '', 'Last print run'), el('span', '', v.last)])].concat(
-      v.needsCutoff ? [state('Set the cutoff above first: without it nothing prints.', 'no')] : [], [el('div', 'p-actions', null, [now, ...testOne, ...markNow])]));
+  const box = el('div', 'p-platform n', null, [el('div', 'p-platform-name', nameOf(p)), ...cutoffCells(p, v, said),
+    el('span', 'p-label', 'Print times'), input, add, el('span', 'c', null, chips),
+    el('span', 'l', 'Next print'), el('span', 'v', v.next), el('span', 'l', 'Last print run'), el('span', 'v', v.last),
+    ...(p === 'flipkart' ? rtdCells(saved, said, pop) : [el('span', 'e')]), el('div', 'a', null, [now, ...testOne, ...markNow])]);
   box.style.borderLeft = '4px solid var(' + COLOUR[p] + ')';
   return box;
 }
@@ -98,10 +94,11 @@ function recordRow(saved, said) {
 }
 
 function printingCard(saved, said) {
+  const pop = el('p', 'pop', 'Straight after printing: Flipkart is told the orders are ready even if the printer jammed or a label was missed. Check every label is on paper before the courier comes.'); pop.hidden = true;
   return el('div', 'p-card', null, [el('h2', 'p-title', 'Printing, by platform'), ...recordRow(saved, said),
     el('p', 'p-note', 'At each print time Dispatch makes the labels for everything due by the next cutoff and prints them. It waits while you are using the computer. If the computer was off at a print time, it asks you instead of printing late.'),
-    el('details', 'p-note', null, [el('summary', '', 'ⓘ Cutoff and reminder'), el('p', '', 'The cutoff is the time orders must be ready by. Every day, that many minutes before it, one small notice appears on this computer. It opens no portal page. If the computer was off or asleep then, the notice is skipped, never shown late. Empty both boxes and press Save to remove it.')]),
-    el('div', 'p-grid', null, ['meesho', 'flipkart', 'amazon'].map(p => platformBox(p, saved, said))), said]);
+    el('details', 'p-note', null, [el('summary', '', 'ⓘ Cutoff'), el('p', '', 'The cutoff is the time orders must be ready by. Empty the box and press Save to remove it.')]),
+    el('div', 'p-grid', null, ['meesho', 'flipkart', 'amazon'].map(p => platformBox(p, saved, said, pop))), pop, said]);
 }
 
 // The prints that wait for his answer (R975), shown only while one does (his D1843). Yes and No do what the pop-up's do. An answer taken is said in
