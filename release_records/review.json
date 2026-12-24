@@ -1,9 +1,9 @@
 {
  "record": "review",
- "commit": "ae0a9b48c6a524929dcfd8b8449b1cb3e9483029",
+ "commit": "c9cd3a7db6a394059309ce0f3ea37b6393668240",
  "run_at": "2026-12-24",
  "tool": "Read of the whole change since v1.8.18 by fresh Fable 5.2 readers in four passes: cd3f34e (6 minor, with the security read's 3; fixed in e2a3ce7), 01acde2 (3 minor, fixed in febf5c8), the fix diff 01acde2..febf5c8 (2 minor, fixed in f47922c), and the fix diff febf5c8..f47922c (CLEAN)",
- "invoked_as": "git diff origin/main <commit> per pass; pass 4 git diff febf5c8 f47922c with git diff origin/main f47922c for anything unlisted; the commit named here (ae0a9b4) has the same program as f47922c: after it only release records and one check (tools/test-panel-page.js) were added or changed",
+ "invoked_as": "git diff origin/main <commit> per pass; pass 4 git diff febf5c8 f47922c with git diff origin/main f47922c for anything unlisted; the commit named here (c9cd3a7) has the same program as f47922c: after it only release records and one check (tools/test-panel-page.js) were added or changed",
  "ran_by": "Fable 5.2 sub-agents, wrote none of the code",
  "found": [
   "Pass 1 on cd3f34e: 0 blocking, 6 minor (early Mark RTD before anything is on paper in 'box' mode, a No claiming a press that failed, a stop mid-press losing the question, 00:30 asking for '00:30 PM', a check that proved nothing, the got-them-all count with mixed prints). Fixed in e2a3ce7.",
