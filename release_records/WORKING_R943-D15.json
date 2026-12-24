@@ -1,0 +1,65 @@
+{
+ "record": "working",
+ "commit": "867d309779c4e75ccafc86293073a74b6da8c44e",
+ "run_at": "2026-12-24",
+ "tool": "A real Chrome 159 (own empty profile on the Dell, started with --remote-debugging-port and --enable-unsafe-extension-debugging, driven over its debug port), the built Dispatch 1.8.23 loaded unpacked with CDP Extensions.loadUnpacked as ikhepghbkckopgbgfnpibcblmjagdkla. Note: --load-extension is ignored by this Chrome.",
+ "invoked_as": "Dell test profile, no seller account signed in, no Amazon page opened, nothing booked, Schedule orders never pressed. Pop-ups are made by the real worker; titles read by calling kdTitle() in the worker (Chrome's notification list gives ids only).",
+ "ran_by": "R943-D15 run 3 (Sonnet 5.5)",
+ "tried": [
+  {
+   "what": "Worker and panel load; Printing tab shows Business name box and the Amazon box",
+   "result": "worker has printSay, Amazon walk, goRefresh, askRefresh; version 1.8.23; all boxes present",
+   "pass": true
+  },
+  {
+   "what": "Business name box + Save",
+   "result": "saved as 'Test Shop A' (trimmed)",
+   "pass": true
+  },
+  {
+   "what": "Pop-up title",
+   "result": "'KD \u00b7 Test Shop A' with a name, 'KD' without; Chrome accepted a pop-up with a button",
+   "pass": true
+  },
+  {
+   "what": "Two platforms due together: print-time pop-up",
+   "result": "exactly one notification, id kcPrintGoAll",
+   "pass": true
+  },
+  {
+   "what": "After printing: did-you-get pop-up",
+   "result": "print-time pop-up gone, exactly one kcPrintAskAll",
+   "pass": true
+  },
+  {
+   "what": "Panel Did you get them? grid",
+   "result": "3 rows (Meesho 12, Flipkart 8, Amazon 3); Yes buttons all at x=800, No at x=898, all 90px wide",
+   "pass": true
+  },
+  {
+   "what": "Yes on the panel for Amazon",
+   "result": "only Amazon answered, the others stay open, the one pop-up stays",
+   "pass": true
+  },
+  {
+   "what": "Amazon box Save (65 g, Box A, due 2)",
+   "result": "kept as {due:2,grams:65,pack:'Box A'}",
+   "pass": true
+  }
+ ],
+ "not_tried": [
+  {
+   "what": "Amazon walk on a signed-in Amazon page (read Unshipped, slot list)",
+   "why": "the test profile has no Amazon seller sign-in, and his account is not used by this run; needs Control (HP/Bridge or a signed-in Dell profile)"
+  },
+  {
+   "what": "Page 3 (feeds, label download)",
+   "why": "copy not yet given"
+  },
+  {
+   "what": "Real print through the Cropper, the notification as seen on screen, self-reload, AI switch kept after reload, MCP business_name through the Bridge",
+   "why": "not reachable from this test profile; MCP covered by test-ai-drive only"
+  }
+ ],
+ "overall": "PARTIAL: everything tried PASSED; the Amazon walk and page 3 are NOT tried, so this is not the PASS the release needs"
+}
