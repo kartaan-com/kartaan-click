@@ -1683,11 +1683,11 @@ chrome.tabs.onRemoved.addListener(tabId => {
   });
 });
 
-// Cutoff reminders (their own file; nothing above depends on it).
+// The cutoff (its own file; printing reads it).
 try {
-  importScripts('reminders.js');
+  importScripts('cutoff.js');
 } catch (e) {
-  console.log('[Kartaan Click] cutoff reminders did not load: ' + e);   // must never stop the rest of this file
+  console.log('[Kartaan Click] cutoff did not load: ' + e);   // must never stop the rest of this file
 }
 
 // The Label Cropper bridge (its own file; nothing above depends on it).

@@ -1,18 +1,15 @@
 {
  "record": "security",
- "commit": "ed4926eef0dabd6fe3dd0c4eb76a3268ad575793",
+ "commit": "e30b3aa",
  "run_at": "2026-12-24",
- "tool": "Security read of the whole change since v1.8.18 by a fresh Fable 5.2 reader on cd3f34e; the later fix diffs (cd3f34e..01acde2, 01acde2..febf5c8, febf5c8..f47922c) read for security inside the review passes",
- "invoked_as": "git diff origin/main cd3f34e, read for what an MCP client through the Bridge, a seller page or a typed value can reach; the commit named here (ed4926e) has the same program as f47922c: after it only release records and one check (tools/test-panel-page.js) were added or changed",
- "ran_by": "Fable 5.2 sub-agents, wrote none of the code",
+ "tool": "Security read of the round and of the fix by fresh Opus sub-agents",
+ "invoked_as": "git diff d886817 21ddd36; git diff 21ddd36 0e670e0; the re-read of the fix on 0e670e0",
+ "ran_by": "Fresh Opus sub-agents, wrote none of the code",
  "permissions_added": [],
  "found": [
-  "No HIGH. manifest.json changes the version only; no new permission or host permission (47 stays gone), CSP unchanged (48), no new outside address, no innerHTML or eval: new screen words go in as text. Item 49: background.js version read unchanged, read as text.",
-  "Fixed, MEDIUM (cd3f34e): straight-after-printing pressed Mark RTD as soon as the label tabs opened, so in 'Show the labels and let me press Print' every order was marked ready with nothing on paper. Since e2a3ce7 the early press is only when printing straight away; 'box' waits for his Yes.",
-  "Fixed, LOW (cd3f34e): dispatch_settings was marked as not acting with no 'ask him first' for after_print; since e2a3ce7 it is marked acting and says to ask him.",
-  "Fixed, LOW (cd3f34e): the Mark RTD choice was read at the start of the run; since e2a3ce7 it is read at the press.",
-  "Checked: dispatch_settings refuses 31, '5', 2.5, null, arrays and unknown words; checks before any write; cannot write other keys or turn accepting on; refused while the AI switch is off. Tool names match exactly: no dispatch_ name reaches an unintended click_ handler. set_cutoff at_night must be exactly true. AI_TOOLS in the hello carry fixed words and input shapes only.",
-  "Checked: Mark RTD is never pressed twice (rec.mark removed before the press) and never for orders not printed (fkwMarkPlan guards unchanged). No customer name or address goes into storage, notes or MCP answers.",
-  "S4 (the one-off scan of this repository's old history for leaked keys) was not run in this round and no record of it is in release_records."
+  "No HIGH. manifest.json changes the version only; no new permission or host permission (47 stays gone), content_security_policy unchanged (48), no new outside address, no eval or innerHTML: stop words go in as text. Stop records stay in the extension own chrome.storage.local; only the existing portal tabs are reloaded; new exports sit inside the Node-only module.exports guard.",
+  "1 medium from the round read, fixed in 0e670e0: a retry reloaded a page he was using (C19).",
+  "Item 49: the version number read from GitHub is treated as text, unchanged.",
+  "S4 (the one-off scan of this repository old history for leaked keys) has not been run for this repository and is not built in this round; no record of it in release_records."
  ]
 }

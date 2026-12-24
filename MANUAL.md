@@ -270,8 +270,8 @@ at each label until you save it, and never clicks ahead in the meantime.
 
 Press the Dispatch icon. The panel has five tabs: Today, Printing, Accepting,
 Check-ins and Tools. On **Printing**, type each platform's cutoff, the time orders must be
-ready by, and how many minutes before it to remind you, then press **Save**.
-(Empty both boxes and save to remove it.) Add print times, or press **Print now**.
+ready by, then press **Save**.
+(Empty the box and save to remove it.) Add print times, or press **Print now**.
 
 Before a Meesho or Flipkart print, Dispatch first accepts the waiting orders on that platform, by the same rules as **Accepting**
 
@@ -716,7 +716,7 @@ Off until you turn it on. On the panel, Tools tab, the card **Use Dispatch from 
 
 **What you need.** The Kartaan Bridge installed on this same computer, and an AI app of your choice on this same computer that works with MCP (today the Dispatch setup adds itself to Claude). An AI in a browser tab cannot reach it. Once the Bridge is installed, close Chrome fully and open it again. If your AI app was open during the install, restart it. If you installed the AI app after the Bridge and it does not show the Kartaan tools, double-click the Bridge program once more, then restart the AI app.
 
-**What your AI can do.** Read Dispatch's status (version, each platform's cutoff and print times, next print, whether check-ins are on, what is waiting), what the last print runs did, and what the last check-in rounds did. Set one platform's cutoff and its reminder. Print one platform's labels, the same as **Print now**: you still say whether the labels came out. Read which prints wait for that answer, and hand on your Yes or No (as soon as the Kartaan Bridge on your computer offers it). Do one check-in round now: if **Let it accept orders for me** is on, that round also accepts orders under your own Accepting settings, so ask your AI to tell you before it does that.
+**What your AI can do.** Read Dispatch's status (version, each platform's cutoff and print times, next print, whether check-ins are on, what is waiting), what the last print runs did, and what the last check-in rounds did. Set one platform's cutoff. Read the last stop of each platform's print. Print one platform's labels, the same as **Print now**: you still say whether the labels came out. Read which prints wait for that answer, and hand on your Yes or No (as soon as the Kartaan Bridge on your computer offers it). Do one check-in round now: if **Let it accept orders for me** is on, that round also accepts orders under your own Accepting settings, so ask your AI to tell you before it does that.
 
 **Safeguards.**
 - A print or a check-in round waits until the computer has been left alone for 3 minutes; a Yes you hand on presses Mark RTD at once, as on the pop-up. A print or a round your AI asked for while you are working starts after you stop.
@@ -758,7 +758,7 @@ Nothing leaves your computer, with two exceptions, described below.
   Downloads folder in the seconds after you press Print Labels — files you
   download yourself are never touched, renamed, moved, or read; and `alarms`,
   which holds the time the next portal check-in is due and nothing else; and
-  `notifications`, which shows the cutoff reminder you set, on your own computer only; and
+  `notifications`, which tells you when a print starts, stops or needs your answer, on your own computer only; and
   `idle`, which only answers whether the computer was used in the last 3 minutes; and
   `activeTab` with `scripting`, used only when you choose Copy product details, to read the
   one product page you are looking at; and `contextMenus`, which puts that one line on the

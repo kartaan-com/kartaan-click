@@ -215,6 +215,7 @@ function boot(options = {}) {
       const expected = {
         version: '9.9.9',
         open_questions: [],
+        print_stops: [],
         waiting_for_the_seller_to_leave_the_computer: [],
         waiting_for_its_turn: [],
         platforms: {
@@ -284,7 +285,7 @@ function boot(options = {}) {
       const expected = {
         version: '1.2.3',
         waiting_for_the_seller_to_leave_the_computer: [],
-        waiting_for_its_turn: [], open_questions: [],
+        waiting_for_its_turn: [], open_questions: [], print_stops: [],
         platforms: {
           meesho: { cutoff: null, print_times: [], next_print: null },
           flipkart: { cutoff: null, print_times: [], next_print: null },
@@ -293,6 +294,7 @@ function boot(options = {}) {
         order_record: { orders_waiting_to_be_written: 0, why: null }, checkins: { on: false, next_round: null }
       };
       assert.deepStrictEqual(await aiCall(deps, 'click_status', {}), { ok: true, result: expected });
+      assert.deepStrictEqual((await aiCall({ ...deps, saved: async () => ({ kcPrintStop: { meesho: { at: 5000, text: 'Labels were not made.', retrying: false } } }) }, 'dispatch_status', {})).result.print_stops, [{ platform: 'meesho', at: new Date(5000).toISOString(), text: 'Labels were not made.', retrying: false }], 'R1219: a stop is in the status');
       assert.deepStrictEqual(await aiCall(deps, 'click_last_runs', {}), { ok: true, result: { runs: [] } });
       assert.deepStrictEqual(await aiCall(deps, 'click_checkin_log', {}), { ok: true, result: { rounds: [] } });
     }
@@ -489,7 +491,7 @@ function boot(options = {}) {
     }
 
     {   // WHATIF gap 1: the print times and labels due, told when connected and at once when they change or a print run ends
-      const local = { kcPrintTimes: { amazon: { times: ['07:00'] } }, kcPrintNext: { amazon: 5000 }, kcOrders: { meesho: { a: { accepted: 1 }, b: { made: 2 }, c: { printed: 3 }, d: { closed: 4 }, e: { pressed: 5 } } } };
+      const local = { kcPrintTimes: { amazon: { times: ['07:00'] } }, kcPrintNext: { amazon: 5000 }, kcOrders: { meesho: { a: { accepted: 1 }, b: { made: 2 }, c: { printed: 3 }, d: { closed: 4 }, e: { pressed: 5 } } }, kcPrintStop: { flipkart: { at: 7000, text: 'Labels were not made.', retrying: true, tries: 1, when: 7500 } } };
       const env = boot({ localData: local }); await settle();
       const p = env.port, plans = () => p.posted.filter(m => m.plan);
       assert.strictEqual(plans().length, 0, 'not before the Bridge answered');
@@ -497,18 +499,19 @@ function boot(options = {}) {
       assert.deepStrictEqual(plans(), [{ plan: [
         { platform: 'meesho', print_times: [], next_print: null, labels_due: 2 },
         { platform: 'flipkart', print_times: [], next_print: null, labels_due: 0 },
-        { platform: 'amazon', print_times: ['07:00'], next_print: iso(5000), labels_due: 0 }] }]);
+        { platform: 'amazon', print_times: ['07:00'], next_print: iso(5000), labels_due: 0 }],
+        stops: [{ platform: 'flipkart', at: iso(7000), text: 'Labels were not made.', retrying: true }] }]);   // R1219: a stop is handed to the Bridge with the plan
       assert.ok(!('id' in plans()[0]) && !('tool' in plans()[0]) && !('turn' in plans()[0]), 'a message Bridge 0.1.7 drops: no id, tool or turn');
       env.localData.kcPrintTimes = { amazon: { times: ['08:00'] } };
       env.changed({ kcPrintTimes: { newValue: env.localData.kcPrintTimes } }); await settle();
       assert.deepStrictEqual(plans()[1].plan[2].print_times, ['08:00'], 'new times sent at once');
-      env.changed({ kcPrintNext: { newValue: {} } }); env.changed({ kcCutoff: { newValue: {} } }); env.changed({ kcPrintRun_meesho: { oldValue: {} } }); await settle();
-      assert.strictEqual(plans().length, 5, 'next print, cutoff and a print run that ended');
+      env.changed({ kcPrintNext: { newValue: {} } }); env.changed({ kcCutoff: { newValue: {} } }); env.changed({ kcPrintRun_meesho: { oldValue: {} } }); env.changed({ kcPrintStop: { newValue: {} } }); await settle();
+      assert.strictEqual(plans().length, 6, 'next print, cutoff, a print run that ended and a stop');
       env.changed({ kcPrintRun_meesho: { newValue: { state: 'printing' } } }); env.changed({ kcCheckinLog: { newValue: [] } }); env.changed({ kcPrintTimes: { newValue: {} } }, 'sync'); await settle();
-      assert.strictEqual(plans().length, 5, 'a run still going, another key, another storage area: nothing sent');
+      assert.strictEqual(plans().length, 6, 'a run still going, another key, another storage area: nothing sent');
       env.chrome.runtime.lastError = { message: 'Native host has exited.' }; p.fireDisconnect(); await settle();
       env.changed({ kcPrintTimes: { newValue: {} } }); await settle();
-      assert.strictEqual(plans().length, 5, 'not connected: nothing sent, no note');
+      assert.strictEqual(plans().length, 6, 'not connected: nothing sent, no note');
       env.chrome.runtime.lastError = undefined; env.alarm({ name: 'kcAiTick' }); await settle();
       env.port.fireMessage({ bridge: 'kartaan', version: '0.1.7' }); await settle();
       assert.strictEqual(env.port.posted.filter(m => m.plan).length, 1, 'told again at the next connect');
@@ -539,12 +542,13 @@ function boot(options = {}) {
     };
     {
       const a = act();
-      assert.deepStrictEqual(await aiCall(a.deps, 'click_set_cutoff', { platform: 'flipkart', time: '16:30', remind_min: 20 }), { ok: true, result: { platform: 'flipkart', time: '16:30', remind_min: 20 } });
-      assert.deepStrictEqual(a.calls, [['cutoff', { meesho: { time: '17:00', remindMin: 30 }, flipkart: { time: '16:30', remindMin: 20 } }]], 'the other platform keeps its cutoff');
-      for (const bad of [{ platform: 'x', time: '16:30', remind_min: 1 }, { platform: 'meesho', time: '24:00', remind_min: 1 }, { platform: 'meesho', time: '9:00', remind_min: 1 }, { platform: 'meesho', time: '09:00', remind_min: 1440 }, { platform: 'meesho', time: '09:00', remind_min: -1 }, { platform: 'meesho', time: '09:00', remind_min: 1.5 }, { platform: 'meesho', time: '09:00' }, { platform: 'meesho', time: ['09:00'], remind_min: 1 }, null]) {
+      assert.deepStrictEqual(await aiCall(a.deps, 'click_set_cutoff', { platform: 'flipkart', time: '16:30', remind_min: 20 }), { ok: true, result: { platform: 'flipkart', time: '16:30' } }, 'remind_min is accepted and ignored');
+      assert.deepStrictEqual(a.calls, [['cutoff', { meesho: { time: '17:00', remindMin: 30 }, flipkart: { time: '16:30' } }]], 'the other platform keeps its cutoff');
+      for (const bad of [{ platform: 'x', time: '16:30', remind_min: 1 }, { platform: 'meesho', time: '24:00', remind_min: 1 }, { platform: 'meesho', time: '9:00', remind_min: 1 }, { platform: 'meesho', time: ['09:00'], remind_min: 1 }, null]) {
         const b = act(); const r = await aiCall(b.deps, 'click_set_cutoff', bad);
         assert.strictEqual(r.ok, false, JSON.stringify(bad)); assert.deepStrictEqual(b.calls, []);
       }
+      { const n = act(); assert.strictEqual((await aiCall(n.deps, 'dispatch_set_cutoff', { platform: 'meesho', time: '09:00' })).ok, true, 'no remind_min needed'); assert.deepStrictEqual(n.calls, [['cutoff', { meesho: { time: '09:00' } }]]); }
       // R944: 00:00 to 05:59 needs at_night true, as the panel's second Save; a night time already saved is not asked again
       for (const [t, says] of [['02:00', '02:00 is at night. If the seller means the afternoon, send 14:00; if night is right, send it again with at_night true.'], ['00:00', '00:00 is at midnight. If the seller means noon, send 12:00; if night is right, send it again with at_night true.'], ['05:59', /send 17:59;/]]) {
         const n = act(); const r = await aiCall(n.deps, 'dispatch_set_cutoff', { platform: 'meesho', time: t, remind_min: 5 });
@@ -630,7 +634,7 @@ function boot(options = {}) {
       assert.strictEqual(pr.ok, true); assert.strictEqual(pr.result.waiting_for_the_seller_to_leave_the_computer, true); assert.deepStrictEqual(started, [['meesho', true]]);
       // cutoff: saved under the panel's own key and shape
       assert.strictEqual((await call(4, 'click_set_cutoff', { platform: 'amazon', time: '12:15', remind_min: 0 })).ok, true);
-      assert.deepStrictEqual(local.kcCutoff.amazon, { time: '12:15', remindMin: 0 });
+      assert.deepStrictEqual(local.kcCutoff.amazon, { time: '12:15' });
       // check-in: refused when off or a round runs; else one ask with its own one-minute alarm; none twice
       enabled = false; assert.match((await call(5, 'click_checkin_now', {})).error, /Check-ins are off/);
       enabled = true; local.lock = Date.now(); assert.match((await call(6, 'click_checkin_now', {})).error, /round is running/);

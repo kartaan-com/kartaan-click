@@ -27,7 +27,7 @@ const include = [
   'panel-start.js',
   'from-the-erp',
   'background.js',
-  'reminders.js',
+  'cutoff.js',
   'cropper-bridge.js',
   'turn.js',
   'print-flow.js',

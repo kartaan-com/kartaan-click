@@ -1,26 +1,68 @@
 {
  "record": "proving",
- "commit": "ed4926eef0dabd6fe3dd0c4eb76a3268ad575793",
+ "commit": "e30b3aa",
  "run_at": "2026-12-24",
- "tool": "A line-removal helper (each changed program line taken out alone in a throwaway copy, that file's checks must go red) run through tools/proving_gate.py, base v1.8.18 (origin/main 6bf6488)",
- "invoked_as": "proving_gate.py here R973-D9 kartaan-click f47922c -- node D:/Kartaan/work/r973-d9-prove/prove.js D:/Kartaan/work/r943-d15 origin/main <work> <out> 3 (4 min); the commit named here has the same program as f47922c: after it only release records and one check (tools/test-panel-page.js) were added or changed",
- "ran_by": "R973-D9 builder session (Opus 5.5)",
+ "tool": "A line-removal helper (each changed program line taken out alone in a throwaway copy, that file's checks must go red) run through tools/proving_gate.py, base v1.8.21 (origin/main d886817)",
+ "invoked_as": "proving_gate.py here R1219 kartaan-click 033db98 -- node D:/Kartaan/work/R1219-prove/prove.js D:/Kartaan/work/r943-d15 d886817 <work> <out> 3 (8 min, exit 0); the commit named here has the same program as 033db98: after it only release records and one check file (tools/test-print.js) were added or changed",
+ "ran_by": "R1219 builder 3 (Sonnet 5.5), the program wrote none of it; the helper is Control's",
  "found": [
-  "70 faults tried, 68 turned a check red, 2 survived (written below with why). 18 lines cannot be removed alone (the file no longer reads), 17 are blank or comment lines.",
-  "panel-print-ui.js:30 got a check after the run: tools/test-panel-page.js now saves 02:00, then 14:00, then 02:00 again and must be asked again; with the line taken out by hand the check goes red."
+  "75 faults tried, 66 turned a check red, 9 survived (each written below). 23 lines cannot be removed alone (the file no longer reads), 29 are blank or comment lines, 0 lines had no check that runs them.",
+  "A first run on 0e670e0 left 11; print-flow.js:312 (the guard in printRetry) and :325 (the red colour of the mark) got checks in tools/test-print.js and are red now. The fresh re-read then found that a retry still waiting for him to leave the computer cleared its stop; fixed in 033db98 (print-flow.js, 2 lines) with a check, and this run is on that commit."
  ],
  "survivors": [
   {
-   "file": "panel-accept.js",
-   "line": 50,
-   "text": "hint('ⓘ How soon due', 'Each portal has its own number. ...')",
-   "why": "Screen words only (the hint's text); no check holds words (Rule 34), he checks them himself."
+   "file": "background.js",
+   "line": 1688,
+   "text": "importScripts('cutoff.js');",
+   "why": "Checks load cutoff.js directly, not through the service worker; only loading in Chrome runs this line. WORKING_R1219 loaded the built extension in a test Chrome profile and saw the cutoff read."
+  },
+  {
+   "file": "background.js",
+   "line": 1690,
+   "text": "console.log('[Kartaan Click] cutoff did not load: ' + e);",
+   "why": "A log line inside a catch that only runs when the file fails to load; changes no behaviour."
+  },
+  {
+   "file": "content/meesho-labels.js",
+   "line": 139,
+   "text": "return null;",
+   "why": "Falls through to undefined; every caller tests the result for truthiness, so null and undefined act the same."
+  },
+  {
+   "file": "cutoff.js",
+   "line": 5,
+   "text": "'use strict';",
+   "why": "Strict-mode marker; no behaviour in the lines of this file changes without it."
   },
   {
    "file": "panel-print-ui.js",
-   "line": 30,
-   "text": "delete nightAsked[p];",
-   "why": "Survived in this run; a check was added after it (see found), red without the line."
+   "line": 52,
+   "text": "b.disabled = true; said.textContent = nameOf(p) + ': starting…';",
+   "why": "Screen state and words while the press is under way; no check holds words (Rule 34), he sees them himself."
+  },
+  {
+   "file": "panel-print-ui.js",
+   "line": 54,
+   "text": "void chrome.runtime.lastError; b.disabled = false;",
+   "why": "Reads Chrome's error flag so it does not log and frees the button; screen state only."
+  },
+  {
+   "file": "panel-print-ui.js",
+   "line": 55,
+   "text": "said.textContent = r && r.ok ? ...",
+   "why": "Screen words only (the line under Print now)."
+  },
+  {
+   "file": "panel-print-ui.js",
+   "line": 80,
+   "text": "el('span', 'l', 'Next print'), el('span', 'v', v.next), el('span', 'l', 'Last print run'), el('span', 'v', v.last),",
+   "why": "Screen words and layout of the two lines; no check holds words (Rule 34)."
+  },
+  {
+   "file": "print-flow.js",
+   "line": 584,
+   "text": "printMark().catch(printLog('mark', ...));",
+   "why": "The startup call only puts the mark back after Chrome restarts with a stop kept; the mark is also set by the storage listener (checked) on every change to the stop. Seen only by hand on the HP after release, no check starts the worker. LOW, named."
   }
  ]
 }

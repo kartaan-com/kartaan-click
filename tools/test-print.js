@@ -11,6 +11,7 @@ let idleActive = false, handlers = {}, off = 0, bridgeCalls = [], bridgeImpl, ma
 const realNow = Date.now; Date.now = () => realNow() + off;
 const setNow = ms => { off = ms - realNow(); };
 const clone = v => JSON.parse(JSON.stringify(v));
+const badge = { text: '' }, reloadable = [], reloaded = [];
 global.chrome = {
   runtime: { id: 'self', getURL: p => 'chrome-extension://self/' + p, onConnectExternal: { addListener: () => {} }, onMessage: { addListener: f => { handlers.msg = f; } } },
   storage: {
@@ -37,7 +38,8 @@ global.chrome = {
     create: async (id, o) => { if (!o.message) throw new Error('a notification needs a message'); const k = id || 'plain' + said.length; said.push({ id: k, ...o }); live[k] = o; },
     onButtonClicked: { addListener: f => { handlers.button = f; } },
   },
-  tabs: { create: async o => { tabs.push(o.url); }, remove: async () => {}, onRemoved: { addListener() {}, removeListener() {} } },
+  action: { setBadgeText: async o => { badge.text = o.text; }, setBadgeBackgroundColor: async o => { badge.color = o.color; } },
+  tabs: { query: async () => reloadable, reload: async id => { reloaded.push(id); }, create: async o => { tabs.push(o.url); }, remove: async () => {}, onRemoved: { addListener() {}, removeListener() {} } },
 };
 const B = require('../cropper-bridge.js');
 markImpl = B.printedMark;
@@ -804,6 +806,37 @@ async function check(name, fn) {
   await check('R981: a file taken from an open box is kept when the cropper fails it', async () => {
     await setup(); P.printSources.meesho = async () => ({ files: [{ name: 'l.pdf', base64: 'JVBERg==' }], orderIds: [], openBox: 3 }); bridgeImpl = async () => ({ ok: false, reason: 'the page broke' });
     await main('meesho', T(15, 18, 0)); assert.strictEqual(sess.kcPrintHeld_meesho.got.openBox, 3); assert.match(store.kcPrintLog[0].text, /Labels were not made/);
+  });
+  await check('R1219: a stop that may pass is kept, said plainly, tried once more by itself after the portal page is reloaded; the second stop is final; a print that works clears it', async () => {
+    const real = global.setTimeout; global.setTimeout = (f, ms, ...a) => real(f, ms > 1000 ? 0 : ms, ...a);   // the 15 s wait for the reloaded page
+    try {
+      await setup(); reloadable.push({ id: 41 }); reloaded.length = 0; bridgeImpl = async () => ({ ok: false, reason: 'the page broke' });
+      await main('meesho', T(15, 18, 0));
+      let st = store.kcPrintStop.meesho; assert.deepStrictEqual([st.at, st.tries, st.retrying], [T(15, 18, 0), 1, true]);
+      assert.match(store.kcPrintLog[0].text, /Labels were not made: the page broke. Nothing was printed\. Dispatch reloads the Meesho page and tries once more in 5 minutes by itself\.$/); assert.ok(alarms.kcPrintRetry_meesho, 'the new try is set');
+      handlers.changed({ kcPrintStop: {} }, 'local'); await settle(); assert.strictEqual(badge.text, '!', 'the mark is on the toolbar button');
+      await settle(); assert.strictEqual(badge.text, '!', 'opening the panel does not clear it (D2085): it stays until a print works');
+      await ring('kcPrintRetry_meesho', T(15, 18, 5)); assert.deepStrictEqual(reloaded, [41], 'the portal page is reloaded first'); assert.strictEqual(bridgeCalls.length, 2, 'and the print is tried again');
+      st = store.kcPrintStop.meesho; assert.deepStrictEqual([st.tries, st.retrying], [1, false]); assert.ok(!alarms.kcPrintRetry_meesho, 'only one new try');
+      assert.match(store.kcPrintLog[0].text, /Press Print now in the Dispatch panel, or print by hand from the Meesho page\.$/);
+      assert.ok(said.some(x => /Press Print now in the Dispatch panel/.test(x.message)), 'said in a notice too');
+      bridgeImpl = async () => answer(['A', 'B']); await main('meesho', T(16, 18, 0)); assert.ok(!store.kcPrintStop.meesho, 'a print that works ends the stop'); handlers.changed({ kcPrintStop: {} }, 'local'); await settle(); assert.strictEqual(badge.text, '', 'and the mark goes with it');
+    } finally { global.setTimeout = real; reloadable.length = 0; }
+  });
+  await check('R1219 review: a failed one-order test is not tried again by itself; a retry never reloads a page in use; a retry that ends with no new stop ends the stop', async () => {
+    const real = global.setTimeout; global.setTimeout = (f, ms, ...a) => real(f, ms > 1000 ? 0 : ms, ...a);
+    try {
+      await setup(); bridgeImpl = async () => ({ ok: false, reason: 'the page broke' });
+      await P.printNow('meesho', 1); assert.ok(!(store.kcPrintStop || {}).meesho && !alarms.kcPrintRetry_meesho, 'a one-order test that fails sets no new try');
+      await setup(); reloadable.push({ id: 41 }); reloaded.length = 0; bridgeImpl = async () => ({ ok: false, reason: 'the page broke' });
+      await main('meesho', T(15, 18, 0)); assert.ok(store.kcPrintStop.meesho);
+      idleActive = true; bridgeImpl = async () => answer(['A']); await P.printRetry('meesho'); assert.deepStrictEqual(reloaded, [], 'no page is reloaded while he uses the computer'); assert.ok(store.kcPrintStop.meesho && store.kcPrintRun_meesho.state === 'waiting', 'a retry still waiting for him to leave the computer keeps its stop and the mark');
+      idleActive = false; store.kcPrintStop.meesho = { ...store.kcPrintStop.meesho, retrying: true }; delete store.kcPrintRun_meesho; P.printSources.meesho = async () => ({ files: [], orderIds: [] });
+      await P.printRetry('meesho'); assert.ok(!(store.kcPrintStop || {}).meesho, 'a new try that stops with nothing to print clears the old stop');
+      await setup(); reloadable.push({ id: 41 }); reloaded.length = 0; await P.printRetry('meesho'); assert.deepStrictEqual(reloaded, [], 'a retry with no stop kept does nothing');
+      store.kcPrintStop = { meesho: { at: T(15, 18, 0), text: 'x', when: 1, tries: 1, retrying: true } }; store.kcPrintRun_meesho = { at: T(15, 18, 0) }; await P.printRetry('meesho'); assert.deepStrictEqual(reloaded, [], 'a retry while a print is going or waiting does nothing'); assert.ok(store.kcPrintStop.meesho, 'and keeps the stop');
+      store.kcPrintStop = { meesho: { at: T(15, 18, 0), text: 'x', when: 1, tries: 1, retrying: false } }; handlers.changed({ kcPrintStop: {} }, 'local'); await settle(); assert.strictEqual(badge.color, '#B3261E', 'the mark is red');
+    } finally { global.setTimeout = real; reloadable.length = 0; idleActive = false; }
   });
   await check('R981 review: the one-order test never drops or writes over kept Flipkart labels; ones over 2 days old are said', async () => {
     const src = async () => ({ files: [{ name: 't.pdf', base64: 'JVBERg==' }], orderIds: ['T'] });

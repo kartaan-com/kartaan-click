@@ -1,114 +1,184 @@
 {
  "record": "review",
- "commit": "ed4926eef0dabd6fe3dd0c4eb76a3268ad575793",
+ "commit": "e30b3aa",
  "run_at": "2026-12-24",
- "tool": "Read of the whole change since v1.8.18 by fresh Fable 5.2 readers in four passes: cd3f34e (6 minor, with the security read's 3; fixed in e2a3ce7), 01acde2 (3 minor, fixed in febf5c8), the fix diff 01acde2..febf5c8 (2 minor, fixed in f47922c), and the fix diff febf5c8..f47922c (CLEAN)",
- "invoked_as": "git diff origin/main <commit> per pass; pass 4 git diff febf5c8 f47922c with git diff origin/main f47922c for anything unlisted; the commit named here (ed4926e) has the same program as f47922c: after it only release records and one check (tools/test-panel-page.js) were added or changed",
- "ran_by": "Fable 5.2 sub-agents, wrote none of the code",
+ "tool": "Fresh Opus readers as sub-agents (one on the whole round, one on the fix only), review and security read together",
+ "invoked_as": "git diff d886817 21ddd36 (whole round); git diff 21ddd36 0e670e0 -- print-flow.js tools/test-print.js (fix) re-read; the fix 0e670e0..033db98 read by the builder against the re-read finding and checked by tools/test-print.js going red on the old code",
+ "ran_by": "Fresh Opus sub-agents (wrote none of the code); fixes by R1219 builders 2 and 3 (Sonnet 5.5)",
  "found": [
-  "Pass 1 on cd3f34e: 0 blocking, 6 minor (early Mark RTD before anything is on paper in 'box' mode, a No claiming a press that failed, a stop mid-press losing the question, 00:30 asking for '00:30 PM', a check that proved nothing, the got-them-all count with mixed prints). Fixed in e2a3ce7.",
-  "Pass 2 on 01acde2: 0 blocking, 3 minor (pop-up words for an early-pressed print, a Yes after an unfinished press said nothing, three fixes with no check). Fixed in febf5c8.",
-  "Pass 3 on 01acde2..febf5c8: 0 blocking, 2 minor (got-them-all replaced the words of the press it just made; two fixes with no check). Fixed in f47922c.",
-  "Pass 4 on febf5c8..f47922c: CLEAN; 7 faults tried on the new checks, all red; no HIGH or MEDIUM left unlisted in the whole change.",
-  "Left, LOW (pass 4, read not run): a No to a print pressed early does not take an older waiting print's Mark RTD away; needs the setting changed between two unanswered Flipkart prints, a failed early press, a No to it and fewer older orders left; fkwMarkPlan normally refuses the press.",
-  "Left, for Control: 'Print straight away' without Chrome's kiosk printing shows Chrome's own print box, so straight-after-printing presses before he presses Print there; and whether the silent print still comes out while the Flipkart window opens for the press: one real try on the HP.",
-  "Wording items (not findings, Rule 34) are in the shared notes WORDING_R973-D9.md and the readers' notes."
+  "Round read: 3 blocking + 1 medium security, fixed in 0e670e0: a one-order test must not be tried again by itself; the retry reloads a page only when he is not using the computer (C19); a retry that ends with no new stop clears the stop; printNow/printRetry exported for checks.",
+  "Fresh re-read of that fix: 1 blocking, fixed in 033db98: a retry that had to wait for him to leave the computer cleared its stop at once (box and mark gone, nothing printed, and a later failure could set another retry with no end). Now the stop stays while the run is waiting. The check that hid it (it deleted the waiting run) now asserts the stop and the waiting run stay; the check goes red on the old code.",
+  "Left, with why: Got it on the Meesho pop-up is pressed again every 0.3 s while it stays (harmless, the page ignores it); !g vs !passed in content/meesho-labels.js:187 (same result); dispatch_set_cutoff keeps remind_min on purpose (old callers); the retry skips the late-check of printFired (D664 only asks and a retry is only 5 minutes after a stop he saw); \"or print by hand\" after the Meesho left/kept lines (the words of the picture); the Build 4 pop-up checks use hand-written markup, no saved real page (Control to send the real HTML when it appears).",
+  "Wording, not findings (queue): the comment \"toolbar mark until a print works\" also covers a retry that ends; the stop text says Dispatch reloads the page, which is not so while he is using the computer (D2084 words, his)."
  ],
- "builder": "R973-D9 builder session (Opus 5.5; brief model Sonnet 5.5, same session as R943-D15; only Control starts DeepSeek)",
- "reader": "Fable 5.2 sub-agents, wrote none of the code",
+ "builder": "R1219 builders 1 and 2 (Sonnet 5.5; only Control starts DeepSeek)",
+ "reader": "Fresh Opus 5.5 sub-agents, no stake in the code",
  "changes": [
   {
-   "what": "Accepting: two due-within boxes, Meesho and Flipkart; Save writes dueDays {meesho, flipkart} and keeps the older single dueWithinDays as it was; a portal with no number shows the older one; bad numbers become 1, over 30 becomes 30; hint words as in the picture",
+   "what": "cutoff.js replaces reminders.js: the cutoff read by its time only; the reminder alarms, notice and remindMin are gone (and test-reminders.js with them)",
    "files": [
-    "panel-accept.js"
+    "cutoff.js",
+    "reminders.js",
+    "background.js",
+    "tools/test-cutoff.js",
+    "tools/test-reminders.js",
+    "tools/make-zip.js"
    ],
    "belongs_to": {
-    "BRIEF_R973-D9-DISPATCH-DUE-WITHIN.md": [
-     "YES 3",
+    "BRIEF_R1219-DISPATCH-1.8.22.md": [
+     "YES 6",
      "BUILD 1"
     ]
    }
   },
   {
-   "what": "An accept run reads its own portal's number (by the page's host); one not saved falls back to the older single number, then 1",
+   "what": "dispatch_set_cutoff: remind_min optional and ignored, at_night kept",
    "files": [
-    "content/kc-accept-rules.js"
+    "ai-drive.js",
+    "tools/test-ai-drive.js"
    ],
    "belongs_to": {
-    "BRIEF_R973-D9-DISPATCH-DUE-WITHIN.md": [
-     "YES 3",
-     "BUILD 1"
-    ]
-   }
-  },
-  {
-   "what": "Flipkart box: Mark RTD choice (after I confirm I got the labels / straight after printing), saved as rtd in its print-times record, warning always shown, what is said after a change",
-   "files": [
-    "panel-print-ui.js"
-   ],
-   "belongs_to": {
-    "BRIEF_R973-D9-DISPATCH-DUE-WITHIN.md": [
-     "YES 4",
+    "BRIEF_R1219-DISPATCH-1.8.22.md": [
      "BUILD 2"
     ]
    }
   },
   {
-   "what": "Straight after printing (Flipkart): only when printing straight away (with 'Show the labels and let me press Print' it waits for his Yes as before); the setting is read at the press; Mark RTD is pressed once, after the question and order list are saved, with a run line before it; the question, a Yes and a No say what the press did (rtdSaid); a Yes after a press that did not cover every order says to press the rest on Flipkart; 'Yes, got them all' counts only the prints that wait for the Yes; the ready-copy words leave out 'only when you answer Yes'",
-   "files": [
-    "print-flow.js",
-    "order-list.js",
-    "fk-label-walk.js"
-   ],
-   "belongs_to": {
-    "BRIEF_R973-D9-DISPATCH-DUE-WITHIN.md": [
-     "YES 4",
-     "BUILD 2"
-    ]
-   }
-  },
-  {
-   "what": "Cutoff box: the time in 24-hour and the part of the day beside it; 00:00 to 05:59 asked on the first Save and saved on the second, not asked again when already saved",
+   "what": "Printing tab as the NEW half of the picture: same lines in each box, time in words under each cutoff, saved times row, Remind me removed, Mark RTD warning behind (i), one-sentence Cutoff help",
    "files": [
     "panel-print-ui.js",
-    "panel-print.js"
+    "panel-print.js",
+    "panel.css",
+    "tools/test-panel-page.js",
+    "tools/test-panel.js"
    ],
    "belongs_to": {
-    "BRIEF_R973-D9-DISPATCH-DUE-WITHIN.md": [
+    "BRIEF_R1219-DISPATCH-1.8.22.md": [
      "YES 5",
+     "YES 6",
      "BUILD 3"
     ]
    }
   },
   {
-   "what": "MCP: dispatch_set_cutoff refuses 00:00 to 05:59 unless at_night is true (not when already saved); new dispatch_settings (marked as acting, ask him first) reads and sets due within per portal and Flipkart's Mark RTD with the screen's checks; the 8 tools are brought in the hello under dispatch_ names so Bridge 0.1.7 lists dispatch_settings, old click_ names still answered (Control, 23 Dec)",
+   "what": "Meesho 'Temporary Issue with Label Generation' pop-up: Got it pressed, labels made are printed, the rest wait; no Got it button = plain stop",
    "files": [
-    "ai-drive.js"
+    "content/meesho-labels.js",
+    "meesho-label-walk.js",
+    "print-flow.js",
+    "tools/test-meesho-walk.js"
    ],
    "belongs_to": {
-    "BRIEF_R973-D9-DISPATCH-DUE-WITHIN.md": [
-     "YES 1",
+    "BRIEF_R1219-DISPATCH-1.8.22.md": [
+     "YES 4",
      "BUILD 4"
     ]
    }
   },
   {
-   "what": "Version 1.8.21, CHANGELOG entry, store zip name, update notes",
+   "what": "A stop is kept, said plainly, tried once more after 5 minutes with the portal tab reloaded, toolbar '!' until a print works, handed to the plan message and dispatch_status",
+   "files": [
+    "print-flow.js",
+    "ai-drive.js",
+    "tools/test-print.js",
+    "tools/test-turn.js",
+    "tools/test-ai-drive.js"
+   ],
+   "belongs_to": {
+    "BRIEF_R1219-DISPATCH-1.8.22.md": [
+     "YES 1",
+     "YES 2",
+     "BUILD 5",
+     "BUILD 6"
+    ]
+   }
+  },
+  {
+   "what": "A full stop after the reason in 'Labels were not made: <why>.' when the reason has none",
+   "files": [
+    "print-flow.js",
+    "tools/test-print.js"
+   ],
+   "belongs_to": {
+    "BRIEF_R1219-DISPATCH-1.8.22.md": [
+     "YES 2"
+    ]
+   }
+  },
+  {
+   "what": "The stop box on the Printing tab (one per stopped platform, Print now), the toolbar mark kept until a print works (the panel-opened mark is gone), kcPrintStop redraws the panel",
+   "files": [
+    "panel-print-ui.js",
+    "panel-start.js",
+    "print-flow.js",
+    "panel.css",
+    "tools/test-panel-page.js",
+    "tools/test-print.js"
+   ],
+   "belongs_to": {
+    "BRIEF_R1219-DISPATCH-1.8.22.md": [
+     "YES 3",
+     "BUILD 5"
+    ]
+   }
+  },
+  {
+   "what": "The Print now press moved out of platformBox into printPress so the stop box uses the same press",
+   "files": [
+    "panel-print-ui.js"
+   ],
+   "needed_by": {
+    "BRIEF_R1219-DISPATCH-1.8.22.md": [
+     "YES 3"
+    ]
+   },
+   "reason": "the stop box's Print now must be the platform box's own press, not a copy"
+  },
+  {
+   "what": "Version 1.8.22, change log, manual, store listing and privacy words for the above",
    "files": [
     "manifest.json",
     "version.json",
     "CHANGELOG.md",
-    "STORE-LISTING.md"
+    "MANUAL.md",
+    "STORE-LISTING.md",
+    "PRIVACY.md"
    ],
    "needed_by": {
-    "BRIEF_R973-D9-DISPATCH-DUE-WITHIN.md": [
-     "BUILD 1",
-     "BUILD 2",
-     "BUILD 3",
-     "BUILD 4"
+    "BRIEF_R1219-DISPATCH-1.8.22.md": [
+     "YES 1"
     ]
    },
-   "reason": "check.js refuses a version not listed; the release needs the number the brief gave"
+   "reason": "every release carries its version and its own words"
+  },
+  {
+   "what": "Review and security fixes: a failed one-order test is not tried again by itself; the retry reloads a portal page only when he is not using the computer (C19); a retry that ends with no new stop ends the stop (box and mark go); printNow and printRetry exported for the checks",
+   "files": [
+    "print-flow.js",
+    "tools/test-print.js"
+   ],
+   "belongs_to": {
+    "BRIEF_R1219-DISPATCH-1.8.22.md": [
+     "YES 1",
+     "YES 3",
+     "BUILD 5"
+    ]
+   }
+  },
+  {
+   "what": "Line endings of manifest.json and PRIVACY.md put back to as they were (a whole-file change by mistake); version.json notes and CHANGELOG wording for 1.8.22",
+   "files": [
+    "manifest.json",
+    "PRIVACY.md",
+    "version.json",
+    "CHANGELOG.md"
+   ],
+   "needed_by": {
+    "BRIEF_R1219-DISPATCH-1.8.22.md": [
+     "YES 1"
+    ]
+   },
+   "reason": "the release carries its own version words; the line-ending change was an accident"
   }
  ]
 }

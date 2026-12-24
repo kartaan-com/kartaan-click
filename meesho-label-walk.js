@@ -134,11 +134,12 @@ async function meeshoWalkRun(shipBy, io, byHand, only, ownTab, ids, skip) {
   const handIds = rows.filter(x => !x.notDownloaded && !made.includes(x.orderId) && !printed.includes(x.orderId)).map(x => x.orderId);
   const notes = left.length ? ['Left on Meesho: ' + left.join('; ') + '.'] : [];
   if (r.said !== undefined && (r.said < orderIds.length || r.said > take.length)) notes.push('Meesho said it made ' + r.said + ' labels for the ' + orderIds.length + ' orders ticked' + (r.selected === undefined ? '' : ' (its page showed ' + r.selected + ' selected)') + '.');
+  if (r.trouble) notes.push('Meesho showed "Temporary Issue with Label Generation": Dispatch pressed Got it and printed the labels Meesho made. The rest wait for the next print.');
   if (unread) notes.push(unread);
   notes.push(...listed);
   const parcels = {};
   for (const x of take) parcels[x.orderId] = (parcels[x.orderId] || 0) + 1;
-  return { files: [file], orderIds, parcels, ...(handIds.length ? { handMade: handIds } : {}), ...(notes.length ? { note: notes.join(' ') } : {}) };
+  return { files: [file], orderIds, parcels, ...(r.trouble ? { trouble: true } : {}), ...(handIds.length ? { handMade: handIds } : {}), ...(notes.length ? { note: notes.join(' ') } : {}) };
 }
 
 // Meesho's one file can hold more, or fewer, labels than were ticked (R982, R983). What came is read from the file (the Label Cropper's

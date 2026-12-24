@@ -22,7 +22,7 @@
 // print time says so in a notice instead of doing nothing. No print time can be set on the settings page
 // yet, so nothing here fires for anyone until that exists.
 //
-// Loaded by background.js with importScripts, after reminders.js and cropper-bridge.js.
+// Loaded by background.js with importScripts, after cutoff.js and cropper-bridge.js.
 'use strict';
 
 const PRINT_KEY     = 'kcPrintTimes';      // { meesho: { times: ['18:00', '09:00'], mode: 'box' }, ... }
@@ -37,12 +37,16 @@ const PRINT_WAIT_MSG = 'Time to print. It prints by itself once nobody has used 
 const PRINT_MEESHO_LEFT = ' Meesho now shows these labels as Downloaded: they are in your Downloads folder (Sub_Order_Labels files), and Dispatch fetches them again at the next print, so do not print them yourself.';
 const PRINT_MEESHO_KEPT = ' Dispatch keeps these labels and prints them at the next print (for 6 hours, while the browser stays open; after that it fetches them again), so do not print them yourself.';
 const PRINT_FLIPKART_KEPT = ' Flipkart already made these labels (the orders are on Pending RTD) and Dispatch keeps them: they print with the next print, or when you press Print now (for 2 days), so do not print them yourself unless that passes. Nothing was marked.';
+const PRINT_STOP    = 'kcPrintStop';       // R1219 { platform: { at, text, when, tries, retrying } }: the last stop of each platform's print, until a print works; the toolbar mark and the Bridge read it
+const PRINT_RETRY   = 'kcPrintRetry_';     // + platform: the one automatic new try after a stop
+const PRINT_RETRY_MIN = 5;
+const PRINT_PORTAL  = { meesho: 'https://supplier.meesho.com/*', flipkart: 'https://seller.flipkart.com/*', amazon: 'https://sellercentral.amazon.in/*' };
 const PRINT_SHOWN   = 'kcPrintShown';       // session storage: set once per browser run; gone when the browser closes
 const PRINT_LOG     = 'kcPrintLog';        // [{ ts, p, text, bridge? }] newest first, at most 20: what the last runs did (the panel shows it)
 const PRINT_PLATFORMS = ['meesho', 'flipkart', 'amazon'];
 const printSources  = {};                  // platform -> async (shipBy) => [{ name, base64 }]
 
-const printCutoffClean = typeof module !== 'undefined' ? require('./reminders.js').cutoffClean : cutoffClean;
+const printCutoffClean = typeof module !== 'undefined' ? require('./cutoff.js').cutoffClean : cutoffClean;
 const printBusy = typeof module !== 'undefined' ? require('./cropper-bridge.js').BRIDGE_BUSY : BRIDGE_BUSY;
 
 // The seller's print times, cleaned: valid HH:MM only, no repeats, earliest first, at most 6.
@@ -294,10 +298,41 @@ async function printStart(p, at, since = Date.now(), byHand = false, only = 0) {
   await runPut(p, { at, state: 'printing', since });   // before the queue: a reload or restart while it waits still finds this print and offers it again
   return typeof turnHold !== 'function' ? printStartRun(p, at, since, byHand, only) : turnHold('print', t => printStartRun(p, at, since, byHand, only, t), async why => { await runEnd(p); await printNote(p, why); }, byHand);
 }
+// R1219: a stop is not the end (but a one-order test never comes back as a full print). A fault is tried once more by itself, minutes later, after the portal page is reloaded; the stop is kept
+// (toolbar mark until a print works, and handed to the Bridge by ai-drive.js) and says plainly what to do. Returns the words said.
+async function printStopped(p, at, message) {
+  const all = (await chrome.storage.local.get(PRINT_STOP))[PRINT_STOP] || {}, tries = (all[p] || {}).at === at ? all[p].tries : 0, retrying = !tries;
+  const text = message + (retrying ? ' Dispatch reloads the ' + printName(p) + ' page and tries once more in ' + PRINT_RETRY_MIN + ' minutes by itself.' : ' Press Print now in the Dispatch panel, or print by hand from the ' + printName(p) + ' page.');
+  await chrome.storage.local.set({ [PRINT_STOP]: { ...all, [p]: { at, text, when: Date.now(), tries: tries + (retrying ? 1 : 0), retrying } } });
+  if (retrying) chrome.alarms.create(PRINT_RETRY + p, { delayInMinutes: PRINT_RETRY_MIN });
+  return text;
+}
+async function printRetry(p) {
+  const rec = ((await chrome.storage.local.get(PRINT_STOP))[PRINT_STOP] || {})[p];
+  if (!rec || await runGet(p)) return;   // a print for this platform is going or waiting already
+  if (!(await computerInUse())) {   // C19: a page he is using is never reloaded under him
+    for (const t of await chrome.tabs.query({ url: PRINT_PORTAL[p] })) await chrome.tabs.reload(t.id);
+    await new Promise(r => setTimeout(r, 15000));   // the page loads again
+  }
+  await printSerial(() => printWait(p, rec.at, Date.now()));
+  const now = ((await chrome.storage.local.get(PRINT_STOP))[PRINT_STOP] || {})[p];
+  const run = await runGet(p);
+  if (now && now.when === rec.when && !(run && run.state === 'waiting')) await printStopClear(p);   // the new try ended with no new stop: nothing more is promised, so the box and the mark go; one still waiting for him to leave the computer has not ended, its stop stays
+}
+// The mark on the toolbar button: while any platform's stop is kept, until a print for it works (D2085).
+async function printMark() {
+  const n = Object.keys((await chrome.storage.local.get(PRINT_STOP))[PRINT_STOP] || {}).length;
+  await chrome.action.setBadgeText({ text: n ? '!' : '' });
+  if (n) await chrome.action.setBadgeBackgroundColor({ color: '#B3261E' });
+}
+async function printStopClear(p) {
+  const all = (await chrome.storage.local.get(PRINT_STOP))[PRINT_STOP] || {};
+  if (all[p]) { delete all[p]; await chrome.storage.local.set({ [PRINT_STOP]: all }); }
+}
 async function printStartRun(p, at, since, byHand, only, turn) {
   chrome.notifications.clear(goId(p, at));   // a "Print now?" for this time is spent
   const name = printName(p);
-  const stop = async (message, bridge) => { await runEnd(p); await printNote(p, message, bridge); return printSay(name, message); };
+  const stop = async (message, bridge, fault) => { await runEnd(p); const text = fault && !only ? await printStopped(p, at, message) : message; await printNote(p, text, bridge); return printSay(name, text); };   // fault: a stop that may pass, kept and tried once more (printStopped)
   // Meesho calls a label "Downloaded" once it is made, so Click never picks that order again: any failure after that says where the labels are.
   let left = '';
   try {
@@ -351,13 +386,13 @@ async function printStartRun(p, at, since, byHand, only, turn) {
     }
     if (r.ok && !spare) await box.remove(heldKey);
     if (!r.ok && flipkartLost) left = ' The Flipkart order(s) already moved to Pending RTD (Flipkart does that when Print Labels is pressed); their label file(s) are in your Downloads folder. Nothing was marked.';
-    if (!r.ok) return await stop('Labels were not made: ' + r.reason + ' Nothing was printed.' + left, r.reason);
+    if (!r.ok) return await stop('Labels were not made: ' + r.reason + (/[.!?]$/.test(r.reason) ? '' : '.') + ' Nothing was printed.' + left, r.reason, true);
     // Meesho's file may not hold exactly what was ticked: what came is read from it, and only what was not printed before goes to paper.
     // An open question's orders that Meesho put in this file anyway are cut out of it, as orders made outside this print are (handMade).
     const withOpen = g => g && !Array.isArray(g) && open.length ? { ...g, handMade: (g.handMade || []).concat(open) } : g;
     let came = p === 'meesho' && fetched && r.rows.length && typeof mlwCheckFile === 'function' ? await mlwCheckFile(withOpen(got), r, bridgeRun, mlwIo.markMade, kcDropPages) : null;
     const older = !!came && !only && !!(got.openBox || reuse);   // these labels were made earlier: the list itself is not read yet
-    if (came && (older || came.missing && came.missing.length)) {   // another try for the labels that did not come, each in a window of its own (R981)
+    if (came && (older || came.missing && came.missing.length && !(got && got.trouble))) {   // another try for the labels that did not come, each in a window of its own (R981); not after Meesho's "Temporary Issue": the rest waits for the next print (D2078)
       const again = async (ids, more) => { const w = await printOwn(p); try { return withOpen(await source(shipBy, { byHand, ...(ids ? { ids } : {}), skip: open.concat(more || []), ...(w ? { tab: w } : {}) })); } finally { if (w) await printOwnClose(p); } };
       came = await mlwRetry(came, again, bridgeRun, mlwIo.markMade, kcDropPages, older);
     }
@@ -381,6 +416,7 @@ async function printStartRun(p, at, since, byHand, only, turn) {
     if (now) { delete rec.mark; rec.rtd = 'print'; }
     await askAdd(p, rec);
     await printList(p, orderIds, { made: Date.now() });
+    await printStopClear(p);   // a print that works ends its earlier stop
     await printNote(p, rec.msg + (now ? ' Pressing Mark RTD now, straight after printing; if no line follows, press it yourself on Flipkart > Pending RTD.' : ''), 'ok');
     printRecord();   // after the labels are on paper, never before
     if (now) {
@@ -393,7 +429,7 @@ async function printStartRun(p, at, since, byHand, only, turn) {
     return askShow(p);
   } catch (e) {
     if (e && e.used) return printWait(p, at, since);   // he came back before any label was made: wait for 3 idle minutes again (N063)
-    return stop('Something went wrong and nothing was printed: ' + (e && e.message || e) + left);
+    return stop('Something went wrong and nothing was printed: ' + (e && e.message || e) + left, undefined, true);
   }
 }
 
@@ -536,13 +572,16 @@ const printLog = (what, message) => e => {
 if (typeof chrome !== 'undefined' && chrome.alarms) {
   chrome.alarms.onAlarm.addListener(alarm => {
     const firedAt = Date.now();
-    if (alarm.name.startsWith(PRINT_PREFIX) || alarm.name.startsWith(PRINT_WAIT)) printFired(alarm, firedAt).catch(printLog('time', 'Something went wrong at the print time: '));
+    if (alarm.name.startsWith(PRINT_RETRY)) printRetry(alarm.name.slice(PRINT_RETRY.length)).catch(printLog('retry', 'Dispatch could not try the print again: '));
+    else if (alarm.name.startsWith(PRINT_PREFIX) || alarm.name.startsWith(PRINT_WAIT)) printFired(alarm, firedAt).catch(printLog('time', 'Something went wrong at the print time: '));
   });
   chrome.notifications.onButtonClicked.addListener((id, button) => { printClick(id, button).catch(printLog('answer', 'Something went wrong with your answer: ')); });
   queuedSay();   // a queue goes with the worker that held it
   chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && changes[PRINT_STOP]) printMark().catch(printLog('mark', 'Dispatch could not mark its button: '));
     if (area === 'local' && (changes[PRINT_KEY] || changes.kcCutoff)) printSerial(printSchedule).catch(printLog('schedule', 'Dispatch could not set the next print time: '));
   });
+  printMark().catch(printLog('mark', 'Dispatch could not mark its button: '));
   printSerial(printRecover).catch(printLog('recover', 'Something went wrong bringing back a print question: '));
   printSerial(printSchedule).catch(printLog('schedule', 'Dispatch could not set the next print time: '));
 }
@@ -564,4 +603,4 @@ if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage)
   });
 }
 
-if (typeof module !== 'undefined') module.exports = { askAnswer, printAskHand, printTimesClean, printNextTime, printShipBy, printSources };
+if (typeof module !== 'undefined') module.exports = { askAnswer, printAskHand, printTimesClean, printNextTime, printShipBy, printSources, printNow, printRetry };

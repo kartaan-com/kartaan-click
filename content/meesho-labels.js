@@ -133,6 +133,12 @@
     return null;
   }
 
+  // D2078: when Meesho cannot make some labels it opens "Temporary Issue with Label Generation" over the list; its "Got it" lets the labels it did make through.
+  function trouble() {
+    for (const b of document.querySelectorAll('button')) if (/^got it$/i.test(txt(b))) for (let e = b.parentElement; e && e !== document.body && !e.querySelector('table'); e = e.parentElement) if (/Temporary Issue with Label Generation/i.test(txt(e))) return b;
+    return null;
+  }
+
   // Tick exactly the rows of these sub-order ids (and no other), press the "Label" button above the list once, and wait until the dialog says the labels are ready.
   // `pressed` says the button was pressed, so Meesho may have made the labels even when the answer is not ok.
   async function bulk(subs, waitMs) {
@@ -162,13 +168,16 @@
     const btn = [...document.querySelectorAll('button')].find(b => txt(b) === 'Label' && !b.closest('table') && !b.disabled);
     if (!btn) return { ok: false, reason: 'the "Label" button above the list is missing' };
     btn.click();
+    let passed = false;
     for (const t0 = Date.now(); Date.now() - t0 < waitMs; await sleep(300)) {
+      const g = trouble(); if (g) { g.click(); passed = true; await sleep(500); }
       const d = doneDialog();
+      if (!d && !g && Date.now() - t0 > 3000 && /Temporary Issue with Label Generation/i.test(txt(document.body))) return { ok: false, pressed: true, reason: 'Meesho showed "Temporary Issue with Label Generation" but no "Got it" button was found on it' };
       if (!d) continue;
       // A different count never stops the print (R982, R983): the file is taken and what it holds is read from it.
-      return { ok: true, said: Number(DONE.exec(txt(d.line))[1]), ...(shown === null ? {} : { selected: shown }) };
+      return { ok: true, said: Number(DONE.exec(txt(d.line))[1]), ...(shown === null ? {} : { selected: shown }), ...(passed ? { trouble: true } : {}) };
     }
-    return { ok: false, pressed: true, reason: 'the "Labels generated successfully" message did not come in time' };
+    return { ok: false, pressed: true, reason: passed ? 'Meesho showed "Temporary Issue with Label Generation" and then made no labels' : 'the "Labels generated successfully" message did not come in time' };
   }
 
   // Press the dialog's Label button (Download Manifest stays unticked) and wait for the dialog to close.

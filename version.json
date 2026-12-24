@@ -1,5 +1,5 @@
 {
-  "version": "1.8.21",
+  "version": "1.8.22",
   "url": "https://github.com/kartaan-com/kartaan-click/releases/latest/download/kartaan-click.zip",
-  "notes": "Accepting: due within set per portal. Flipkart: choose when Mark RTD is pressed. Cutoff: the time is written out beside its box, and a night time is asked about before it is saved."
+  "notes": "A stopped print is tried once more by itself after 5 minutes, with a stop box on the Printing tab and a mark on the toolbar button until a print works. Meesho's label pop-up is passed with Got it. A tidier Printing tab."
 }
