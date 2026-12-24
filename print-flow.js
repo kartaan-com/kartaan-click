@@ -364,19 +364,20 @@ async function printStartRun(p, at, since, byHand, only, turn) {
     if (came) r = came.r;
     if (came && came.none) return await stop('Nothing to print. ' + came.note);
     const mode = ((saved[PRINT_KEY] || {})[p] || {}).mode;
+    // R967: "straight after printing" (read now, not at the run's start). Only when printing straight away: with 'box' nothing is on paper until he presses Print.
+    const now = !!(got && !Array.isArray(got) && got.markJob) && mode !== 'box' && typeof fkwMarkAfterYes === 'function' && (((await chrome.storage.local.get(PRINT_KEY))[PRINT_KEY] || {})[p] || {}).rtd === 'print';
     await chrome.storage.session.remove((await asksGet(p)).map(a => PRINT_PDFS + p + '_' + a.at));   // the small session store: older prints' files go BEFORE these are written (their tabs read them long ago)
     await (Object.prototype.hasOwnProperty.call(PRINT_MODES, mode) ? PRINT_MODES[mode] : PRINT_MODES.silent)(PRINT_PDFS + p + '_' + at, r.outputs);
     // The platform's own step once the print is sent (Flipkart: save a ready copy). What marks an order done on the platform waits for his Yes below.
-    const after = got && !Array.isArray(got) && typeof got.afterPrint === 'function' ? await got.afterPrint(r.outputs, { ordersOut: r.count.ordersOut, leftOut: r.leftOut || [] }).catch(e => 'The labels were printed, but the step after it did not finish: ' + (e && e.message || e)) : '';
+    const after = got && !Array.isArray(got) && typeof got.afterPrint === 'function' ? await got.afterPrint(r.outputs, { ordersOut: r.count.ordersOut, leftOut: r.leftOut || [], rtd: now }).catch(e => 'The labels were printed, but the step after it did not finish: ' + (e && e.message || e)) : '';
     // The orders a Yes marks printed are the ones the walk fetched, never the ones the cropper page says it read (N9).
     // A file the cropper left out (leftOut names it) is not printed, so its order is not marked: the walk's files and ids go in the same order.
     const out = new Set((r.leftOut || []).map(x => x && x.file)), kept = fetched && fetched.length === files.length ? fetched.filter((id, i) => !out.has(files[i].name)) : fetched;
     const orderIds = came ? came.orderIds : fetched ? kept.filter(id => typeof id === 'string' && !r.alreadyPrinted.includes(id))
       : r.rows.filter(o => o && typeof o.orderId === 'string' && !r.alreadyPrinted.includes(o.orderId)).map(o => o.orderId);
-    const rec = { at, paper: Date.now(), orderIds, n: r.count.ordersOut, ...(got && !Array.isArray(got) && got.markJob ? { mark: { ...got.markJob, ordersOut: r.count.ordersOut, leftOut: (r.leftOut || []).length } } : {}), msg: 'Printed ' + r.count.ordersOut + ' — did you get ' + r.count.ordersOut + '? ' + askNo(p) + ' ' + r.count.text + (got && !Array.isArray(got) && got.note ? ' ' + got.note : '') + (came && came.note ? ' ' + came.note : '') + (after ? ' ' + after : '') + (r.notRecorded ? ' NOT in your order record yet: ' + r.notRecorded + '. Dispatch sends it again by itself.' : '') };
-    // R967: "straight after printing" presses Mark RTD once the print is recorded (a stop mid-press loses no question); his answer then only marks
-    // the labels printed. Only when printing straight away: with 'box' nothing is on paper until he presses Print, so it waits for his Yes. Read now, not at the run's start.
-    const job = rec.mark, now = job && mode !== 'box' && typeof fkwMarkAfterYes === 'function' && (((await chrome.storage.local.get(PRINT_KEY))[PRINT_KEY] || {})[p] || {}).rtd === 'print';
+    const rec = { at, paper: Date.now(), orderIds, n: r.count.ordersOut, ...(got && !Array.isArray(got) && got.markJob ? { mark: { ...got.markJob, ordersOut: r.count.ordersOut, leftOut: (r.leftOut || []).length } } : {}), msg: 'Printed ' + r.count.ordersOut + ' — did you get ' + r.count.ordersOut + '? ' + askNo(p, now ? { rtd: 'print' } : null) + ' ' + r.count.text + (got && !Array.isArray(got) && got.note ? ' ' + got.note : '') + (came && came.note ? ' ' + came.note : '') + (after ? ' ' + after : '') + (r.notRecorded ? ' NOT in your order record yet: ' + r.notRecorded + '. Dispatch sends it again by itself.' : '') };
+    // R967: pressed once the print is recorded (a stop mid-press loses no question); his answer then only marks the labels printed.
+    const job = rec.mark;
     if (now) { delete rec.mark; rec.rtd = 'print'; }
     await askAdd(p, rec);
     await printList(p, orderIds, { made: Date.now() });
@@ -489,6 +490,8 @@ async function askAnswer(p, at, got, by = '', all = null) {
   const job = all ? all.job : got && next ? null : rec.mark, mark = got && job && typeof fkwMarkAfterYes === 'function';
   if (mark) await printNote(p, 'Answered' + by + ': got them. Pressing Mark RTD now; if no line follows, press it yourself on Flipkart > Pending RTD.');   // Chrome can stop the worker meanwhile
   let marked = mark ? await fkwMarkAfterYes({ ...job, late: Date.now() - (job.from || rec.paper || rec.at) > 3600000 }) : got && next ? 'Mark RTD for these is pressed with your Yes to the later Flipkart print.' : '';
+  if (got && rec.rtd === 'print' && (/^Mark RTD pressed on (\d+) of \1 order/.exec(rec.rtdSaid || '') || [])[1] !== String(rec.orderIds.length))   // pressed early, not for every order
+    marked = 'Straight after printing: ' + (rec.rtdSaid || 'Mark RTD may not have been pressed.') + ' Press it yourself on Flipkart > Pending RTD for any order still there.';
   if (got && rec.mark === null) marked = (marked ? marked + ' ' : '') + 'Mark RTD NOT pressed for the print at ' + hm(rec.paper || rec.at) + ': a later Flipkart print was answered No, so these cannot be told apart from it: press it yourself on Flipkart > Pending RTD.';   // Flipkart: Mark RTD only now, on his Yes
   await printNote(p, got ? 'Answered' + by + ': got them. Marked as printed.' + (marked ? ' ' + marked : '') : 'Answered' + by + ': no. Not marked as printed.' + (rec.mark ? ' Mark RTD was not pressed.' : ''));
   const ids = all ? all.ids : rec.orderIds, pressed = /^Mark RTD pressed on (\d+) of \1 order/.exec(marked);   // RTD goes on the list only when every printed order was pressed
