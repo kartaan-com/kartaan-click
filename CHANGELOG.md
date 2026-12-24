@@ -5,7 +5,7 @@ change whose version is not listed.
 
 ## 1.8.22 — 24 December 2026
 
-**A stopped print is not the end.** When a print stops on a fault, Dispatch reloads the portal page and tries once more by itself 5 minutes later. The stop says plainly what to do (press **Print now**, or print by hand from the portal), a mark stays on the toolbar button until you open the panel, and your AI can read the stop from the status. **Meesho's "Temporary Issue with Label Generation" box** is passed with its **Got it**: the labels Meesho made are printed and the rest wait for the next print. **A tidier Printing tab**: the same lines in every box, the cutoff time in words under it, saved times on their own row, and the Mark RTD warning behind an ⓘ. The "remind me before the cutoff" notice is gone; a cutoff still decides what prints.
+**A stopped print is not the end.** When a print stops on a fault, Dispatch reloads the portal page and tries once more by itself 5 minutes later. The stop says plainly what to do (press **Print now**, or print by hand from the portal), a stop box on the Printing tab and a mark on the toolbar button stay until a print works, and your AI can read the stop from the status. **Meesho's "Temporary Issue with Label Generation" box** is passed with its **Got it**: the labels Meesho made are printed and the rest wait for the next print. **A tidier Printing tab**: the same lines in every box, the cutoff time in words under it, saved times on their own row, and the Mark RTD warning behind an ⓘ. The "remind me before the cutoff" notice is gone; a cutoff still decides what prints.
 
 ## 1.8.21 — 23 December 2026
 

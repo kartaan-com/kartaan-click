@@ -298,8 +298,8 @@ async function printStart(p, at, since = Date.now(), byHand = false, only = 0) {
   await runPut(p, { at, state: 'printing', since });   // before the queue: a reload or restart while it waits still finds this print and offers it again
   return typeof turnHold !== 'function' ? printStartRun(p, at, since, byHand, only) : turnHold('print', t => printStartRun(p, at, since, byHand, only, t), async why => { await runEnd(p); await printNote(p, why); }, byHand);
 }
-// R1219: a stop is not the end. A fault is tried once more by itself, minutes later, after the portal page is reloaded; the stop is kept
-// (toolbar mark until the panel is opened, and handed to the Bridge by ai-drive.js) and says plainly what to do. Returns the words said.
+// R1219: a stop is not the end (but a one-order test never comes back as a full print). A fault is tried once more by itself, minutes later, after the portal page is reloaded; the stop is kept
+// (toolbar mark until a print works, and handed to the Bridge by ai-drive.js) and says plainly what to do. Returns the words said.
 async function printStopped(p, at, message) {
   const all = (await chrome.storage.local.get(PRINT_STOP))[PRINT_STOP] || {}, tries = (all[p] || {}).at === at ? all[p].tries : 0, retrying = !tries;
   const text = message + (retrying ? ' Dispatch reloads the ' + printName(p) + ' page and tries once more in ' + PRINT_RETRY_MIN + ' minutes by itself.' : ' Press Print now in the Dispatch panel, or print by hand from the ' + printName(p) + ' page.');
@@ -310,9 +310,13 @@ async function printStopped(p, at, message) {
 async function printRetry(p) {
   const rec = ((await chrome.storage.local.get(PRINT_STOP))[PRINT_STOP] || {})[p];
   if (!rec || await runGet(p)) return;   // a print for this platform is going or waiting already
-  for (const t of await chrome.tabs.query({ url: PRINT_PORTAL[p] })) await chrome.tabs.reload(t.id);
-  await new Promise(r => setTimeout(r, 15000));   // the page loads again
-  return printSerial(() => printWait(p, rec.at, Date.now()));
+  if (!(await computerInUse())) {   // C19: a page he is using is never reloaded under him
+    for (const t of await chrome.tabs.query({ url: PRINT_PORTAL[p] })) await chrome.tabs.reload(t.id);
+    await new Promise(r => setTimeout(r, 15000));   // the page loads again
+  }
+  await printSerial(() => printWait(p, rec.at, Date.now()));
+  const now = ((await chrome.storage.local.get(PRINT_STOP))[PRINT_STOP] || {})[p];
+  if (now && now.when === rec.when) await printStopClear(p);   // the new try ended with no new stop: nothing more is promised, so the box and the mark go
 }
 // The mark on the toolbar button: while any platform's stop is kept, until a print for it works (D2085).
 async function printMark() {
@@ -327,7 +331,7 @@ async function printStopClear(p) {
 async function printStartRun(p, at, since, byHand, only, turn) {
   chrome.notifications.clear(goId(p, at));   // a "Print now?" for this time is spent
   const name = printName(p);
-  const stop = async (message, bridge, fault) => { await runEnd(p); const text = fault ? await printStopped(p, at, message) : message; await printNote(p, text, bridge); return printSay(name, text); };   // fault: a stop that may pass, kept and tried once more (printStopped)
+  const stop = async (message, bridge, fault) => { await runEnd(p); const text = fault && !only ? await printStopped(p, at, message) : message; await printNote(p, text, bridge); return printSay(name, text); };   // fault: a stop that may pass, kept and tried once more (printStopped)
   // Meesho calls a label "Downloaded" once it is made, so Click never picks that order again: any failure after that says where the labels are.
   let left = '';
   try {
@@ -598,4 +602,4 @@ if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage)
   });
 }
 
-if (typeof module !== 'undefined') module.exports = { askAnswer, printAskHand, printTimesClean, printNextTime, printShipBy, printSources };
+if (typeof module !== 'undefined') module.exports = { askAnswer, printAskHand, printTimesClean, printNextTime, printShipBy, printSources, printNow, printRetry };

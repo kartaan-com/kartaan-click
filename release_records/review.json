@@ -9,14 +9,171 @@
  "builder": "R1219 builders 1 and 2 (Sonnet 5.5; only Control starts DeepSeek)",
  "reader": "PENDING",
  "changes": [
-  {"what": "cutoff.js replaces reminders.js: the cutoff read by its time only; the reminder alarms, notice and remindMin are gone (and test-reminders.js with them)", "files": ["cutoff.js", "reminders.js", "background.js", "tools/test-cutoff.js", "tools/test-reminders.js", "tools/make-zip.js"], "belongs_to": {"BRIEF_R1219-DISPATCH-1.8.22.md": ["YES 6", "BUILD 1"]}},
-  {"what": "dispatch_set_cutoff: remind_min optional and ignored, at_night kept", "files": ["ai-drive.js", "tools/test-ai-drive.js"], "belongs_to": {"BRIEF_R1219-DISPATCH-1.8.22.md": ["BUILD 2"]}},
-  {"what": "Printing tab as the NEW half of the picture: same lines in each box, time in words under each cutoff, saved times row, Remind me removed, Mark RTD warning behind (i), one-sentence Cutoff help", "files": ["panel-print-ui.js", "panel-print.js", "panel.css", "tools/test-panel-page.js", "tools/test-panel.js"], "belongs_to": {"BRIEF_R1219-DISPATCH-1.8.22.md": ["YES 5", "YES 6", "BUILD 3"]}},
-  {"what": "Meesho 'Temporary Issue with Label Generation' pop-up: Got it pressed, labels made are printed, the rest wait; no Got it button = plain stop", "files": ["content/meesho-labels.js", "meesho-label-walk.js", "print-flow.js", "tools/test-meesho-walk.js"], "belongs_to": {"BRIEF_R1219-DISPATCH-1.8.22.md": ["YES 4", "BUILD 4"]}},
-  {"what": "A stop is kept, said plainly, tried once more after 5 minutes with the portal tab reloaded, toolbar '!' until a print works, handed to the plan message and dispatch_status", "files": ["print-flow.js", "ai-drive.js", "tools/test-print.js", "tools/test-turn.js", "tools/test-ai-drive.js"], "belongs_to": {"BRIEF_R1219-DISPATCH-1.8.22.md": ["YES 1", "YES 2", "BUILD 5", "BUILD 6"]}},
-  {"what": "A full stop after the reason in 'Labels were not made: <why>.' when the reason has none", "files": ["print-flow.js", "tools/test-print.js"], "belongs_to": {"BRIEF_R1219-DISPATCH-1.8.22.md": ["YES 2"]}},
-  {"what": "The stop box on the Printing tab (one per stopped platform, Print now), the toolbar mark kept until a print works (the panel-opened mark is gone), kcPrintStop redraws the panel", "files": ["panel-print-ui.js", "panel-start.js", "print-flow.js", "panel.css", "tools/test-panel-page.js", "tools/test-print.js"], "belongs_to": {"BRIEF_R1219-DISPATCH-1.8.22.md": ["YES 3", "BUILD 5"]}},
-  {"what": "The Print now press moved out of platformBox into printPress so the stop box uses the same press", "files": ["panel-print-ui.js"], "needed_by": {"BRIEF_R1219-DISPATCH-1.8.22.md": ["YES 3"]}, "reason": "the stop box's Print now must be the platform box's own press, not a copy"},
-  {"what": "Version 1.8.22, change log, manual, store listing and privacy words for the above", "files": ["manifest.json", "version.json", "CHANGELOG.md", "MANUAL.md", "STORE-LISTING.md", "PRIVACY.md"], "needed_by": {"BRIEF_R1219-DISPATCH-1.8.22.md": ["YES 1"]}, "reason": "every release carries its version and its own words"}
+  {
+   "what": "cutoff.js replaces reminders.js: the cutoff read by its time only; the reminder alarms, notice and remindMin are gone (and test-reminders.js with them)",
+   "files": [
+    "cutoff.js",
+    "reminders.js",
+    "background.js",
+    "tools/test-cutoff.js",
+    "tools/test-reminders.js",
+    "tools/make-zip.js"
+   ],
+   "belongs_to": {
+    "BRIEF_R1219-DISPATCH-1.8.22.md": [
+     "YES 6",
+     "BUILD 1"
+    ]
+   }
+  },
+  {
+   "what": "dispatch_set_cutoff: remind_min optional and ignored, at_night kept",
+   "files": [
+    "ai-drive.js",
+    "tools/test-ai-drive.js"
+   ],
+   "belongs_to": {
+    "BRIEF_R1219-DISPATCH-1.8.22.md": [
+     "BUILD 2"
+    ]
+   }
+  },
+  {
+   "what": "Printing tab as the NEW half of the picture: same lines in each box, time in words under each cutoff, saved times row, Remind me removed, Mark RTD warning behind (i), one-sentence Cutoff help",
+   "files": [
+    "panel-print-ui.js",
+    "panel-print.js",
+    "panel.css",
+    "tools/test-panel-page.js",
+    "tools/test-panel.js"
+   ],
+   "belongs_to": {
+    "BRIEF_R1219-DISPATCH-1.8.22.md": [
+     "YES 5",
+     "YES 6",
+     "BUILD 3"
+    ]
+   }
+  },
+  {
+   "what": "Meesho 'Temporary Issue with Label Generation' pop-up: Got it pressed, labels made are printed, the rest wait; no Got it button = plain stop",
+   "files": [
+    "content/meesho-labels.js",
+    "meesho-label-walk.js",
+    "print-flow.js",
+    "tools/test-meesho-walk.js"
+   ],
+   "belongs_to": {
+    "BRIEF_R1219-DISPATCH-1.8.22.md": [
+     "YES 4",
+     "BUILD 4"
+    ]
+   }
+  },
+  {
+   "what": "A stop is kept, said plainly, tried once more after 5 minutes with the portal tab reloaded, toolbar '!' until a print works, handed to the plan message and dispatch_status",
+   "files": [
+    "print-flow.js",
+    "ai-drive.js",
+    "tools/test-print.js",
+    "tools/test-turn.js",
+    "tools/test-ai-drive.js"
+   ],
+   "belongs_to": {
+    "BRIEF_R1219-DISPATCH-1.8.22.md": [
+     "YES 1",
+     "YES 2",
+     "BUILD 5",
+     "BUILD 6"
+    ]
+   }
+  },
+  {
+   "what": "A full stop after the reason in 'Labels were not made: <why>.' when the reason has none",
+   "files": [
+    "print-flow.js",
+    "tools/test-print.js"
+   ],
+   "belongs_to": {
+    "BRIEF_R1219-DISPATCH-1.8.22.md": [
+     "YES 2"
+    ]
+   }
+  },
+  {
+   "what": "The stop box on the Printing tab (one per stopped platform, Print now), the toolbar mark kept until a print works (the panel-opened mark is gone), kcPrintStop redraws the panel",
+   "files": [
+    "panel-print-ui.js",
+    "panel-start.js",
+    "print-flow.js",
+    "panel.css",
+    "tools/test-panel-page.js",
+    "tools/test-print.js"
+   ],
+   "belongs_to": {
+    "BRIEF_R1219-DISPATCH-1.8.22.md": [
+     "YES 3",
+     "BUILD 5"
+    ]
+   }
+  },
+  {
+   "what": "The Print now press moved out of platformBox into printPress so the stop box uses the same press",
+   "files": [
+    "panel-print-ui.js"
+   ],
+   "needed_by": {
+    "BRIEF_R1219-DISPATCH-1.8.22.md": [
+     "YES 3"
+    ]
+   },
+   "reason": "the stop box's Print now must be the platform box's own press, not a copy"
+  },
+  {
+   "what": "Version 1.8.22, change log, manual, store listing and privacy words for the above",
+   "files": [
+    "manifest.json",
+    "version.json",
+    "CHANGELOG.md",
+    "MANUAL.md",
+    "STORE-LISTING.md",
+    "PRIVACY.md"
+   ],
+   "needed_by": {
+    "BRIEF_R1219-DISPATCH-1.8.22.md": [
+     "YES 1"
+    ]
+   },
+   "reason": "every release carries its version and its own words"
+  },
+  {
+   "what": "Review and security fixes: a failed one-order test is not tried again by itself; the retry reloads a portal page only when he is not using the computer (C19); a retry that ends with no new stop ends the stop (box and mark go); printNow and printRetry exported for the checks",
+   "files": [
+    "print-flow.js",
+    "tools/test-print.js"
+   ],
+   "belongs_to": {
+    "BRIEF_R1219-DISPATCH-1.8.22.md": [
+     "YES 1",
+     "YES 3",
+     "BUILD 5"
+    ]
+   }
+  },
+  {
+   "what": "Line endings of manifest.json and PRIVACY.md put back to as they were (a whole-file change by mistake); version.json notes and CHANGELOG wording for 1.8.22",
+   "files": [
+    "manifest.json",
+    "PRIVACY.md",
+    "version.json",
+    "CHANGELOG.md"
+   ],
+   "needed_by": {
+    "BRIEF_R1219-DISPATCH-1.8.22.md": [
+     "YES 1"
+    ]
+   },
+   "reason": "the release carries its own version words; the line-ending change was an accident"
+  }
  ]
 }

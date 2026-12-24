@@ -823,6 +823,18 @@ async function check(name, fn) {
       bridgeImpl = async () => answer(['A', 'B']); await main('meesho', T(16, 18, 0)); assert.ok(!store.kcPrintStop.meesho, 'a print that works ends the stop'); handlers.changed({ kcPrintStop: {} }, 'local'); await settle(); assert.strictEqual(badge.text, '', 'and the mark goes with it');
     } finally { global.setTimeout = real; reloadable.length = 0; }
   });
+  await check('R1219 review: a failed one-order test is not tried again by itself; a retry never reloads a page in use; a retry that ends with no new stop ends the stop', async () => {
+    const real = global.setTimeout; global.setTimeout = (f, ms, ...a) => real(f, ms > 1000 ? 0 : ms, ...a);
+    try {
+      await setup(); bridgeImpl = async () => ({ ok: false, reason: 'the page broke' });
+      await P.printNow('meesho', 1); assert.ok(!(store.kcPrintStop || {}).meesho && !alarms.kcPrintRetry_meesho, 'a one-order test that fails sets no new try');
+      await setup(); reloadable.push({ id: 41 }); reloaded.length = 0; bridgeImpl = async () => ({ ok: false, reason: 'the page broke' });
+      await main('meesho', T(15, 18, 0)); assert.ok(store.kcPrintStop.meesho);
+      idleActive = true; bridgeImpl = async () => answer(['A']); await P.printRetry('meesho'); assert.deepStrictEqual(reloaded, [], 'no page is reloaded while he uses the computer');
+      idleActive = false; store.kcPrintStop.meesho = { ...store.kcPrintStop.meesho, retrying: true }; delete store.kcPrintRun_meesho; P.printSources.meesho = async () => ({ files: [], orderIds: [] });
+      await P.printRetry('meesho'); assert.ok(!(store.kcPrintStop || {}).meesho, 'a new try that stops with nothing to print clears the old stop');
+    } finally { global.setTimeout = real; reloadable.length = 0; idleActive = false; }
+  });
   await check('R981 review: the one-order test never drops or writes over kept Flipkart labels; ones over 2 days old are said', async () => {
     const src = async () => ({ files: [{ name: 't.pdf', base64: 'JVBERg==' }], orderIds: ['T'] });
     for (const ok of [true, false]) {
