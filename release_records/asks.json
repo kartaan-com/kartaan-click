@@ -1,90 +1,20 @@
 {
  "record": "asks",
  "product": "click",
- "round": "R973-D9",
- "commit": "3aa86a4",
+ "round": "R1219",
+ "commit": "21ddd36",
  "run_at": "2026-12-24",
- "ran_by": "R973-D9 builder session (Opus 5.5)",
+ "ran_by": "R1219 builder 2 (Sonnet 5.5; builder 1 coded most of it)",
  "asks": [
-  {
-   "id": "1",
-   "ask": "Plan One round D9: due within per platform, when Mark RTD is pressed, a cutoff that cannot be misread, picture first",
-   "covers": {
-    "BRIEF_R973-D9-DISPATCH-DUE-WITHIN.md": [
-     "YES 1"
-    ]
-   },
-   "status": "works",
-   "seen_how": "Picture notes/pic-d9.png and WHATIF_R973-D9.md sent to Control first; his yes D2067 ('Yes, build it'). Built as Builds 1-4 below; seen with them."
-  },
-  {
-   "id": "2",
-   "ask": "Built now, ahead of the Plan One order",
-   "covers": {
-    "BRIEF_R973-D9-DISPATCH-DUE-WITHIN.md": [
-     "YES 2"
-    ]
-   },
-   "status": "works",
-   "seen_how": "Built 23-24 Dec on his D2040; 1.8.21 carried to live on its own ahead of D15 by Control (his D2073)."
-  },
-  {
-   "id": "3",
-   "ask": "R973: due within N days per portal, own number each, default 1, no Amazon number",
-   "covers": {
-    "BRIEF_R973-D9-DISPATCH-DUE-WITHIN.md": [
-     "YES 3",
-     "BUILD 1"
-    ]
-   },
-   "status": "works",
-   "seen_how": "Checks: tools/test-panel-page.js (two boxes, carry-over of the older single number, default 1, bad and over-30 values), tools/test-meesho-accept.js (an accept run reads its own portal's number by host, carry-over, default: 6 checks). HP (Control, 24 Dec ~08:3x, through the Bridge): f47922c files and stamp copied 08:06; profile 5064a9c0 reloaded by itself (connection 00e31ff8), dispatch_status 1.8.21. dispatch_settings reads due_within_days meesho 5, flipkart 1. HP sighting after release, Control reads the ~12:00 run (D2081, his words: \"Don't hold further sessions who are building just for that ... this confirmation you can get around 12 ... keep moving\")."
-  },
-  {
-   "id": "4",
-   "ask": "R967: Mark RTD after I confirm I got the labels (default) or straight after printing, with the warning",
-   "covers": {
-    "BRIEF_R973-D9-DISPATCH-DUE-WITHIN.md": [
-     "YES 4",
-     "BUILD 2"
-    ]
-   },
-   "status": "works",
-   "seen_how": "Checks: tools/test-print.js R967 (pressed once at the print, a Yes only marks printed, a No and the question say what the press did, a failed or partial press, 'Show the labels' waits for the Yes, the setting read at the press, got-them-all count) and tools/test-panel-page.js (radios, default, saved and read back, warning). HP (Control, 24 Dec ~08:3x, through the Bridge): f47922c files and stamp copied 08:06; profile 5064a9c0 reloaded by itself (connection 00e31ff8), dispatch_status 1.8.21. dispatch_settings reads flipkart_mark_rtd after_yes; a real Flipkart print on the 22:25 copy: 01:33 printed 1, his Yes, Mark RTD pressed 1 of 1 at 01:57. 'Straight after printing' is not yet tried on the HP: it needs his setting changed (Control asks him). HP sighting after release, Control reads the ~12:00 run (D2081, his words: \"Don't hold further sessions who are building just for that ... this confirmation you can get around 12 ... keep moving\")."
-  },
-  {
-   "id": "5",
-   "ask": "R944: the cutoff box shows the time so 2 a.m. and 2 p.m. cannot be mixed up; a doubtful time is asked",
-   "covers": {
-    "BRIEF_R973-D9-DISPATCH-DUE-WITHIN.md": [
-     "YES 5",
-     "BUILD 3"
-    ]
-   },
-   "status": "works",
-   "seen_how": "Checks: tools/test-panel-page.js (words beside the box for 00:00, 02:00, 09:30, 12:00, 14:00, empty; 02:00 and 00:30 asked on the first Save, saved on the second; 00:00 asks about noon; 12:00 saved at once; changed away and back is asked again) and tools/test-ai-drive.js (set_cutoff needs at_night for 00:00-05:59). HP sighting after release, Control reads the ~12:00 run (D2081, his words: \"Don't hold further sessions who are building just for that ... this confirmation you can get around 12 ... keep moving\")."
-  },
-  {
-   "id": "6",
-   "ask": "Rounds of up to 200 lines",
-   "covers": {
-    "BRIEF_R973-D9-DISPATCH-DUE-WITHIN.md": [
-     "YES 6"
-    ]
-   },
-   "status": "works",
-   "seen_how": "146 program lines since v1.8.18 as release.py counts (git diff --numstat, tests and records not counted)."
-  },
-  {
-   "id": "7",
-   "ask": "MCP twin: the three settings read and set through MCP with the screen's checks",
-   "covers": {
-    "BRIEF_R973-D9-DISPATCH-DUE-WITHIN.md": [
-     "BUILD 4"
-    ]
-   },
-   "status": "works",
-   "seen_how": "Checks: tools/test-ai-drive.js (dispatch_settings read, set one, set both, bad values refused before any write, switch off refused; set_cutoff at_night; the 8 tools in the hello inside Bridge 0.1.7's limits; notes/keep.mjs with the real Bridge keepTools keeps all 8). HP (Control, 24 Dec ~08:3x, through the Bridge): f47922c files and stamp copied 08:06; profile 5064a9c0 reloaded by itself (connection 00e31ff8), dispatch_status 1.8.21. dispatch_status and dispatch_settings answered through the Bridge (read). Setting through MCP on the HP not tried (it would change his live settings). HP sighting after release, Control reads the ~12:00 run (D2081, his words: \"Don't hold further sessions who are building just for that ... this confirmation you can get around 12 ... keep moving\")."
-  }
+  {"id": "1", "ask": "A stop is tried once more by itself, mark on the toolbar button until a print works, said plainly, handed to the Bridge", "covers": {"BRIEF_R1219-DISPATCH-1.8.22.md": ["YES 1", "BUILD 5"]}, "status": "works", "seen_how": "Checks: tools/test-print.js (R1219 check: kept, said plainly, alarm, reload, one new try, final words, cleared by a print that works, badge on and staying on), tools/test-ai-drive.js (stops in the plan message). Test Chrome profile on the Dell, 24 Dec: stop, 5 minute alarm, retry, final words and '!' seen (WORKING_R1219.json). The Bridge hand-over: HP after release, Control."},
+  {"id": "2", "ask": "The stop words as PICTURE_R1219-stop-words.png plus the full stop after the reason", "covers": {"BRIEF_R1219-DISPATCH-1.8.22.md": ["YES 2"]}, "status": "works", "seen_how": "tools/test-print.js matches the exact first and final lines, with the full stop; the first and final lines and the box text were seen in the test Chrome profile (the Something-went-wrong stop). The 'Labels were not made' line itself was not seen on a real page (the profile has no seller sign-in)."},
+  {"id": "3", "ask": "One box per stopped platform at the top of the Printing tab; box and '!' go only when a print works", "covers": {"BRIEF_R1219-DISPATCH-1.8.22.md": ["YES 3"]}, "status": "works", "seen_how": "tools/test-panel-page.js (no stop no box, one box with the words, its Print now sends KC_PRINT_NOW, gone with the stop); tools/test-print.js (badge stays after opening the panel, goes with the stop). Seen in the test Chrome profile: box, Print now, '!' after opening the panel, box and '!' gone when the stop was cleared."},
+  {"id": "4", "ask": "Meesho 'Temporary Issue with Label Generation' pop-up: Got it, print the labels made, rest wait", "covers": {"BRIEF_R1219-DISPATCH-1.8.22.md": ["YES 4", "BUILD 4"]}, "status": "works", "seen_how": "tools/test-meesho-walk.js (95 checks, the pop-up words and the Got it button, no button = plain stop). Not seen on the real page: HP after release, Control, when it next appears (D2081 allowed this for 1.8.21)."},
+  {"id": "5", "ask": "The Mark RTD explanation moves behind an (i) button", "covers": {"BRIEF_R1219-DISPATCH-1.8.22.md": ["YES 5"]}, "status": "works", "seen_how": "tools/test-panel-page.js (the warning is hidden until the (i) is pressed)."},
+  {"id": "6", "ask": "R1083: the Printing tab as the NEW half of PICTURE_R1083-v2.png", "covers": {"BRIEF_R1219-DISPATCH-1.8.22.md": ["YES 6", "BUILD 3"]}, "status": "works", "seen_how": "tools/test-panel-page.js (platform boxes, times in words, no Remind me, saved times row, Mark RTD (i)); the Printing tab opened in the test Chrome profile."},
+  {"id": "7", "ask": "Rounds of up to 200 lines", "covers": {"BRIEF_R1219-DISPATCH-1.8.22.md": ["YES 7"]}, "status": "works", "seen_how": "git diff --numstat d886817, program files without tools/: 142 lines added (cap 200) at 21ddd36."},
+  {"id": "8", "ask": "Cutoff read split out of reminders; printing never depends on remindMin", "covers": {"BRIEF_R1219-DISPATCH-1.8.22.md": ["BUILD 1"]}, "status": "works", "seen_how": "tools/test-cutoff.js and tools/test-print.js (a cutoff with no minutes still prints); in the test profile Print now ran with a cutoff of only a time."},
+  {"id": "9", "ask": "dispatch_set_cutoff: remind_min optional and ignored, at_night kept", "covers": {"BRIEF_R1219-DISPATCH-1.8.22.md": ["BUILD 2"]}, "status": "works", "seen_how": "tools/test-ai-drive.js."},
+  {"id": "10", "ask": "MCP twin: a stop readable through dispatch_status print_stops and dispatch_last_runs", "covers": {"BRIEF_R1219-DISPATCH-1.8.22.md": ["BUILD 6"]}, "status": "works", "seen_how": "tools/test-ai-drive.js (print_stops in dispatch_status, the stop lines in dispatch_last_runs). Through the real Bridge: HP after release, Control."}
  ]
 }
