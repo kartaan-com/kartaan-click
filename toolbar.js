@@ -65,7 +65,7 @@ async function copyDetails(tab) {
 async function copyAndSay(tab) {
   const message = await copyDetails(tab);
   await chrome.notifications.clear(COPY_NOTICE);
-  await chrome.notifications.create(COPY_NOTICE, { type: 'basic', iconUrl: 'icons/icon128.png', title: 'Kartaan Dispatch', message });
+  await chrome.notifications.create(COPY_NOTICE, { type: 'basic', iconUrl: 'icons/icon128.png', title: typeof kdTitle === 'function' ? await kdTitle() : 'KD', message });
 }
 
 if (typeof module !== 'undefined') {

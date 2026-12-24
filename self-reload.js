@@ -92,7 +92,7 @@ else {
     running: chrome.runtime.getManifest(), busy: reloadBusy, now: Date.now,
     get: async k => (await store.get(k))[k], set: (k, v) => store.set({ [k]: v }), remove: k => store.remove(k),
     reload: () => chrome.runtime.reload(),
-    tell: text => chrome.notifications.create({ type: 'basic', iconUrl: 'icons/icon128.png', title: 'Kartaan Dispatch', message: text }),
+    tell: async text => chrome.notifications.create({ type: 'basic', iconUrl: 'icons/icon128.png', title: typeof kdTitle === 'function' ? await kdTitle() : 'KD', message: text }),
   };
   const look = () => reloadTick(deps).catch(e => console.log('[Kartaan Click] self-reload: ' + e));
   chrome.alarms.get(RELOAD_ALARM, a => { void chrome.runtime.lastError; if (!a) chrome.alarms.create(RELOAD_ALARM, { delayInMinutes: 1, periodInMinutes: RELOAD_EVERY_MIN }); });

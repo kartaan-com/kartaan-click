@@ -368,3 +368,10 @@ body {
 .n .a .k-button { padding-left: 6px; padding-right: 6px; }
 .pop { margin: 10px 0 0; padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); font-size: 13px; max-width: 560px; }
 .pop[hidden] { display: none; }
+
+/* Did you get them? (D2093): Platform | Yes | No, each button in its own straight column */
+.p-ask { display: grid; grid-template-columns: 1fr 90px 90px; gap: 8px 8px; align-items: center; }
+.p-ask-head { text-align: center; }
+.p-ask-head:first-child { text-align: left; }
+.p-ask-who { display: flex; flex-direction: column; }
+.p-ask .k-button { width: 100%; }

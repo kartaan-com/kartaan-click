@@ -130,8 +130,8 @@ const asking = new Set(), askFailed = el('p', 'p-said');
 function askCard(saved, said) {
   const open = asksOpen(saved);
   if (!open.length) { askFailed.textContent = ''; return []; }
-  const box = a => {
-    const id = a.platform + a.print, answer = (label, cls, got) => { const b = button(label, cls + ' k-button--small', () => {
+  const rowsOf = a => {
+    const id = a.platform + a.print, answer = (label, cls, got) => { const b = button(label, cls, () => {
       if (asking.has(id)) return;
       asking.add(id); askFailed.textContent = ''; said.textContent = nameOf(a.platform) + ': saving your answer…'; draw();
       chrome.runtime.sendMessage({ type: 'KC_PRINT_ANSWER', platform: a.platform, print: a.print, got }, r => {
@@ -141,13 +141,12 @@ function askCard(saved, said) {
         said.textContent = ok ? nameOf(a.platform) + ': ' + (got ? 'marked as printed. ' + (r.said || '') : 'not marked as printed.') : askFailed.textContent; draw();
       });
     }); b.disabled = asking.has(id); return b; };
-    const n = el('div', 'p-platform', null, [el('div', 'p-row', null, [el('span', 'p-platform-name', nameOf(a.platform)),
-      el('span', '', 'Printed ' + a.labels + (a.labels === 1 ? ' label, ' : ' labels, ') + when(a.paper) + '.'), el('b', '', 'Did you get ' + a.labels + '?'),
-      answer('Yes, got them', 'k-button--main', true), answer('No', 'k-button--quiet', false)]), el('p', 'p-note', a.no)]);
-    n.style.borderLeft = '4px solid var(' + COLOUR[a.platform] + ')';
-    return n;
+    const who = el('div', 'p-ask-who', null, [el('b', '', nameOf(a.platform)), el('span', 'p-note', a.labels + (a.labels === 1 ? ' label' : ' labels') + (open.filter(x => x.platform === a.platform).length > 1 ? ' · printed ' + when(a.paper) : '') + (a.platform === 'flipkart' ? ' · Yes also marks them RTD, as today' : ''))]);
+    who.title = a.no;
+    return [who, answer('Yes', 'k-button--main', true), answer('No', 'k-button--ordinary', false)];
   };
-  return [el('div', 'p-card', null, [el('h2', 'p-title', 'Did you get your labels?'), ...open.map(box), askFailed])];
+  const head = ['Platform', 'Got them', 'Did not'].map(t => el('span', 'p-note p-ask-head', t));
+  return [el('div', 'p-card', null, [el('h2', 'p-title', 'Did you get them?'), el('div', 'p-ask', null, [...head, ...open.flatMap(rowsOf)]), askFailed])];
 }
 
 function modeCard(saved) {

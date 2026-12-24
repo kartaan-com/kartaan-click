@@ -226,7 +226,7 @@ test('a waiting print looked at 2 minutes ago and then the browser was opened ag
   const w = await world({ local: { ...times('meesho', '20:00'), kcPrintRun_meesho: { at, state: 'waiting', since: at, seen: at, msg: 'x' } } });
   await w.go(30000);
   assert.strictEqual(w.local.kcPrintRun_meesho.state, 'waiting');
-  assert.ok(w.at('notice', 'kcPrintGo_meesho_' + at), 'its Print now? pop-up is there again');
+  assert.ok(w.at('notice', 'kcPrintGoAll'), 'its Print now? pop-up is there again');
   assert.strictEqual(w.at('print+'), undefined);
 });
 test('a worker wake-up for a waiting print looked at 2 minutes ago does not bring its pop-up back', async () => {
@@ -235,7 +235,7 @@ test('a worker wake-up for a waiting print looked at 2 minutes ago does not brin
   await w.go(30000);
   assert.strictEqual(w.local.kcPrintRun_meesho.state, 'waiting');
   assert.ok(w.alarms.kcPrintWait_meesho, 'the wait alarm is made again');
-  assert.strictEqual(w.at('notice', 'kcPrintGo_meesho_' + at), undefined, 'no pop-up is made');
+  assert.strictEqual(w.at('notice', 'kcPrintGoAll'), undefined, 'no pop-up is made');
 });
 test('a round with no print about runs whole, once', async () => {
   const w = await world(); round(w); await w.go(4 * MIN);

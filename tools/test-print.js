@@ -74,17 +74,23 @@ async function setup(times = ['18:00'], platforms = ['meesho'], now = T(15, 8, 0
 // Chrome fires an alarm: it is removed, the browser clock is at `at`, the worker hears it.
 async function ring(name, scheduledTime, at = scheduledTime + 1000, ms) { delete alarms[name]; setNow(at); handlers.alarm({ name, scheduledTime }); await settle(ms); }
 const main = (p, t, at, ms) => ring('kcPrint_' + p, t, at, ms);
-const click = async (id, b) => { handlers.button(id, b); await settle(); };
-const idsOf = p => Object.keys(live).filter(i => new RegExp('^kcPrint(Ask|Go)_' + p + '_\\d+(_\\d+)?$').test(i));
+const ASKALL = 'kcPrintAskAll', GOALL = 'kcPrintGoAll';
+// A tap on a pop-up. The did-you-get pop-up only opens the panel (openTap); Yes and No are answered in the panel, which is P.askAnswer: here the helper answers every open print.
+const click = async (id, b) => {
+  if (id === ASKALL && b !== 'open') { for (const p of askFor ? [askFor] : ['meesho', 'flipkart', 'amazon']) for (const a of [...(store['kcPrintAsks_' + p] || [])]) await P.askAnswer(p, a.at, b === 0); return settle(); }
+  handlers.button(id, b === 'open' ? 0 : b); await settle();
+};
+let askFor = '';   // the platform whose pop-up a test last asked for: its prints are the ones answered
+const idsOf = p => { askFor = p; const r = store['kcPrintRun_' + p], a = store['kcPrintAsks_' + p]; return [a && a.length && live[ASKALL] && ASKALL, r && ['offer', 'waiting'].includes(r.state) && live[GOALL] && GOALL].filter(Boolean); };
 const idOf = p => idsOf(p)[0];
-const goIdOf = at => 'kcPrintGo_meesho_' + at;
+const goIdOf = () => GOALL;
 const Q = p => (store['kcPrintAsks_' + p] || []).slice(-1)[0];   // the newest open question of a platform (R949)
 const marked = (p, ids) => B.printedAmong(p, ids);
 const gate = () => { let go; const wait = new Promise(r => { go = r; }); return { wait, go }; };
 
 let failed = 0;
 async function check(name, fn) {
-  try { await fn(); console.log('ok   ' + name); } catch (e) { failed++; console.log('FAIL ' + name + ' -- ' + String(e.message).split('\n')[0]); }
+  try { await fn(); console.log('ok   ' + name); } catch (e) { failed++; console.log('FAIL ' + name + ' -- ' + String(e.message).split('\n')[0] + ' @' + ((/test-print\.js:(\d+)/.exec(e.stack) || [])[1])); }
 }
 
 (async () => {
@@ -115,32 +121,32 @@ async function check(name, fn) {
     await setup(['09:00', '18:00']);
     await main('meesho', T(15, 9, 0)); const id1 = idOf('meesho'); assert.ok(id1, 'run 1 asked');
     bridgeImpl = async () => answer(['C', 'D']); await main('meesho', T(15, 18, 0)); assert.strictEqual(bridgeCalls.length, 2, 'the next print still comes out');
-    assert.ok(!live[id1], 'the old pop-up is gone'); const both = idOf('meesho'); assert.strictEqual(both, 'kcPrintAsk_meesho_' + T(15, 18, 0) + '_2');
-    assert.strictEqual(live[both].message, 'Printed 2 at 09:00 and 2 at 18:00 — did you get all 4?'); assert.deepStrictEqual(live[both].buttons.map(b => b.title), ['Yes, got them all', 'No, open the panel']);
-    await click(id1, 0); assert.deepStrictEqual(await marked('meesho', ['A', 'B', 'C', 'D']), [], 'a tap on the old pop-up marks nothing');
-    await click(both, 0); assert.deepStrictEqual(await marked('meesho', ['A', 'B', 'C', 'D']), ['A', 'B', 'C', 'D'], 'Yes for all marks both prints');
+    assert.strictEqual(idOf('meesho'), ASKALL); assert.match(live[ASKALL].message, /Meesho 4\./, 'one pop-up counts both');
+    assert.strictEqual(live[ASKALL].title, 'KD'); assert.strictEqual(live[ASKALL].message, 'Printed. Did you get the labels? Meesho 4.'); assert.deepStrictEqual(live[ASKALL].buttons.map(b => b.title), ['Open Dispatch']);
+    await click(ASKALL, 'open'); assert.deepStrictEqual(await marked('meesho', ['A', 'B', 'C', 'D']), [], 'a tap on the pop-up answers nothing');
+    await click(ASKALL, 0); assert.deepStrictEqual(await marked('meesho', ['A', 'B', 'C', 'D']), ['A', 'B', 'C', 'D'], 'Yes to each print marks both prints');
     assert.ok(!store.kcPrintAsks_meesho && !idsOf('meesho').length);
   });
   await check('T1 R949: one of two answered in the panel: the pop-up asks about the other alone, and its tap answers only that one', async () => {
     await setup(['09:00', '18:00']);
     await main('meesho', T(15, 9, 0)); bridgeImpl = async () => answer(['C']); await main('meesho', T(15, 18, 0)); const both = idOf('meesho');
     const r = await P.askAnswer('meesho', T(15, 9, 0), false); assert.ok(r.ok);
-    assert.ok(!live[both]); const one = idOf('meesho'); assert.strictEqual(one, 'kcPrintAsk_meesho_' + T(15, 18, 0)); assert.match(live[one].message, /^Printed 1 — did you get 1\?/);
-    await click(both, 0); assert.deepStrictEqual(await marked('meesho', ['A', 'B', 'C']), [], 'the old two-print pop-up does nothing');
-    await click(one, 0); assert.deepStrictEqual(await marked('meesho', ['A', 'B', 'C']), ['C']);
+    assert.strictEqual(idOf('meesho'), ASKALL); assert.match(live[ASKALL].message, /Meesho 1\./);
+    await click(ASKALL, 'open'); assert.deepStrictEqual(await marked('meesho', ['A', 'B', 'C']), [], 'the pop-up answers nothing');
+    await click(ASKALL, 0); assert.deepStrictEqual(await marked('meesho', ['A', 'B', 'C']), ['C']);
   });
   await check('R949: No on the two-print pop-up opens the panel and answers nothing; an order in both prints belongs to the newest only', async () => {
     await setup(['09:00', '18:00']); let opened = 0; global.openPanel = async () => { opened++; };
     await main('meesho', T(15, 9, 0)); bridgeImpl = async () => answer(['B', 'C']); await main('meesho', T(15, 18, 0));
     assert.deepStrictEqual(store.kcPrintAsks_meesho.map(a => a.orderIds), [['A'], ['B', 'C']]);
-    await click(idOf('meesho'), 1); delete global.openPanel; assert.strictEqual(opened, 1); assert.strictEqual(store.kcPrintAsks_meesho.length, 2, 'nothing answered');
+    await click(ASKALL, 'open'); delete global.openPanel; assert.strictEqual(opened, 1); assert.strictEqual(store.kcPrintAsks_meesho.length, 2, 'nothing answered');
     await P.askAnswer('meesho', T(15, 9, 0), true); assert.deepStrictEqual(await marked('meesho', ['A', 'B', 'C']), ['A'], 'a Yes the next day to the old print marks only its own');
   });
   await check('R949: a question left on the run record by 1.8.14 moves to the list at start, with the print time it held offered', async () => {
     await setup(['09:00', '18:00']); store.kcPrintRun_meesho = { at: T(15, 9, 0), paper: T(15, 9, 1), state: 'asked', orderIds: ['A'], n: 1, msg: 'Printed 1 — did you get 1?', pendingAt: T(15, 18, 0) };
     setNow(T(15, 18, 5)); await load();
     assert.deepStrictEqual(store.kcPrintAsks_meesho, [{ at: T(15, 9, 0), paper: T(15, 9, 1), orderIds: ['A'], n: 1, msg: 'Printed 1 — did you get 1?' }]);
-    assert.strictEqual(store.kcPrintRun_meesho.state, 'offer'); assert.ok(live[idOf('meesho')] && live['kcPrintAsk_meesho_' + T(15, 9, 0)], 'both pop-ups up');
+    assert.strictEqual(store.kcPrintRun_meesho.state, 'offer'); assert.ok(live[GOALL] && live[ASKALL], 'both pop-ups up');
   });
   await check('R949 review: the next print never fetches again what an open question printed; after No it does', async () => {
     await setup(['09:00', '18:00', '20:00']); const opts = []; P.printSources.meesho = async (by, o) => { opts.push(o); return [{ name: 'l.pdf', base64: 'JVBERg==' }]; };
@@ -184,7 +190,7 @@ async function check(name, fn) {
     await setup(['09:00', '18:00']); await main('meesho', T(15, 9, 0)); assert.ok(sess['kcPrintPdfs_meesho_' + T(15, 9, 0)]);
     await main('meesho', T(15, 18, 0)); assert.ok(!sess['kcPrintPdfs_meesho_' + T(15, 9, 0)] && sess['kcPrintPdfs_meesho_' + T(15, 18, 0)], 'the older print\'s files go');
     store.kcPrintRun_meesho = { at: T(15, 18, 0), state: 'printing', since: T(15, 18, 0) }; delete sess.kcPrintShown; await load();
-    assert.ok(!store.kcPrintRun_meesho && !said.some(s => /did not finish/.test(s.message)) && live['kcPrintAsk_meesho_' + T(15, 18, 0) + '_2'], 'and its pop-up is up');
+    assert.ok(!store.kcPrintRun_meesho && !said.some(s => /did not finish/.test(s.message)) && live[ASKALL], 'and its pop-up is up');
     store.kcPrintRun_meesho = { ...Q('meesho'), state: 'asked' }; await load(); assert.strictEqual(store.kcPrintAsks_meesho.length, 2, 'moved twice is still one');
   });
 
@@ -312,8 +318,8 @@ async function check(name, fn) {
   await check('a good run: PDFs in front of him, count asked, nothing marked until Yes; No marks nothing', async () => {
     await setup(); await main('meesho', T(15, 18, 0));
     assert.strictEqual(tabs.length, 1); assert.ok(/^chrome-extension:\/\/self\/print\.html\?k=kcPrintPdfs_meesho_\d+&i=0&s=1$/.test(tabs[0]), 'silent print is the default (R480)');
-    const ask = said[said.length - 1]; assert.ok(/did you get 2/.test(ask.message) && ask.requireInteraction);
-    assert.deepStrictEqual(ask.buttons, [{ title: 'Yes, got them' }, { title: 'No' }]);
+    const ask = said[said.length - 1]; assert.ok(/Did you get the labels\? Meesho 2\./.test(ask.message) && ask.requireInteraction && ask.title === 'KD');
+    assert.deepStrictEqual(ask.buttons, [{ title: 'Open Dispatch' }]);
     assert.deepStrictEqual(await marked('meesho', ['A', 'B']), []); assert.deepStrictEqual(Q('meesho').orderIds, ['A', 'B']);
     await click(idOf('meesho'), 1); assert.deepStrictEqual(await marked('meesho', ['A', 'B']), []);
     assert.ok(/Not marked as printed/.test(said[said.length - 1].message) && !store.kcPrintRun_meesho);
@@ -410,7 +416,7 @@ async function check(name, fn) {
   });
   await check('computer was off: asks, never prints, and the next time is set again', async () => {
     await setup(); await main('meesho', T(15, 18, 0), T(15, 18, 20));
-    assert.strictEqual(bridgeCalls.length, 0); assert.ok(/computer was off/.test(said[0].message) && /^kcPrintGo_meesho_/.test(said[0].id)); assert.ok(alarms.kcPrint_meesho);
+    assert.strictEqual(bridgeCalls.length, 0); assert.ok(/computer was off/.test(said[0].message) && said[0].id === GOALL); assert.ok(alarms.kcPrint_meesho);
   });
   await check('another platform is in the cropper: waits a minute on the same record, says nothing', async () => {
     await setup(); bridgeImpl = async () => ({ ok: false, reason: B.BRIDGE_BUSY }); await main('meesho', T(15, 18, 0));
@@ -453,14 +459,14 @@ async function check(name, fn) {
     await setup(); idleActive = true; await main('meesho', T(15, 18, 0)); store.kcCutoff = {};
     await click(idOf('meesho'), 0); assert.ok(/no cutoff set for Meesho/.test(said[said.length - 1].message) && !bridgeCalls.length);
     const n = said.length; await click('somethingElse', 0); await click('kcPrintGo_meesho_x', 0); assert.strictEqual(said.length, n);
-    await setup(); const old = goIdOf(T(15, 9, 0)); live[old] = { message: 'Time to print' }; await click(old, 0);
+    await setup(); const old = goIdOf(); live[old] = { message: 'Time to print' }; await click(old, 0);
     assert.ok(!live[old] && !bridgeCalls.length, 'a Go pop-up whose print is no longer waiting is closed and prints nothing');
   });
 
   // ── the second Opus read (N1-N4, N8, N10) ──
   await check('N1 a "got N?" question is shown again after the browser was closed', async () => {
     await setup(); await main('meesho', T(15, 18, 0)); for (const k of Object.keys(live)) delete live[k]; delete sess.kcPrintShown;   // the browser was closed
-    await load(); const id = idOf('meesho'); assert.ok(id && /did you get 2/.test(live[id].message) && live[id].buttons.length === 2);
+    await load(); const id = idOf('meesho'); assert.ok(id && /Meesho 2\./.test(live[id].message) && live[id].buttons.length === 1);
     await click(id, 0); assert.deepStrictEqual(await marked('meesho', ['A', 'B']), ['A', 'B']);
   });
   await check('N2 a "Print now?" is shown again after the browser was closed, and not twice while it is up', async () => {
@@ -481,7 +487,7 @@ async function check(name, fn) {
   });
   await check('N8 the same print time arriving twice prints once', async () => {
     await setup(); await main('meesho', T(15, 18, 0)); await main('meesho', T(15, 18, 0)); assert.strictEqual(bridgeCalls.length, 1);
-    assert.ok(Q('meesho'), 'its question is left as it was'); assert.ok(/^kcPrintAsk_/.test(idOf('meesho')));
+    assert.ok(Q('meesho'), 'its question is left as it was'); assert.strictEqual(idOf('meesho'), ASKALL);
   });
   await check('N10 a waiting print that starts by itself takes its Print now down', async () => {
     await setup(); idleActive = true; await main('meesho', T(15, 18, 0)); const id = idOf('meesho'); assert.ok(/^kcPrintGo/.test(id));
@@ -494,7 +500,7 @@ async function check(name, fn) {
     assert.strictEqual(bridgeCalls.length, 2); assert.ok(alarms.kcPrint_meesho, 'the next time is set');
     await main('meesho', T(15, 18, 0)); await main('meesho', T(15, 9, 0)); assert.strictEqual(bridgeCalls.length, 2, 'a time already printed is not printed again');
     for (const k of Object.keys(live)) delete live[k]; delete sess.kcPrintShown; setNow(T(15, 20, 0)); await load();
-    assert.deepStrictEqual(idsOf('meesho'), ['kcPrintAsk_meesho_' + T(15, 18, 0) + '_2'], 'one pop-up for both');
+    assert.deepStrictEqual(idsOf('meesho'), [ASKALL], 'one pop-up for both');
     assert.ok(!said.some(s => /computer was off|have not answered/.test(s.message)));
   });
   await check('R949: a late time while a question is open asks Print now and leaves the question as it is', async () => {
@@ -508,13 +514,13 @@ async function check(name, fn) {
   });
   await check('R2 when the answer cannot be recorded the question comes back', async () => {
     await setup(); await main('meesho', T(15, 18, 0)); const id2 = idOf('meesho');
-    markImpl = async () => { throw new Error('disk'); }; delete live[id2]; await click(id2, 0);
+    markImpl = async () => { throw new Error('disk'); }; await click(id2, 0);
     assert.ok(live[id2] && !!Q('meesho'), 'still answerable');
   });
   await check('R3 a platform switched off while a question was open gets no "Print now?" after the answer', async () => {
     await setup(['09:00', '18:00']); await main('meesho', T(15, 9, 0)); const id1 = idOf('meesho');
     await main('meesho', T(15, 18, 0)); store.kcPrintTimes = {}; handlers.changed({ kcPrintTimes: {} }, 'local'); await settle();
-    assert.ok(!live[id1]); await click(idOf('meesho'), 0); assert.ok(!store.kcPrintRun_meesho && !store.kcPrintAsks_meesho, 'no offer left behind');
+    await click(idOf('meesho'), 0); assert.ok(!store.kcPrintRun_meesho && !store.kcPrintAsks_meesho, 'no offer left behind');
   });
   await check('F4 one broken record does not stop the next print times being set', async () => {
     await setup(); store.kcPrintRun_flipkart = { at: 1, state: 'offer' }; delete sess.kcPrintShown; delete alarms.kcPrint_meesho; await load();
@@ -583,9 +589,9 @@ async function check(name, fn) {
   const made = async () => ({ files: [{ name: 'a.pdf', base64: 'JVBERg==' }], orderIds: ['A'] });
   const last = () => said[said.length - 1].message;
   await check('R975: the question says what No means, and No says what happens next: Meesho prints them again, Flipkart does not', async () => {
-    await setup(); await main('meesho', T(15, 18, 0)); assert.ok(/No = the same labels print again at the next print\./.test(live[idOf('meesho')].message)); await click(idOf('meesho'), 1);
+    await setup(); await main('meesho', T(15, 18, 0)); await click(idOf('meesho'), 1);
     assert.ok(/prints these labels again at the next print, so do not print them yourself/.test(last()), last());
-    await setup(['18:00'], ['flipkart']); await main('flipkart', T(15, 18, 0)); assert.ok(/Yes also presses Mark RTD\. No = Mark RTD is not pressed; print them again yourself/.test(live[idOf('flipkart')].message)); await click(idOf('flipkart'), 1);
+    await setup(['18:00'], ['flipkart']); await main('flipkart', T(15, 18, 0)); await click(idOf('flipkart'), 1);
     assert.ok(/Mark RTD was not pressed.*Pending RTD/.test(last()) && !/again at the next print/.test(last()), last());
   });
   // What the panel sends; the sender is checked by the worker.
@@ -637,19 +643,19 @@ async function check(name, fn) {
     await main('flipkart', T(15, 18, 0)); assert.strictEqual(marks.length, 0, 'the default waits for his Yes'); assert.ok(Q('flipkart').mark);
     delete global.fkwMarkAfterYes;
   });
-  await check('R967 review: "Yes, got them all" over a print pressed straight after printing and one waiting for the Yes puts RTD on the list for the second', async () => {
+  await check('R967 review: Yes to each of a print pressed straight after printing and one waiting for the Yes puts RTD on the list for the second', async () => {
     const list = []; global.kcOrdersNote = async (p, ids, f) => { list.push([ids.join(), Object.keys(f)[0]]); }; let calls = 0; global.fkwMarkAfterYes = async () => calls++ ? 'Mark RTD pressed on 1 of 1 order(s).' : 'Mark RTD NOT pressed: the page did not answer.';   // the early press fails
     await setup(['13:00', '18:00'], ['flipkart']); store.kcPrintTimes.flipkart.rtd = 'print';
     P.printSources.flipkart = async () => ({ files: [{ name: 'l.pdf', base64: 'JVBERg==' }], markJob: { before: [], labels: 1 } }); bridgeImpl = async () => answer(['A']);
     await main('flipkart', T(15, 13, 0)); store.kcPrintTimes.flipkart.rtd = 'yes'; bridgeImpl = async () => answer(['B']); await main('flipkart', T(15, 18, 0));
     assert.strictEqual(store.kcPrintAsks_flipkart.length, 2); list.length = 0; await click(idOf('flipkart'), 0);
     assert.deepStrictEqual(list.filter(x => x[1] === 'rtd'), [['B', 'rtd']], JSON.stringify(list));
-    assert.ok(store.kcPrintLog.some(e => /got them\. Marked as printed\. Mark RTD pressed on 1 of 1 order\(s\)\. Straight after printing: Mark RTD NOT pressed/.test(e.text)), 'the press made on the Yes is said, and the early one that failed');
+    assert.ok(store.kcPrintLog.some(e => /got them\. Marked as printed\. Straight after printing: Mark RTD NOT pressed/.test(e.text)) && store.kcPrintLog.some(e => /got them\. Marked as printed\. Mark RTD pressed on 1 of 1 order/.test(e.text)), 'the press made on the Yes is said, and the early one that failed');
     delete global.kcOrdersNote; delete global.fkwMarkAfterYes;
   });
   await check('R975: the panel and the pop-up answered at the same moment: one answer counts', async () => {
     await setup(); await main('meesho', T(15, 18, 0)); const id = idOf('meesho'), print = String(Q('meesho').at);
-    handlers.button(id, 0); const r = await answerFrom({ platform: 'meesho', print, got: false }); await settle();
+    const first = answerFrom({ platform: 'meesho', print, got: true }); const r = await answerFrom({ platform: 'meesho', print, got: false }); await first; await settle();
     assert.strictEqual(r.ok, false); assert.deepStrictEqual(await marked('meesho', ['A', 'B']), ['A', 'B']);
   });
   await check('R975: an answer from MCP is named in the runs list, a very old print counts as late', async () => {
@@ -668,9 +674,9 @@ async function check(name, fn) {
   });
   await check('R975: the waiting pop-up says it prints by itself, and is gone once it prints', async () => {
     await setup(); idleActive = true; await main('meesho', T(15, 18, 0)); const id = idOf('meesho');
-    assert.ok(/prints by itself once nobody has used this computer for 3 minutes/.test(live[id].message) && /Print now/.test(live[id].buttons[0].title));
+    assert.ok(/^Print time: Meesho\. Print now, or wait for a quiet computer\?$/.test(live[id].message) && live[id].buttons.map(b => b.title).join() === 'Print now,Wait' && live[id].title === 'KD');
     idleActive = false; const w = Object.keys(alarms).find(a => /Wait/.test(a)); await ring(w, alarms[w].when);
-    assert.ok(/did you get 2/.test(live[idOf('meesho')].message)); assert.strictEqual(idsOf('meesho').length, 1);
+    assert.ok(/Meesho 2\./.test(live[idOf('meesho')].message)); assert.strictEqual(idsOf('meesho').length, 1);
   });
   await check('R480W: labels made, then the cropper fails or the print tab cannot open: the words say where the labels are', async () => {
     await setup(); P.printSources.meesho = made; bridgeImpl = async () => ({ ok: false, reason: 'the cropper page broke.' }); await main('meesho', T(15, 18, 0));
@@ -878,6 +884,24 @@ async function check(name, fn) {
     await setup(); P.printSources.meesho = async () => ({ files: [{ name: 'l.pdf', base64: 'JVBERg==' }], orderIds: [], openBox: 3 }); await main('meesho', T(15, 18, 0));
     assert.deepStrictEqual(asked, [true]);
     for (const k of ['mlwIo', 'kcDropPages', 'mlwCheckFile', 'mlwRetry']) delete global[k];
+  });
+  await check('D2000/D2088: every title is "KD" then the business name from this profile\'s settings, never "Kartaan Dispatch"; the platform starts the message', async () => {
+    await setup(); await main('meesho', T(15, 18, 0));
+    assert.ok(said.length && said.every(x => x.title === 'KD'), JSON.stringify(said.map(x => x.title)));
+    await setup(); store.kcBusiness = '  Shop A '; idleActive = true; await main('meesho', T(15, 18, 0));
+    assert.strictEqual(live[GOALL].title, 'KD · Shop A'); await P.printAskHand(['X']); assert.ok(said.every(x => x.title === 'KD · Shop A' && !/Kartaan Dispatch/.test(x.title + x.message)));
+    assert.match(said[said.length - 1].message, /^Meesho: You downloaded/);
+  });
+  await check('D1771: two platforms due together are one print-time pop-up; Print now prints both; one did-you-get pop-up lists both; Wait prints nothing and closes it', async () => {
+    await setup(['18:00'], ['meesho', 'flipkart']); idleActive = true; await main('meesho', T(15, 18, 0)); await main('flipkart', T(15, 18, 0));
+    assert.deepStrictEqual(Object.keys(live), [GOALL]); assert.strictEqual(live[GOALL].message, 'Print time: Meesho, Flipkart. Print now, or wait for a quiet computer?');
+    assert.deepStrictEqual(live[GOALL].buttons.map(b => b.title), ['Print now', 'Wait']);
+    await click(GOALL, 1); assert.strictEqual(Object.keys(live).length, 0); assert.strictEqual(bridgeCalls.length, 0); assert.ok(store.kcPrintRun_meesho && store.kcPrintRun_flipkart, 'the waiting prints still go by themselves');
+    idleActive = false; await ring('kcPrintWait_meesho', T(15, 18, 1)); await ring('kcPrintWait_flipkart', T(15, 18, 1));
+    assert.strictEqual(bridgeCalls.length, 2); assert.deepStrictEqual(Object.keys(live), [ASKALL]); assert.strictEqual(live[ASKALL].message, 'Printed. Did you get the labels? Meesho 2, Flipkart 2.');
+    await setup(['18:00'], ['meesho', 'flipkart']); idleActive = true; await main('meesho', T(15, 18, 0)); await main('flipkart', T(15, 18, 0)); idleActive = false;
+    await click(GOALL, 0); assert.strictEqual(bridgeCalls.length, 2); assert.deepStrictEqual(Object.keys(live), [ASKALL]);
+    assert.strictEqual(Object.keys(live).length, 1, 'one pop-up for both'); assert.deepStrictEqual((await marked('meesho', ['A', 'B'])).concat(await marked('flipkart', ['A', 'B'])), [], 'nothing answered in the pop-up');
   });
   if (failed) { console.log(failed + ' check(s) failed'); process.exit(1); }
   console.log('print checks: all passed');

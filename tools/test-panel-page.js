@@ -220,23 +220,24 @@ async function printAnswers() {
   assert.doesNotMatch((await page({ kcPrintRun_meesho: { state: 'waiting', at } })).shown(), /Did you get/);
   const p = await page({ kcPrintAsks_flipkart: [{ at, paper, n: 1 }], kcPrintAsks_meesho: [{ at, n: 12 }] });
   const cards = () => [...p.d.querySelectorAll('.p-body > .p-stack:not([hidden]) .p-card')], card = () => cards()[0];
-  const boxes = () => [...card().querySelectorAll('.p-platform')], press = (i, t) => [...boxes()[i].querySelectorAll('button')].find(b => b.textContent === t);
-  assert.match(card().textContent, /^Did you get your labels\?/);
-  assert.match(boxes()[0].textContent, /^MeeshoPrinted 12 labels, .*Did you get 12\?Yes, got themNoNo = the same labels print again at the next print\.$/);
-  assert.match(boxes()[1].textContent, /^FlipkartPrinted 1 label, .*Did you get 1\?Yes, got themNoYes also presses Mark RTD\. No = Mark RTD is not pressed/);
+  const boxes = () => { const c = [...card().querySelector('.p-ask').children].slice(3), r = []; for (let i = 0; i < c.length; i += 3) r.push(c.slice(i, i + 3)); return r; }, press = (i, t) => boxes()[i].find(b => b.textContent === t);
+  assert.deepStrictEqual([...card().querySelector('.p-ask').children].slice(0, 3).map(h => h.textContent), ['Platform', 'Got them', 'Did not']);
+  assert.match(card().textContent, /^Did you get them\?/);
+  assert.strictEqual(boxes()[0][0].textContent, 'Meesho12 labels'); assert.deepStrictEqual(boxes()[0].slice(1).map(b => b.textContent), ['Yes', 'No']);
+  assert.strictEqual(boxes()[1][0].textContent, 'Flipkart1 label · Yes also marks them RTD, as today');
   const sentBefore = p.msgs.length; let reply; p.hold = done => { reply = done; };
-  press(0, 'Yes, got them').click(); press(0, 'No').click(); await wait(); assert.strictEqual(p.msgs.length, sentBefore + 1);
+  press(0, 'Yes').click(); press(0, 'No').click(); await wait(); assert.strictEqual(p.msgs.length, sentBefore + 1);
   const { type, platform, print, got } = p.msgs[p.msgs.length - 1];
   assert.deepStrictEqual([type, platform, print, got], ['KC_PRINT_ANSWER', 'meesho', String(at), true]);
   assert.ok(press(0, 'No').disabled && !press(1, 'No').disabled, 'one answer at a time per print');
-  await p.set({ kcPrintLog: [] }); await wait(); assert.ok(press(0, 'Yes, got them').disabled, 'a redraw does not let him press twice');
+  await p.set({ kcPrintLog: [] }); await wait(); assert.ok(press(0, 'Yes').disabled, 'a redraw does not let him press twice');
   reply({ ok: false, reason: 'could not record it' }); await wait(); assert.match(card().textContent, /Meesho: could not record it/); assert.doesNotMatch(card().textContent, /Invalid/); assert.ok(!press(0, 'No').disabled);
   press(0, 'No').click(); assert.strictEqual(p.msgs[p.msgs.length - 1].got, false); reply({ ok: true });
   await p.set({ kcPrintAsks_meesho: null }); await wait(); assert.strictEqual(boxes().length, 1); assert.match(p.shown(), /Meesho: not marked as printed\./);
-  press(0, 'Yes, got them').click(); reply({ ok: true, said: 'Mark RTD pressed on 1 of 1 order(s).' }); await p.set({ kcPrintAsks_flipkart: null }); await wait();
+  press(0, 'Yes').click(); reply({ ok: true, said: 'Mark RTD pressed on 1 of 1 order(s).' }); await p.set({ kcPrintAsks_flipkart: null }); await wait();
   assert.doesNotMatch(p.shown(), /Did you get/); assert.match(p.shown(), /Flipkart: marked as printed\. Mark RTD pressed on 1 of 1/);
   // The worker stopped midway: the question is gone, and what is known is still said.
-  await p.set({ kcPrintAsks_flipkart: [{ at, paper, n: 1 }] }); await wait(); press(0, 'Yes, got them').click(); await p.set({ kcPrintAsks_flipkart: null }); await wait(); reply(undefined); await wait();
+  await p.set({ kcPrintAsks_flipkart: [{ at, paper, n: 1 }] }); await wait(); press(0, 'Yes').click(); await p.set({ kcPrintAsks_flipkart: null }); await wait(); reply(undefined); await wait();
   assert.match(p.shown(), /Flipkart: Dispatch did not finish\. See "What the last runs did"/);
 }
 

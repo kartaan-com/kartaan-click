@@ -88,8 +88,10 @@ function printShipBy(cutoff, now) {
   return d.getTime();
 }
 
-const printSay = (title, message, buttons, id) => chrome.notifications.create(id || '', {
-  type: 'basic', iconUrl: 'icons/icon128.png', title: 'Kartaan Dispatch — ' + title, message,
+// Every pop-up's title is "KD", then this Chrome profile's own business name when the seller has set one (D2000, D2088); the platform starts the message.
+const kdTitle = async () => { const n = String((await chrome.storage.local.get('kcBusiness')).kcBusiness || '').trim(); return n ? 'KD · ' + n : 'KD'; };
+const printSay = async (title, message, buttons, id) => chrome.notifications.create(id || '', {
+  type: 'basic', iconUrl: 'icons/icon128.png', title: await kdTitle(), message: (title ? title + ': ' : '') + message,
   ...(buttons ? { buttons: buttons.map(t => ({ title: t })), requireInteraction: true } : {}),
 });
 // Dispatch's order list (order-list.js). It never stops a print: trouble with it is said in the run list.
@@ -168,27 +170,31 @@ async function printToFront(tab) {   // why the catch is safe: the next try says
 }
 const printOwnClose = p => typeof closeOwnWindow === 'function' ? closeOwnWindow('print_' + p) : undefined;
 const printName = platform => platform.charAt(0).toUpperCase() + platform.slice(1);
-const goId = (p, at) => 'kcPrintGo_' + p + '_' + at;      // "Print now?"
-// "got N?": one pop-up for all open questions of a platform, named after the newest print and how many it asks about, so a tap answers only what it showed.
-const askId = (p, list) => 'kcPrintAsk_' + p + '_' + list[list.length - 1].at + (list.length > 1 ? '_' + list.length : '');
-
-// A run's pop-up, put on screen from its record (the record keeps the words, so it can be shown again after a restart).
-const printShow = (p, rec) => printSay(printName(p), rec.msg, ['Print now'], goId(p, rec.at));
+// One print-time pop-up and one "did you get them?" pop-up per business, for all its platforms (D1771).
+const GO_ALL = 'kcPrintGoAll', ASK_ALL = 'kcPrintAskAll';
+const GO_OPEN = ['offer', 'waiting'], GO_PLAIN = [PRINT_WAIT_MSG, 'Time to print. Print now?'];
+// The "Print now" pop-up from the run records: every platform that offers or waits, or none (then it goes).
+async function goRefresh() {
+  const open = [];
+  for (const p of PRINT_PLATFORMS) { const r = await runGet(p); if (r && GO_OPEN.includes(r.state)) open.push([p, r]); }
+  if (!open.length) return chrome.notifications.clear(GO_ALL);
+  const odd = open.filter(([, r]) => !GO_PLAIN.includes(r.msg)).map(([p, r]) => ' ' + printName(p) + ': ' + r.msg).join('');
+  return printSay('', 'Print time: ' + open.map(([p]) => printName(p)).join(', ') + '. Print now, or wait for a quiet computer?' + odd, ['Print now', 'Wait'], GO_ALL);
+}
 const PRINT_ASKS = 'kcPrintAsks_';
 const asksGet = async p => (await chrome.storage.local.get(PRINT_ASKS + p))[PRINT_ASKS + p] || [];
 const hm = ms => new Date(ms).toTimeString().slice(0, 5);   // 13:45
 const asksPut = (p, list) => list.length ? chrome.storage.local.set({ [PRINT_ASKS + p]: list }) : chrome.storage.local.remove(PRINT_ASKS + p);
-// The open questions' pop-up (his picture, 15 Dec): one print as it was asked; two or more in one line, Yes for all, No opens the panel.
-async function askShow(p) {
-  const list = await asksGet(p); if (!list.length) return;
-  const many = list.map(a => a.n + ' at ' + hm(a.paper || a.at)), words = list.length === 1 ? list[0].msg
-    : 'Printed ' + many.slice(0, -1).join(', ') + ' and ' + many[many.length - 1] + ' — did you get all ' + list.reduce((n, a) => n + a.n, 0) + '?';
-  return printSay(printName(p), words, list.length === 1 ? ['Yes, got them', 'No'] : ['Yes, got them all', 'No, open the panel'], askId(p, list));
+// The one "did you get them?" pop-up (his picture, 24 Dec): the labels each platform has open; its button opens the panel, where each is answered.
+async function askRefresh() {
+  const parts = [];
+  for (const p of PRINT_PLATFORMS) { const n = (await asksGet(p)).reduce((t, a) => t + a.n, 0); if (n) parts.push(printName(p) + ' ' + n); }
+  if (!parts.length) return chrome.notifications.clear(ASK_ALL);
+  return printSay('', 'Printed. Did you get the labels? ' + parts.join(', ') + '.', ['Open Dispatch'], ASK_ALL);
 }
 // A print is on paper: its question joins the open ones and the old pop-up goes (one names them all). An order in two belongs to the newest print only.
 async function askAdd(p, rec) {
   const old = (await asksGet(p)).filter(a => a.at !== rec.at);   // the same print added twice (the worker stopped between the two writes)
-  if (old.length) chrome.notifications.clear(askId(p, old));
   for (const a of old) a.orderIds = a.orderIds.filter(id => !rec.orderIds.includes(id));
   await asksPut(p, [...old, rec]);
   await chrome.storage.local.remove(PRINT_RUN + p);
@@ -203,7 +209,6 @@ const queuedSay = () => chrome.storage.local.set({ kcPrintQueued: [...printQueue
 const runGet = async p => (await chrome.storage.local.get(PRINT_RUN + p))[PRINT_RUN + p];
 // A run's pop-ups and PDFs: gone once the run is over or replaced, so none of it can act again.
 async function runClean(p, at) {
-  chrome.notifications.clear(goId(p, at));
   await chrome.storage.session.remove(PRINT_PDFS + p + '_' + at);
 }
 // The platform's one record. A different print time replaces the old run.
@@ -212,12 +217,14 @@ async function runPut(p, rec) {
   if (old && old.at !== rec.at) await runClean(p, old.at);
   if (rec.state !== 'waiting') await chrome.alarms.clear(PRINT_WAIT + p);
   await chrome.storage.local.set({ [PRINT_RUN + p]: rec.state === 'waiting' ? { ...rec, seen: Date.now() } : rec });   // seen: when a waiting print was last looked at
+  if (old && GO_OPEN.includes(old.state) && !GO_OPEN.includes(rec.state)) await goRefresh();   // a print that starts leaves the pop-up
 }
 async function runEnd(p) {
   const old = await runGet(p);
   if (old) await runClean(p, old.at);
   await chrome.alarms.clear(PRINT_WAIT + p);
   await chrome.storage.local.remove(PRINT_RUN + p);
+  if (old && GO_OPEN.includes(old.state)) await goRefresh();
 }
 
 // A "Print now?" pop-up for this print time. Asked once: the same time again changes nothing.
@@ -225,7 +232,7 @@ async function printOffer(p, at, message) {
   const old = await runGet(p);
   if (old && old.at === at && old.state === 'offer') return;
   const rec = { at, state: 'offer', msg: message };
-  await runPut(p, rec); await printShow(p, rec);
+  await runPut(p, rec); await goRefresh();
 }
 
 // Which print goes before a check-in round, as words, or '': one that runs or waits first, then one that is due.
@@ -344,7 +351,6 @@ async function printStartRun(p, at, since, byHand, only, turn) {
   return printSay(printName(p), msg);
 }
 async function printRunBody(p, at, since, byHand, only, turn, limit) {
-  chrome.notifications.clear(goId(p, at));   // a "Print now?" for this time is spent
   const name = printName(p);
   const stop = async (message, bridge, fault) => { if (limit.gone) return; await runEnd(p); const text = fault && !only ? await printStopped(p, at, message) : message; await printNote(p, text, bridge); return printSay(name, text); };   // fault: a stop that may pass, kept and tried once more (printStopped)
   const again = async () => { const t0 = Date.now(); if (turn) await turn.again(); limit.end += Date.now() - t0; };
@@ -440,7 +446,7 @@ async function printRunBody(p, at, since, byHand, only, turn, limit) {
       const list = await asksGet(p), a = list.find(x => x.at === at);   // what the press did, for a No and the question's words
       if (a) { a.rtdSaid = marked; await asksPut(p, list); }
     }
-    return askShow(p);
+    return askRefresh();
   } catch (e) {
     if (e && e.used) return printWait(p, at, since);   // he came back before any label was made: wait for 3 idle minutes again (N063)
     if (e && e.say) return stop(e.message);   // a walk's whole line (the Amazon walk)
@@ -458,7 +464,7 @@ async function printWait(p, at, since) {
   }
   if (!(old && old.at === at && old.state === 'waiting')) {
     const rec = { at, state: 'waiting', since, msg: PRINT_WAIT_MSG };
-    await runPut(p, rec); await printShow(p, rec);
+    await runPut(p, rec); await goRefresh();
   } else await runPut(p, old);   // looked at again
   chrome.alarms.create(PRINT_WAIT + p, { delayInMinutes: 1 });
 }
@@ -494,58 +500,47 @@ const printClick = (id, button) => printSerial(async () => {
     await chrome.storage.local.remove(PRINT_HAND);
     return chrome.notifications.clear(id);
   }
-  const m = /^kcPrint(Go|Ask)_([a-z]+)_(\d+)(_\d+)?$/.exec(id);
-  if (!m) return;
-  const [, kind, p, at] = m;
-  if (kind === 'Ask') {   // only the questions that pop-up showed: none when one of them was answered elsewhere meanwhile
-    const list = await asksGet(p);
-    if (!list.length || askId(p, list) !== id) return chrome.notifications.clear(id);
-    if (list.length > 1 && button !== 0) return typeof openPanel === 'function' ? openPanel() : undefined;   // a No to several prints does not say which: the panel has one Yes and No per print
-    if (list.length === 1) return askAnswer(p, list[0].at, button === 0);
-    // "Yes, got them all": each print marked printed, newest first, then ONE Mark RTD for all of them (Flipkart), counted from before the oldest print.
-    const jobs = list.map(a => a.mark).filter(Boolean), sum = k => jobs.reduce((n, j) => n + (j[k] || 0), 0);
-    const all = { job: jobs.length ? { ...jobs[0], ordersOut: sum('ordersOut'), leftOut: sum('leftOut') } : null, ids: list.filter(a => a.rtd !== 'print').flatMap(a => a.orderIds) };   // a print pressed straight after printing is not in this press
-    for (const a of [...list].reverse()) if (!(await askAnswer(p, a.at, true, '', a === list[0] ? all : { job: null })).ok) return; return;
-  }
-  const rec = await runGet(p);
-  if (!rec || String(rec.at) !== at || !['offer', 'waiting'].includes(rec.state)) return chrome.notifications.clear(id);
-  return button === 0 ? printStart(p, rec.at, rec.since, true) : undefined;
+  if (id === ASK_ALL) { await chrome.notifications.clear(id); return typeof openPanel === 'function' ? openPanel() : undefined; }   // answered in the panel, one Yes and No per print
+  if (id !== GO_ALL) return;
+  await chrome.notifications.clear(id);   // a tap is spent; Print now and Wait both close it
+  const recs = [];
+  for (const p of PRINT_PLATFORMS) { const r = await runGet(p); if (r && GO_OPEN.includes(r.state)) recs.push([p, r]); }
+  if (button !== 0) return;   // Wait: a waiting print still goes by itself
+  for (const [p, r] of recs) await runPut(p, { at: r.at, state: 'printing', since: r.since || Date.now() });   // all taken first, so the pop-up does not come back for the rest
+  for (const [p, r] of recs) await printStart(p, r.at, r.since, true);
 });
 
-// His answer to one print, from the pop-up, the panel or MCP (R975): the same for all three. Callers hold the print chain.
-// `all` (only "Yes, got them all"): { job: the one Mark RTD for every print, or null on all but the last; ids: every print's orders }.
-async function askAnswer(p, at, got, by = '', all = null) {
+// His answer to one print, from the panel or MCP (R975): the same for both. Callers hold the print chain.
+async function askAnswer(p, at, got, by = '') {
   const list = await asksGet(p), rec = list.find(a => a.at === at);
   if (!rec) return { ok: false, reason: 'That print is already answered.' };
   // D652: printed means downloaded AND printed, on his word. Marked first; the question goes only once that is recorded.
   if (got) {
     try { await printedMark(p, rec.orderIds); } catch (e) {
       const reason = 'The labels were printed, but Dispatch could not record it (' + (e && e.message || e) + '). Answer again, or they print again next time.';
-      await askShow(p);   // the tapped pop-up is gone: bring it back so he can answer again
       await printNote(p, reason);
       await printSay(printName(p), reason);
       return { ok: false, reason };
     }
     await printList(p, rec.orderIds, { printed: rec.paper || Date.now() });   // printed when it went to paper, not when he answered
   }
-  chrome.notifications.clear(askId(p, list));
   await chrome.storage.session.remove(PRINT_PDFS + p + '_' + at);
   // Two open Flipkart prints: their orders are on Pending RTD together and nobody can tell them apart. A Yes to the older one hands its Mark RTD on to the
   // next later print, pressed with that one's Yes, counted from before the older print. A No to a print takes the Mark RTD of the older ones away (it could press these).
-  const rest = list.filter(a => a !== rec), next = !all && rec.mark && rest.find(a => a.at > at && a.mark);
+  const rest = list.filter(a => a !== rec), next = rec.mark && rest.find(a => a.at > at && a.mark);
   if (got && next) next.mark = { ...rec.mark, from: rec.mark.from || rec.paper || rec.at, ordersOut: rec.mark.ordersOut + next.mark.ordersOut, leftOut: (rec.mark.leftOut || 0) + (next.mark.leftOut || 0) };
-  const takes = !got && rec.mark && !all ? [rec, ...rest.filter(a => a.at < at && a.mark)].map(a => a.mark.from).filter(Boolean) : [];   // Yes prints whose mark this No takes away
-  if (!got && rec.mark && !all) for (const a of rest) if (a.at < at && a.mark) a.mark = null;
+  const takes = !got && rec.mark ? [rec, ...rest.filter(a => a.at < at && a.mark)].map(a => a.mark.from).filter(Boolean) : [];   // Yes prints whose mark this No takes away
+  if (!got && rec.mark) for (const a of rest) if (a.at < at && a.mark) a.mark = null;
   await asksPut(p, rest);
-  if (!all) await askShow(p);   // the questions left, if any, in one pop-up again
-  const job = all ? all.job : got && next ? null : rec.mark, mark = got && job && typeof fkwMarkAfterYes === 'function';
+  await askRefresh();   // the questions left, if any, in the one pop-up again
+  const job = got && next ? null : rec.mark, mark = got && job && typeof fkwMarkAfterYes === 'function';
   if (mark) await printNote(p, 'Answered' + by + ': got them. Pressing Mark RTD now; if no line follows, press it yourself on Flipkart > Pending RTD.');   // Chrome can stop the worker meanwhile
   let marked = mark ? await fkwMarkAfterYes({ ...job, late: Date.now() - (job.from || rec.paper || rec.at) > 3600000 }) : got && next ? 'Mark RTD for these is pressed with your Yes to the later Flipkart print.' : '';
   if (got && rec.rtd === 'print' && (/^Mark RTD pressed on (\d+) of \1 order/.exec(rec.rtdSaid || '') || [])[1] !== String(rec.orderIds.length))   // pressed early, not for every order
     marked = (marked ? marked + ' ' : '') + 'Straight after printing: ' + (rec.rtdSaid || 'Mark RTD may not have been pressed.') + ' Press it yourself on Flipkart > Pending RTD for any order still there.';
   if (got && rec.mark === null) marked = (marked ? marked + ' ' : '') + 'Mark RTD NOT pressed for the print at ' + hm(rec.paper || rec.at) + ': a later Flipkart print was answered No, so these cannot be told apart from it: press it yourself on Flipkart > Pending RTD.';   // Flipkart: Mark RTD only now, on his Yes
   await printNote(p, got ? 'Answered' + by + ': got them. Marked as printed.' + (marked ? ' ' + marked : '') : 'Answered' + by + ': no. Not marked as printed.' + (rec.mark ? ' Mark RTD was not pressed.' : ''));
-  const ids = all ? all.ids : rec.orderIds, pressed = /^Mark RTD pressed on (\d+) of \1 order/.exec(marked);   // RTD goes on the list only when every printed order was pressed
+  const ids = rec.orderIds, pressed = /^Mark RTD pressed on (\d+) of \1 order/.exec(marked);   // RTD goes on the list only when every printed order was pressed
   if (pressed && Number(pressed[1]) === ids.length) await printList(p, ids, { rtd: Date.now() });
   printRecord();
   if (marked) await printSay(printName(p), marked);
@@ -559,6 +554,7 @@ async function printRecover() {
   // bring back a pop-up he closed on purpose). The mark in session storage goes with the browser.
   const again = !(await chrome.storage.session.get(PRINT_SHOWN))[PRINT_SHOWN];
   const shown = (await chrome.notifications.getAll()) || {};
+  let askNow = false;
   for (const p of PRINT_PLATFORMS) {
     try {   // one platform's trouble does not stop the others
       let rec = await runGet(p);
@@ -568,21 +564,22 @@ async function printRecover() {
         if (pendingAt && printPlan(await chrome.storage.local.get([PRINT_KEY, 'kcCutoff']), p).due !== null) await printOffer(p, pendingAt, 'Time to print. Print now?');
       }
       const open = await asksGet(p);
-      if (open.length && (again || moved) && !shown[askId(p, open)]) await askShow(p);
+      if (open.length && (again || moved)) askNow = true;
       if (!rec) continue;
-      if (rec.state === 'printing' && open.some(a => a.at === rec.at)) { await chrome.storage.local.remove(PRINT_RUN + p); if (!shown[askId(p, open)]) await askShow(p); }   // it printed; the worker stopped before its record and pop-up
+      if (rec.state === 'printing' && open.some(a => a.at === rec.at)) { await chrome.storage.local.remove(PRINT_RUN + p); askNow = true; }   // it printed; the worker stopped before its record and pop-up
       else if (rec.state === 'printing') await printOffer(p, rec.at, 'A print at ' + new Date(rec.at).toTimeString().slice(0, 5) + ' did not finish. Print now?');
-      else if (rec.state === 'waiting' && !(await chrome.alarms.get(PRINT_WAIT + p))) await (Date.now() - (rec.seen || 0) > PRINT_LATE_MS ? printOffer(p, rec.at, 'The computer was off at the print time. Print now?') : Promise.all([chrome.alarms.create(PRINT_WAIT + p, { delayInMinutes: 1 }), again && !shown[goId(p, rec.at)] && printShow(p, rec)]));   // the alarm that woke this worker is already gone: only a wait nobody looked at for 5 minutes was off
-      else if (again && !shown[goId(p, rec.at)]) await printShow(p, rec);
+      else if (rec.state === 'waiting' && !(await chrome.alarms.get(PRINT_WAIT + p))) await (Date.now() - (rec.seen || 0) > PRINT_LATE_MS ? printOffer(p, rec.at, 'The computer was off at the print time. Print now?') : chrome.alarms.create(PRINT_WAIT + p, { delayInMinutes: 1 }));   // the alarm that woke this worker is already gone: only a wait nobody looked at for 5 minutes was off
     } catch (e) { printLog('recover', 'Something went wrong bringing back a print question: ')(e); }
   }
+  if (askNow && !shown[ASK_ALL]) await askRefresh();
+  if (again && !shown[GO_ALL]) await goRefresh();
   await chrome.storage.session.set({ [PRINT_SHOWN]: true });
 }
 
 // Anything that goes wrong outside a print itself is said to the seller too, and written to the console.
 const printLog = (what, message) => e => {
   console.log('[Kartaan Click] print ' + what + ': ' + e);
-  printSay('print', message + (e && e.message || e));
+  printSay('', message + (e && e.message || e));
 };
 if (typeof chrome !== 'undefined' && chrome.alarms) {
   chrome.alarms.onAlarm.addListener(alarm => {
