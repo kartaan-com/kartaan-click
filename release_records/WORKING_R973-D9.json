@@ -1,9 +1,9 @@
 {
  "record": "working",
  "code": "R973-D9",
- "commit": "f47922cde447b65f7c492395b346f04e6bb1ce7e",
+ "commit": "ae0a9b48c6a524929dcfd8b8449b1cb3e9483029",
  "run_at": "2026-12-24",
- "tool": "Tries on the HP by Kartaan Control through the Bridge. f47922c files and a new stamp copied 08:06 (24 Dec). Earlier real runs were on the 22:25 (23 Dec) 1.8.21 copy (cd3f34e). Source: Control's report to the R973-D9 builder session, 24 Dec ~08:3x.",
+ "tool": "Tries on the HP by Kartaan Control through the Bridge. f47922c files and a new stamp copied 08:06 (24 Dec). Earlier real runs were on the 22:25 (23 Dec) 1.8.21 copy (cd3f34e). Source: Control's report to the R973-D9 builder session, 24 Dec ~08:3x. The commit named here, ae0a9b4, has the same program as f47922c (the HP copy): after f47922c only one check (tools/test-panel-page.js), asks.json and release records were added.",
  "invoked_as": "Control: copy the build and make-stamp on the HP; dispatch_status and dispatch_settings through the Bridge",
  "ran_by": "Kartaan Control (HP tries); recorded by the R973-D9 builder session (Opus 5.5)",
  "result": "PASS",

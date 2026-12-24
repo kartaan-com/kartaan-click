@@ -1,9 +1,9 @@
 {
  "record": "security",
- "commit": "ae0a9b48c6a524929dcfd8b8449b1cb3e9483029",
+ "commit": "ed4926eef0dabd6fe3dd0c4eb76a3268ad575793",
  "run_at": "2026-12-24",
  "tool": "Security read of the whole change since v1.8.18 by a fresh Fable 5.2 reader on cd3f34e; the later fix diffs (cd3f34e..01acde2, 01acde2..febf5c8, febf5c8..f47922c) read for security inside the review passes",
- "invoked_as": "git diff origin/main cd3f34e, read for what an MCP client through the Bridge, a seller page or a typed value can reach; the commit named here (ae0a9b4) has the same program as f47922c: after it only release records and one check (tools/test-panel-page.js) were added or changed",
+ "invoked_as": "git diff origin/main cd3f34e, read for what an MCP client through the Bridge, a seller page or a typed value can reach; the commit named here (ed4926e) has the same program as f47922c: after it only release records and one check (tools/test-panel-page.js) were added or changed",
  "ran_by": "Fable 5.2 sub-agents, wrote none of the code",
  "permissions_added": [],
  "found": [
