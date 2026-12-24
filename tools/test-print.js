@@ -552,21 +552,6 @@ async function check(name, fn) {
     await setup(['18:00'], ['meesho']); P.printSources.meesho = src; await main('meesho', T(16, 18, 0));
     assert.deepStrictEqual(opts, [{ byHand: true }, { byHand: false }]);
   });
-  await check('D1734: the test print asks the source for exactly one order, and only the panel value 1 counts', async () => {
-    const opts = [], src = async (by, o) => { const { step, ...rest } = o; assert.strictEqual(typeof step, 'function'); opts.push(rest); return [{ name: 'l.pdf', base64: 'JVBERg==' }]; };
-    const nowOnly = only => new Promise(r => { handlers.msg({ type: 'KC_PRINT_NOW', platform: 'meesho', only }, { id: 'self', url: 'chrome-extension://self/panel.html' }, r); });
-    for (const only of [1, 2, '1', true]) { await setup(['18:00'], ['meesho']); P.printSources.meesho = src; setNow(T(15, 10, 0)); await nowOnly(only); }
-    assert.deepStrictEqual(opts, [{ byHand: true, only: 1 }, { byHand: true }, { byHand: true }, { byHand: true }]);
-  });
-  await check('D1734: labels kept from an earlier busy cropper are not printed by the one-order test (it asks the source for one fresh order)', async () => {
-    await setup(['18:00'], ['meesho']); const opts = []; P.printSources.meesho = async (by, o) => { opts.push(o); return { files: [{ name: 'a.pdf', base64: 'JVBERg==' }], orderIds: ['A'] }; };
-    bridgeImpl = async () => ({ ok: false, reason: B.BRIDGE_BUSY }); await main('meesho', T(15, 18, 0));
-    bridgeImpl = async () => ({ ok: false, reason: 'the cropper page broke' }); await main('meesho', T(15, 19, 0));
-    assert.ok(Object.keys(sess).some(k => /^kcPrintHeld/.test(k)), 'labels are kept');
-    bridgeImpl = async () => answer(['A']); setNow(T(15, 20, 0));
-    await new Promise(r => { handlers.msg({ type: 'KC_PRINT_NOW', platform: 'meesho', only: 1 }, { id: 'self', url: 'chrome-extension://self/panel.html' }, r); });
-    assert.deepStrictEqual(opts.map(o => !!o.only), [false, true]);
-  });
   await check('R496 Print now is refused while that platform has an open print, and from a stranger', async () => {
     await setup(['18:00'], ['meesho']); setNow(T(15, 10, 0)); await now('meesho');   // a question is open: Print now still prints (R949)
     assert.strictEqual((await now('meesho')).ok, true); assert.strictEqual(bridgeCalls.length, 2);
@@ -821,7 +806,6 @@ async function check(name, fn) {
     const source = async (by, o) => { asked.push(o); return { files: [{ name: 'l.pdf', base64: 'JVBERg==' }], orderIds: ['A', 'B'] }; };
     await setup(); P.printSources.meesho = source; await main('meesho', T(15, 18, 0));
     assert.deepStrictEqual([asked.length, asked[1].ids, asked[1].tab, opened.length, shut.length], [2, ['B'], { id: 5 }, 2, 2]); assert.match(Q('meesho').msg, /did you get 2\?.*Got B on another try\./);
-    asked.length = 0; await setup(); P.printSources.meesho = source; setNow(T(15, 10, 0)); await new Promise(r => { handlers.msg({ type: 'KC_PRINT_NOW', platform: 'meesho', only: 1 }, { id: 'self', url: 'chrome-extension://self/panel.html' }, r); }); assert.deepStrictEqual([asked.length, asked[0].only, asked[1].ids], [2, 1, ['B']]);
     for (const k of ['openInOwnWindow', 'closeOwnWindow', 'meeshoOrdersUrl', 'mlwIo', 'kcDropPages', 'mlwCheckFile', 'mlwRetry']) delete global[k];
   });
   await check('R981: orders he says he printed by hand are marked; No leaves them for the next print', async () => {
@@ -851,11 +835,9 @@ async function check(name, fn) {
       bridgeImpl = async () => answer(['A', 'B']); await main('meesho', T(16, 18, 0)); assert.ok(!store.kcPrintStop.meesho, 'a print that works ends the stop'); handlers.changed({ kcPrintStop: {} }, 'local'); await settle(); assert.strictEqual(badge.text, '', 'and the mark goes with it');
     } finally { global.setTimeout = real; reloadable.length = 0; }
   });
-  await check('R1219 review: a failed one-order test is not tried again by itself; a retry never reloads a page in use; a retry that ends with no new stop ends the stop', async () => {
+  await check('R1219 review: a retry never reloads a page in use; a retry that ends with no new stop ends the stop', async () => {
     const real = global.setTimeout; global.setTimeout = (f, ms, ...a) => real(f, ms > 1000 ? 0 : ms, ...a);
     try {
-      await setup(); bridgeImpl = async () => ({ ok: false, reason: 'the page broke' });
-      await P.printNow('meesho', 1); assert.ok(!(store.kcPrintStop || {}).meesho && !alarms.kcPrintRetry_meesho, 'a one-order test that fails sets no new try');
       await setup(); reloadable.push({ id: 41 }); reloaded.length = 0; bridgeImpl = async () => ({ ok: false, reason: 'the page broke' });
       await main('meesho', T(15, 18, 0)); assert.ok(store.kcPrintStop.meesho);
       idleActive = true; bridgeImpl = async () => answer(['A']); await P.printRetry('meesho'); assert.deepStrictEqual(reloaded, [], 'no page is reloaded while he uses the computer'); assert.ok(store.kcPrintStop.meesho && store.kcPrintRun_meesho.state === 'waiting', 'a retry still waiting for him to leave the computer keeps its stop and the mark');
@@ -866,14 +848,8 @@ async function check(name, fn) {
       store.kcPrintStop = { meesho: { at: T(15, 18, 0), text: 'x', when: 1, tries: 1, retrying: false } }; handlers.changed({ kcPrintStop: {} }, 'local'); await settle(); assert.strictEqual(badge.color, '#B3261E', 'the mark is red');
     } finally { global.setTimeout = real; reloadable.length = 0; idleActive = false; }
   });
-  await check('R981 review: the one-order test never drops or writes over kept Flipkart labels; ones over 2 days old are said', async () => {
+  await check('R981 review: Flipkart labels kept from an earlier print over 2 days old are dropped and said', async () => {
     const src = async () => ({ files: [{ name: 't.pdf', base64: 'JVBERg==' }], orderIds: ['T'] });
-    for (const ok of [true, false]) {
-      await setup(['18:00'], ['flipkart']); P.printSources.flipkart = src; bridgeImpl = async () => (ok ? answer(['T']) : { ok: false, reason: 'broke' });
-      store.kcPrintHeld_flipkart = { ts: T(15, 9, 0), at: 1, got: { files: [{ name: 'KEPT.pdf', base64: 'K' }] } }; setNow(T(15, 10, 0));
-      await new Promise(r => { handlers.msg({ type: 'KC_PRINT_NOW', platform: 'flipkart', only: 1 }, { id: 'self', url: 'chrome-extension://self/panel.html' }, r); }); await settle();
-      assert.strictEqual(store.kcPrintHeld_flipkart.got.files[0].name, 'KEPT.pdf', 'ok=' + ok);
-    }
     await setup(['18:00'], ['flipkart']); P.printSources.flipkart = src; bridgeImpl = async () => answer(['T']);
     store.kcPrintHeld_flipkart = { ts: T(12, 9, 0), at: 1, got: { files: [{ name: 'OLD.pdf', base64: 'K' }] } };
     await main('flipkart', T(15, 18, 0)); assert.ok(!store.kcPrintHeld_flipkart); assert.ok(store.kcPrintLog.some(e => /over 2 days old/.test(e.text)));

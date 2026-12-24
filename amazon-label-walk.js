@@ -122,7 +122,6 @@ async function amazonWalk(shipBy, io, opts = {}) {
   const self = (await run(1, 'reading Amazon\'s Self Ship list', AMZ_SITE + '/orders-v3/mfn/unshipped/selfship?page=1', 'list')).total;
   const beyond = [...seen.values()].filter(r => !booked[r.id] && !printed[r.id] && !skip.has(r.id) && !r.cancel && amzDay(r.ship) !== null && amzDay(r.ship) > last);
   if (beyond.length) note.push(beyond.length + ' order' + (beyond.length > 1 ? 's' : '') + ' left for later: ship by ' + [...new Set(beyond.map(r => dd(amzDay(r.ship))))].join(', ') + ', beyond ' + days + ' day' + (days === 1 ? '' : 's') + ' (set on the Amazon box).');
-  if (opts.only) due.splice(1);
   // 2-5 book them: an order Amazon refuses, or whose ship-by day comes before the earliest slot, is named and the page opened again without it
   let ids = due.map(r => r.id), slot = '';
   const url = AMZ_SITE + '/easyship/bulkscheduling?orderIds=';

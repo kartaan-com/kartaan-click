@@ -298,11 +298,10 @@ const PRINT_MODES = { silent: printTabs('&s=1'), box: printTabs('') };
 // One print for the platform's print time `at`: labels for everything due by the cutoff that print time looks at, put in front of the
 // seller, then the count question. `since` is when it first had to wait. Callers hold the print chain.
 // `byHand`: he pressed Print now himself (the panel, or the notice button): the source need not wait for 3 idle minutes, as with a check-in round he starts by hand.
-// `only` 1: the one-order test print (his D1734): the source takes one order, and labels kept from an earlier try are not used.
 // First it asks the Kartaan Bridge's queue (R1059, turn.js); one the Bridge refuses for this profile prints nothing and its why goes in the run log.
-async function printStart(p, at, since = Date.now(), byHand = false, only = 0) {
+async function printStart(p, at, since = Date.now(), byHand = false) {
   await runPut(p, { at, state: 'printing', since });   // before the queue: a reload or restart while it waits still finds this print and offers it again
-  return typeof turnHold !== 'function' ? printStartRun(p, at, since, byHand, only) : turnHold('print', t => printStartRun(p, at, since, byHand, only, t), async why => { await runEnd(p); await printNote(p, why); }, byHand);
+  return typeof turnHold !== 'function' ? printStartRun(p, at, since, byHand) : turnHold('print', t => printStartRun(p, at, since, byHand, t), async why => { await runEnd(p); await printNote(p, why); }, byHand);
 }
 // R1219: a stop is not the end (but a one-order test never comes back as a full print). A fault is tried once more by itself, minutes later, after the portal page is reloaded; the stop is kept
 // (toolbar mark until a print works, and handed to the Bridge by ai-drive.js) and says plainly what to do. Returns the words said.
@@ -338,11 +337,11 @@ async function printStopClear(p) {
 // R1072 (his D1914): a print not over 30 minutes after it got its turn is given up, so later prints and check-ins go on. The clock starts once
 // the computer, a round and the Bridge's queue have let it go, and a later wait for the Bridge's turn is added back. Longest real prints seen: ~4 minutes.
 const PRINT_GIVE_UP_MS = 30 * 60 * 1000;
-async function printStartRun(p, at, since, byHand, only, turn) {
+async function printStartRun(p, at, since, byHand, turn) {
   const limit = { end: Infinity, step: '' }, over = {}; let timer;
   const late = new Promise(res => { const tick = () => { timer = Date.now() >= limit.end ? res(over) : setTimeout(tick, Math.min(60000, Math.max(1000, limit.end - Date.now()))); }; tick(); });
   try {
-    const r = await Promise.race([printRunBody(p, at, since, byHand, only, turn, limit), late]);
+    const r = await Promise.race([printRunBody(p, at, since, byHand, turn, limit), late]);
     if (r !== over) return r;
   } finally { clearTimeout(timer); }
   limit.gone = true;   // the stuck run may still wake: it then prints nothing and says nothing
@@ -350,9 +349,9 @@ async function printStartRun(p, at, since, byHand, only, turn) {
   await runEnd(p); await printOwnClose(p); await printNote(p, msg);
   return printSay(printName(p), msg);
 }
-async function printRunBody(p, at, since, byHand, only, turn, limit) {
+async function printRunBody(p, at, since, byHand, turn, limit) {
   const name = printName(p);
-  const stop = async (message, bridge, fault) => { if (limit.gone) return; await runEnd(p); const text = fault && !only ? await printStopped(p, at, message) : message; await printNote(p, text, bridge); return printSay(name, text); };   // fault: a stop that may pass, kept and tried once more (printStopped)
+  const stop = async (message, bridge, fault) => { if (limit.gone) return; await runEnd(p); const text = fault ? await printStopped(p, at, message) : message; await printNote(p, text, bridge); return printSay(name, text); };   // fault: a stop that may pass, kept and tried once more (printStopped)
   const again = async () => { const t0 = Date.now(); if (turn) await turn.again(); limit.end += Date.now() - t0; };
   // Meesho calls a label "Downloaded" once it is made, so Click never picks that order again: any failure after that says where the labels are.
   let left = '';
@@ -366,11 +365,10 @@ async function printRunBody(p, at, since, byHand, only, turn, limit) {
     // Pending RTD), so they are never walked for twice. Meesho: kept labels are used INSTEAD of a walk. Flipkart (R969): a retry of the same print time uses them alone;
     // a later print walks again and prints them too. Flipkart's are kept in storage that outlives a Chrome restart, for 2 days (one print a day must still find them).
     const heldKey = 'kcPrintHeld_' + p, box = p === 'flipkart' ? chrome.storage.local : chrome.storage.session, held = ((await box.get(heldKey))[heldKey]) || null;
-    const stash = held && !only && Date.now() - held.ts < (p === 'flipkart' ? 48 : 6) * 3600000 ? held : null, reuse = stash && (p !== 'flipkart' || stash.at === at);
-    const spare = only && held;   // the one-order test never writes over, or drops, labels that are being kept
-    if (p === 'flipkart' && held && !stash && !only) { await box.remove(heldKey); await printNote(p, 'Flipkart labels kept from an earlier print are over 2 days old and are dropped: print them from Downloads, then press Mark RTD yourself.'); }
+    const stash = held && Date.now() - held.ts < (p === 'flipkart' ? 48 : 6) * 3600000 ? held : null, reuse = stash && (p !== 'flipkart' || stash.at === at);
+    if (p === 'flipkart' && held && !stash) { await box.remove(heldKey); await printNote(p, 'Flipkart labels kept from an earlier print are over 2 days old and are dropped: print them from Downloads, then press Mark RTD yourself.'); }
     const hold = async g => {
-      if (spare || p === 'amazon' || !g || Array.isArray(g) || !g.files || !g.files.length || !(p === 'flipkart' || g.openBox || (g.orderIds && g.orderIds.length))) return false;
+      if (p === 'amazon' || !g || Array.isArray(g) || !g.files || !g.files.length || !(p === 'flipkart' || g.openBox || (g.orderIds && g.orderIds.length))) return false;
       try { await box.set({ [heldKey]: { ts: reuse ? stash.ts : Date.now(), at, got: g } }); }
       catch (e) { console.log('[Kartaan Click] could not keep the labels: ' + e); return false; }   // too big to keep: the real reason is still said
       left = p === 'meesho' ? PRINT_MEESHO_KEPT : PRINT_FLIPKART_KEPT;
@@ -386,7 +384,7 @@ async function printRunBody(p, at, since, byHand, only, turn, limit) {
     const own = !reuse ? await printOwn(p) : null;
     // Orders on paper whose question is still open are not fetched again (Meesho picks a label it made and got no Yes for): a No puts them back.
     const open = (await asksGet(p)).flatMap(a => a.orderIds), skip = open.length ? { skip: open } : {};
-    let got; try { got = reuse ? stash.got : await printFront(p, own, () => source(shipBy, { byHand, step: s => { limit.step = s; }, ...(only ? { only } : {}), ...skip, ...(own ? { tab: own } : {}) }), byHand); } finally { if (own) await printOwnClose(p); }   // a list of files, or { files, orderIds }: the ids the walk fetched (N9)
+    let got; try { got = reuse ? stash.got : await printFront(p, own, () => source(shipBy, { byHand, step: s => { limit.step = s; }, ...skip, ...(own ? { tab: own } : {}) }), byHand); } finally { if (own) await printOwnClose(p); }   // a list of files, or { files, orderIds }: the ids the walk fetched (N9)
     // R969: Flipkart labels kept from an earlier print go with this one; Mark RTD counts from before THEY were made. File names stay unique (a left-out label is named by file).
     if (stash && !reuse && p === 'flipkart' && got && !Array.isArray(got)) got = { ...got, files: stash.got.files.map((f, i) => ({ ...f, name: 'Flipkart_kept_' + (i + 1) + '.pdf' })).concat(got.files), markJob: stash.got.markJob || got.markJob };
     if (p === 'flipkart' && got && got.markJob && !got.afterPrint && typeof fkwIo !== 'undefined') got.afterPrint = fkwIo.after();   // a function is not kept with the labels
@@ -403,14 +401,14 @@ async function printRunBody(p, at, since, byHand, only, turn, limit) {
       await runPut(p, { at, state: 'waiting', since, msg: PRINT_WAIT_MSG });
       return chrome.alarms.create(PRINT_WAIT + p, { delayInMinutes: 1 });
     }
-    if (r.ok && !spare) await box.remove(heldKey);
+    if (r.ok) await box.remove(heldKey);
     if (!r.ok && flipkartLost) left = ' The Flipkart order(s) already moved to Pending RTD (Flipkart does that when Print Labels is pressed); their label file(s) are in your Downloads folder. Nothing was marked.';
     if (!r.ok) return await stop('Labels were not made: ' + r.reason + (/[.!?]$/.test(r.reason) ? '' : '.') + ' Nothing was printed.' + left, r.reason, true);
     // Meesho's file may not hold exactly what was ticked: what came is read from it, and only what was not printed before goes to paper.
     // An open question's orders that Meesho put in this file anyway are cut out of it, as orders made outside this print are (handMade).
     const withOpen = g => g && !Array.isArray(g) && open.length ? { ...g, handMade: (g.handMade || []).concat(open) } : g;
     let came = p === 'meesho' && fetched && r.rows.length && typeof mlwCheckFile === 'function' ? await mlwCheckFile(withOpen(got), r, bridgeRun, mlwIo.markMade, kcDropPages) : null;
-    const older = !!came && !only && !!(got.openBox || reuse);   // these labels were made earlier: the list itself is not read yet
+    const older = !!came && !!(got.openBox || reuse);   // these labels were made earlier: the list itself is not read yet
     if (came && (older || came.missing && came.missing.length && !(got && got.trouble))) {   // another try for the labels that did not come, each in a window of its own (R981); not after Meesho's "Temporary Issue": the rest waits for the next print (D2078)
       const again = async (ids, more) => { const w = await printOwn(p); try { return withOpen(await source(shipBy, { byHand, ...(ids ? { ids } : {}), skip: open.concat(more || []), ...(w ? { tab: w } : {}) })); } finally { if (w) await printOwnClose(p); } };
       came = await mlwRetry(came, again, bridgeRun, mlwIo.markMade, kcDropPages, older);
@@ -599,18 +597,18 @@ if (typeof chrome !== 'undefined' && chrome.alarms) {
 }
 
 // The panel's "Print now" for one platform: the same print as at a print time, started by hand. Never while that platform's print is going or waiting.
-const printNow = (p, only = 0) => printSerial(async () => {
+const printNow = p => printSerial(async () => {
   if (!PRINT_PLATFORMS.includes(p)) return { ok: false, reason: 'Unknown platform.' };
   const old = await runGet(p);
   if (old && ['printing', 'waiting'].includes(old.state)) return { ok: false, reason: 'A print for ' + printName(p) + ' is already going or waiting.' };
-  await printStart(p, Date.now(), undefined, true, only);
+  await printStart(p, Date.now(), undefined, true);
   const after = await runGet(p);
   return { ok: true, waiting: !!after && after.state === 'waiting' };
 });
 if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage) {
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (sender.url !== chrome.runtime.getURL('panel.html') || !msg || !['KC_PRINT_NOW', 'KC_PRINT_ANSWER'].includes(msg.type)) return;   // only the panel, not a seller page's script
-    (msg.type === 'KC_PRINT_NOW' ? printNow(msg.platform, msg.only === 1 ? 1 : 0) : typeof msg.got !== 'boolean' ? Promise.resolve({ ok: false, reason: 'No answer was given.' }) : printSerial(() => askAnswer(msg.platform, Number(msg.print), msg.got))).then(sendResponse, e => sendResponse({ ok: false, reason: String(e && e.message || e) }));
+    (msg.type === 'KC_PRINT_NOW' ? printNow(msg.platform) : typeof msg.got !== 'boolean' ? Promise.resolve({ ok: false, reason: 'No answer was given.' }) : printSerial(() => askAnswer(msg.platform, Number(msg.print), msg.got))).then(sendResponse, e => sendResponse({ ok: false, reason: String(e && e.message || e) }));
     return true;
   });
 }

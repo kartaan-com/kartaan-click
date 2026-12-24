@@ -9,7 +9,7 @@
 //   4 afterPrint (print-flow.js calls it once the print is sent): only a ready copy of the cropped file is saved. Mark RTD waits for his Yes on the
 //     notice (fkwMarkAfterYes): then, on exactly the orders that arrived on Pending RTD during this run (before/after, by SKU, capped, see fkwMarkPlan).
 // Flipkart rows carry no order id on screen, so a run is identified by its rows (SKU + count), and Flipkart's own move off Pending Label is
-// what stops a second print. `only` 1 = the test print (his D1734): exactly the first row of the first due group.
+// what stops a second print.
 // Before every page action of a timed print the computer must have been left alone for 3 minutes (N063); a print he starts himself does not wait.
 'use strict';
 
@@ -81,11 +81,11 @@ function fkCatchMain(token, cap) {
   };
 }
 
-async function flipkartWalk(shipBy, io, byHand = false, only = 0, ownTab = null) {
+async function flipkartWalk(shipBy, io, byHand = false, ownTab = null) {
   const done = io.alive ? io.alive() : () => {};
-  try { return await flipkartWalkRun(shipBy, io, byHand, only, ownTab); } finally { done(); }
+  try { return await flipkartWalkRun(shipBy, io, byHand, ownTab); } finally { done(); }
 }
-async function flipkartWalkRun(shipBy, io, byHand, only, ownTab) {
+async function flipkartWalkRun(shipBy, io, byHand, ownTab) {
   const stopIfUsed = async () => { if (!byHand && !(await io.idle())) throw Object.assign(new Error('you came back to the computer, so Dispatch stopped.'), { used: true }); };
   const ask = async (tabId, msg) => {
     await stopIfUsed();
@@ -104,15 +104,15 @@ async function flipkartWalkRun(shipBy, io, byHand, only, ownTab) {
   const due = fkwPick(st.groups, shipBy, Date.now());
   if (!due.length) return { files, note: st.groups.length ? 'Flipkart Pending Label shows ' + st.groups.map(g => g.label + ' (' + g.count + ')').join(', ') + '; none is due by the cutoff.' : 'Flipkart Pending Label shows no orders.' };
   let oneRow = false, bulkWhy = '';
-  for (let n = 0; n < (only === 1 ? 1 : 200); n++) {
+  for (let n = 0; n < 200; n++) {
     st = await ask(tab.id, { type: 'KC_FK_STATE' });
     const label = fkwPick(st.groups, shipBy, Date.now())[0];
     if (!label) break;
     const cap = await io.capture(tab.id);
     try {
-      const press = { type: 'KC_FK_PRESS', pill: st.groups.length > 1 ? label : null, single: only === 1, oneRow };
+      const press = { type: 'KC_FK_PRESS', pill: st.groups.length > 1 ? label : null, oneRow };
       let r;
-      if (only !== 1 && !oneRow) {
+      if (!oneRow) {
         await stopIfUsed();
         r = await io.call(tab.id, press);
         // R943 (11 Dec): if ticking all does not work on the live page, nothing was pressed: print row by row, as he does by hand, and say why.
@@ -129,7 +129,7 @@ async function flipkartWalkRun(shipBy, io, byHand, only, ownTab) {
       if (!files.length) throw e;
       return { files, afterPrint: io.after(), markJob: { before, labels: files.length }, note: 'Stopped after ' + files.length + ' label file(s): ' + (e && e.message || e) };
     } finally { await cap.stop(); }
-    if (only !== 1) await io.pause();
+    await io.pause();
   }
   return { files, afterPrint: io.after(), markJob: { before, labels: files.length }, ...(bulkWhy ? { note: 'Printed row by row, not in one press (' + bulkWhy + ').' } : {}) };
 }
@@ -218,33 +218,6 @@ async function fkwMarkAfterYes(job, io = fkwIo) {
   } catch (e) { return 'Mark RTD NOT pressed (' + (e && e.message || e) + '): press it yourself on Flipkart > Pending RTD.'; }
   finally { if (own && io.close) await io.close().catch(() => {}); }
 }
-// The panel's "Test: mark RTD now": ONLY the Pending RTD step, on the one order that is there (its label is already printed); nothing is printed.
-async function fkwMarkNow(io) {
-  const own = io.own ? await io.own() : null;
-  try { return await fkwMarkNowRun(io, own); } finally { if (own && io.close) await io.close().catch(() => {}); }
-}
-async function fkwMarkNowRun(io, own) {
-  const tab = await io.toPack(own || await io.tab());
-  if (io.front) await io.front(tab);
-  if (io.revive && !(await io.call(tab.id, { type: 'KC_FK_ROWS' }))) await io.revive(tab.id);
-  const ask = async msg => { const r = await io.call(tab.id, msg); if (!r || r.ok === false) throw new Error((r && r.reason) || 'no answer from the Flipkart page: reload the Flipkart tab and press again'); return r; };
-  await ask({ type: 'KC_FK_SUB', sub: 'rtd' });
-  const rows = (await ask({ type: 'KC_FK_ROWS' })).rows;
-  if (!rows.length) return { ok: false, reason: 'Pending RTD shows no order, so nothing was pressed.' };
-  if (rows.length > 1 || rows[0].count !== 1) return { ok: false, reason: 'Pending RTD shows ' + rows.length + ' group(s) / ' + rows.reduce((a, r) => a + r.count, 0) + ' order(s), not exactly one, so nothing was pressed.' };
-  const r = await ask({ type: 'KC_FK_MARK', sku: rows[0].sku, n: 1 });
-  return { ok: true, marked: r.marked, sku: rows[0].sku };
-}
-if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage) {
-  chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-    if (sender.url !== chrome.runtime.getURL('panel.html') || !msg || msg.type !== 'KC_FK_MARK_NOW') return;   // only the panel, not a seller page's script
-    (typeof printSerial === 'function' ? printSerial(() => fkwMarkNow(fkwIo)) : fkwMarkNow(fkwIo)).catch(e => ({ ok: false, reason: String(e && e.message || e) })).then(async r => {
-      if (typeof printNote === 'function') await printNote('flipkart', 'Test mark RTD now: ' + (r.ok ? 'Mark RTD pressed on ' + r.marked + ' order (' + r.sku + ').' : r.reason)).catch(() => {});
-      sendResponse(r);
-    });
-    return true;
-  });
-}
-if (typeof printSources !== 'undefined') printSources.flipkart = (shipBy, opts) => flipkartWalk(shipBy, fkwIo, !!(opts && opts.byHand), opts && opts.only === 1 ? 1 : 0, opts && opts.tab);
+if (typeof printSources !== 'undefined') printSources.flipkart = (shipBy, opts) => flipkartWalk(shipBy, fkwIo, !!(opts && opts.byHand), opts && opts.tab);
 
-if (typeof module !== 'undefined') module.exports = { fkwDueDay, fkwPick, fkwArrived, fkwMarkPlan, flipkartWalk, fkwMarkNow, fkwMarkAfterYes, fkCatchMain, fkwIo };
+if (typeof module !== 'undefined') module.exports = { fkwDueDay, fkwPick, fkwArrived, fkwMarkPlan, flipkartWalk, fkwMarkAfterYes, fkCatchMain, fkwIo };

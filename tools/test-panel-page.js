@@ -355,16 +355,16 @@ async function acceptingTab() {
   const dot = () => p.tabs[1].classList.contains('p-tab--dot');
   assert.ok(dot(), 'a platform with print times and no cutoff marks the Printing tab');
   assert.match(p.box('Flipkart').textContent, /Print timesAdd09:00/);
-  // D1734 + R943: Meesho and Flipkart have the one-order test button, and it asks for exactly one order; Print now still asks for all.
-  assert.match(p.box('Meesho').textContent, /Test: print one order/); assert.match(p.box('Flipkart').textContent, /Test: print one order/); assert.doesNotMatch(p.box('Amazon').textContent, /Test: print one order/);
-  { const before = p.msgs.length; const bs = [...p.box('Meesho').querySelectorAll('button')]; bs.find(b => b.textContent === 'Test: print one order').click(); bs.find(b => b.textContent === 'Print now').click();
-    assert.deepStrictEqual(p.msgs.slice(before).map(m => [m.type, m.platform, m.only]), [['KC_PRINT_NOW', 'meesho', 1], ['KC_PRINT_NOW', 'meesho', 0]]); }
+  // D2095: no "Test:" buttons; every platform box has just Print now, and it asks for all.
+  assert.doesNotMatch(p.shown(), /Test: /); for (const n of ['Meesho', 'Flipkart', 'Amazon']) assert.deepStrictEqual([...p.box(n).querySelectorAll('.a button')].map(b => b.textContent), ['Print now']);
+  { const before = p.msgs.length; [...p.box('Meesho').querySelectorAll('button')].find(b => b.textContent === 'Print now').click();
+    assert.deepStrictEqual(p.msgs.slice(before).map(m => [m.type, m.platform, m.only]), [['KC_PRINT_NOW', 'meesho', undefined]]); }
   // D2085: one yellow box per stopped platform at the top, its Print now is the platform box's, and it goes with the stop.
   assert.strictEqual(p.d.querySelectorAll('.p-stop').length, 0, 'no stop, no box');
   await p.set({ kcPrintStop: { meesho: { at: 1, text: 'Labels were not made: it broke. Nothing was printed.', when: 1, tries: 1, retrying: true } } }); await wait();
   { const b = p.d.querySelectorAll('.p-stop'); assert.strictEqual(b.length, 1); assert.match(b[0].textContent, /Meesho stopped.*Labels were not made: it broke\. Nothing was printed\./);
     const before = p.msgs.length; [...b[0].querySelectorAll('button')].find(x => x.textContent === 'Print now').click();
-    assert.deepStrictEqual(p.msgs.slice(before).map(m => [m.type, m.platform, m.only]), [['KC_PRINT_NOW', 'meesho', 0]]); }
+    assert.deepStrictEqual(p.msgs.slice(before).map(m => [m.type, m.platform, m.only]), [['KC_PRINT_NOW', 'meesho', undefined]]); }
   await p.set({ kcPrintStop: {} }); await wait(); assert.strictEqual(p.d.querySelectorAll('.p-stop').length, 0, 'the box goes with the stop');
   const values = n => [p.box(n).querySelector('input').value];
   assert.deepStrictEqual(values('Meesho'), ['17:00'], 'a saved cutoff (an old one with minutes too) is shown, not hidden');

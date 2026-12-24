@@ -61,10 +61,9 @@ const mlwIsPdf = base64 => typeof base64 === 'string' && /^JVBER/.test(base64); 
 //   capture() -> { done: Promise<{ name, base64 }>, stop() }, watching for the label download BEFORE the dialog's Label is pressed
 //   made(ids) -> those whose label Dispatch itself made;  markMade(ids);  alive() -> keeps Chrome from stopping the worker, returns its own stop
 //   seen(rows, whole) -> Dispatch's order list against the rows of the tab; returns the sentences to say;  `ids`: only these orders (another try)
-//   only: 1 = the test print (his D1734): exactly the first order of the pick is taken; the rest stay "Not Downloaded".
-async function meeshoLabelWalk(shipBy, io, byHand = false, only = 0, ownTab = null, ids = null, skip = []) {
+async function meeshoLabelWalk(shipBy, io, byHand = false, ownTab = null, ids = null, skip = []) {
   const done = io.alive ? io.alive() : () => {};
-  try { return await meeshoWalkRun(shipBy, io, byHand, only, ownTab, ids, skip); } finally { done(); }
+  try { return await meeshoWalkRun(shipBy, io, byHand, ownTab, ids, skip); } finally { done(); }
 }
 // Press Label in the open "Labels generated" box and take the file Chrome saves.
 async function mlwTake(tabId, io, ask) {
@@ -73,7 +72,7 @@ async function mlwTake(tabId, io, ask) {
   catch (e) { throw new Error('The labels were made on Meesho but Dispatch could not take the file (' + (e && e.message || e) + '). Dispatch takes them at the next print.'); }
   finally { cap.stop(); }
 }
-async function meeshoWalkRun(shipBy, io, byHand, only, ownTab, ids, skip) {
+async function meeshoWalkRun(shipBy, io, byHand, ownTab, ids, skip) {
   const stopIfUsed = async () => { if (!byHand && !(await io.idle())) throw Object.assign(new Error('you came back to the computer, so Dispatch stopped.'), { used: true }); };
   const fail = r => new Error('the Meesho Ready to Ship page is not as Dispatch knows it (' + (r && r.reason || 'no answer from the page: reload the Meesho tab (F5) and press again') + '). Dispatch stopped.' + (r && r.seen ? ' Seen on the page: ' + JSON.stringify(r.seen) : ''));
   const ask = async (tabId, msg, afterPress = false) => {   // afterPress: the labels are already made, so the dialog's Label goes on even if he came back (else the box stays open and they are lost)
@@ -117,7 +116,7 @@ async function meeshoWalkRun(shipBy, io, byHand, only, ownTab, ids, skip) {
   const all = rows.map(r => r.orderId), printed = await io.printed(all), made = await io.made(all);
   // An order Dispatch printed before counts as not made by hand, also one printed before the list existed.
   const listed = io.seen ? await io.seen(rows.map(x => ({ orderId: x.orderId, due: mlwDueDay(x.due, Date.now()), notDownloaded: x.notDownloaded || printed.includes(x.orderId) })), read.tab != null && seenOrders >= read.tab) : [];
-  const picked = mlwPick(rows, shipBy, printed, Date.now(), made).filter(x => (!ids || ids.includes(x.orderId)) && !skip.includes(x.orderId)), take = only === 1 ? picked.filter(x => x.orderId === picked[0].orderId) : picked;
+  const picked = mlwPick(rows, shipBy, printed, Date.now(), made).filter(x => (!ids || ids.includes(x.orderId)) && !skip.includes(x.orderId)), take = picked;
   if (!take.length) return { files: [], orderIds: [], note: [mlwWhy(rows, shipBy, printed, Date.now(), made), unread, ...listed].filter(Boolean).join(' ') };
   const orderIds = [...new Set(take.map(r => r.orderId))];
   await stopIfUsed();
@@ -303,6 +302,6 @@ const mlwIo = {
 };
 if (typeof chrome !== 'undefined' && chrome.downloads && chrome.downloads.onChanged && typeof printAskHand === 'function')
   chrome.downloads.onChanged.addListener(delta => { mlwHandDownload(delta, printAskHand).catch(e => console.log('[Kartaan Click] could not look at the download: ' + e)); });
-if (typeof printSources !== 'undefined') printSources.meesho = (shipBy, opts) => meeshoLabelWalk(shipBy, mlwIo, !!(opts && opts.byHand), opts && opts.only === 1 ? 1 : 0, opts && opts.tab, opts && opts.ids, opts && opts.skip);
+if (typeof printSources !== 'undefined') printSources.meesho = (shipBy, opts) => meeshoLabelWalk(shipBy, mlwIo, !!(opts && opts.byHand), opts && opts.tab, opts && opts.ids, opts && opts.skip);
 
 if (typeof module !== 'undefined') module.exports = { mlwHandDownload, mlwRetry, mlwCheckFile, mlwMine, mlwKind, meeshoLabelWalk, mlwWhy, mlwPick, mlwDueDay, mlwReadyUrl, mlwDataUrlBase64, mlwIsPdf, mlwFileFrom, mlwIo };

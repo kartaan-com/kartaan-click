@@ -47,17 +47,17 @@ function rtdCells(saved, said, pop) {
 }
 
 // The press behind every "Print now": the same print as at a print time, started by hand.
-function printPress(p, label, cls, only, said) {
+function printPress(p, label, cls, said) {
   const b = button(label, cls, async () => {
     b.disabled = true; said.textContent = nameOf(p) + ': starting…';
-    chrome.runtime.sendMessage({ type: 'KC_PRINT_NOW', platform: p, only }, r => {
+    chrome.runtime.sendMessage({ type: 'KC_PRINT_NOW', platform: p }, r => {
       void chrome.runtime.lastError; b.disabled = false;
       said.textContent = r && r.ok ? nameOf(p) + (r.waiting ? ': the Label Cropper is busy — Dispatch tries again in a minute.' : ': print started — see the notice.') : nameOf(p) + ': ' + ((r && r.reason) || 'Dispatch did not answer.');
     });
   }); return b;
 }
 // R1219 / D2085: one box for each platform whose print stopped, until a print for it works.
-const stopBoxes = (saved, said) => Object.entries(saved.kcPrintStop || {}).map(([p, x]) => el('div', 'p-stop', null, [el('h3', 'p-stop-name', nameOf(p) + ' stopped'), el('p', '', x.text), printPress(p, 'Print now', 'k-button--main', 0, said)]));
+const stopBoxes = (saved, said) => Object.entries(saved.kcPrintStop || {}).map(([p, x]) => el('div', 'p-stop', null, [el('h3', 'p-stop-name', nameOf(p) + ' stopped'), el('p', '', x.text), printPress(p, 'Print now', 'k-button--main', said)]));
 
 // His Amazon settings (D2041 weight and package, D2087 due within), as rows of the Amazon box's grid: label, box, then a word or Save. Typed and not saved yet is kept through a redraw, as the cutoff is.
 function amazonCells(saved, said) {
@@ -84,17 +84,11 @@ function platformBox(p, saved, said, pop) {
     if (r.error) { said.textContent = nameOf(p) + ': ' + r.error; return; }
     await savePrintTimes(p, { times: r.times });
   });
-  const printButton = (label, cls, only) => printPress(p, label, cls, only, said);
-  const now = printButton('Print now', 'k-button--main w', 0);
-  const testOne = p !== 'amazon' ? [printButton('Test: print one order', 'k-button--quiet', 1)] : [];
-  const markNow = p === 'flipkart' ? [button('Test: mark RTD now', 'k-button--quiet', () => {
-    said.textContent = 'Flipkart: marking RTD…';
-    chrome.runtime.sendMessage({ type: 'KC_FK_MARK_NOW' }, r => { void chrome.runtime.lastError; said.textContent = 'Flipkart: ' + (r && r.ok ? 'Mark RTD pressed on ' + r.marked + ' order (' + r.sku + ').' : ((r && r.reason) || 'Dispatch did not answer.')); });
-  })] : [];
-  const box = el('div', 'p-platform n' + (p === 'amazon' ? ' amz' : ''), null, [el('div', 'p-platform-name', nameOf(p)), ...cutoffCells(p, v, said),
+  const now = printPress(p, 'Print now', 'k-button--main w', said);
+  const box = el('div', 'p-platform n', null, [el('div', 'p-platform-name', nameOf(p)), ...cutoffCells(p, v, said),
     el('span', 'p-label', 'Print times'), input, add, el('span', 'c', null, chips),
     el('span', 'l', 'Next print'), el('span', 'v', v.next), el('span', 'l', 'Last print run'), el('span', 'v', v.last),
-    ...(p === 'flipkart' ? rtdCells(saved, said, pop) : p === 'amazon' ? amazonCells(saved, said) : [el('span', 'e')]), el('div', 'a', null, [now, ...testOne, ...markNow])]);
+    ...(p === 'flipkart' ? rtdCells(saved, said, pop) : p === 'amazon' ? amazonCells(saved, said) : [el('span', 'e')]), el('div', 'a', null, [now])]);
   box.style.borderLeft = '4px solid var(' + COLOUR[p] + ')';
   return box;
 }

@@ -56,34 +56,23 @@ const io = (o = {}) => {
     assert.ok(/NOT pressed/.test(t) && /press it yourself/.test(t) && !bad.calls.includes('KC_FK_MARK'));
     const lo = io({ answer: m => m.type === 'KC_FK_ROWS' ? { ok: true, rows: [{ sku: 'A', count: 1 }] } : null }); assert.ok(/NOT pressed/.test(await W.fkwMarkAfterYes({ ...job, leftOut: 1 }, lo)) && !lo.calls.includes('KC_FK_MARK'));
     ok('after his Yes: the Flipkart tab is brought to the front, Mark RTD is pressed once; any fault says so and presses nothing'); }
-  // "Test: mark RTD now": only the Pending RTD step, exactly one order, exactly one Mark RTD; anything else presses nothing.
-  { const one = io({ answer: m => m.type === 'KC_FK_ROWS' ? { ok: true, rows: [{ sku: 'Bahubali DJ7', count: 1 }] } : m.type === 'KC_FK_MARK' ? { ok: true, marked: 1 } : null });
-    const r1 = await W.fkwMarkNow(one); assert.strictEqual(JSON.stringify(r1), '{"ok":true,"marked":1,"sku":"Bahubali DJ7"}');
-    assert.deepStrictEqual(one.calls, ['KC_FK_SUB:rtd', 'KC_FK_ROWS', 'KC_FK_MARK']);
-    const none = io(); assert.strictEqual((await W.fkwMarkNow(none)).ok, false); assert.ok(!none.calls.includes('KC_FK_MARK'));
-    const two = io({ answer: m => m.type === 'KC_FK_ROWS' ? { ok: true, rows: [{ sku: 'A', count: 1 }, { sku: 'B', count: 1 }] } : null }); assert.strictEqual((await W.fkwMarkNow(two)).ok, false); assert.ok(!two.calls.includes('KC_FK_MARK'));
-    const grp = io({ answer: m => m.type === 'KC_FK_ROWS' ? { ok: true, rows: [{ sku: 'A', count: 3 }] } : null }); assert.strictEqual((await W.fkwMarkNow(grp)).ok, false); assert.ok(!grp.calls.includes('KC_FK_MARK'));
-    ok('mark RTD now: one order gets one Mark RTD; none, two orders or a group of 3 press nothing and say why'); }
-  let w = io(); let r = await W.flipkartWalk(cutTomorrow, w, true, 1);
-  assert.deepStrictEqual(w.calls, ['KC_FK_SUB:rtd', 'KC_FK_ROWS', 'KC_FK_SUB:label', 'KC_FK_STATE', 'KC_FK_STATE', 'KC_FK_PRESS', 'KC_FK_STATE', 'stop']);
-  assert.strictEqual(r.files.length, 1); assert.strictEqual(r.files[0].base64, PDF); assert.strictEqual(r.files[0].name, 'Flipkart_1.pdf'); assert.strictEqual(typeof r.afterPrint, 'function');
-  assert.ok(!w.calls.includes('afterPrint') && !w.calls.includes('KC_FK_MARK')); ok('the test print: Pending RTD read first, ONE press, ONE file, and nothing marked RTD by the walk itself');
+  let w, r;
 
   const later = (d => d.getDate() + ' ' + d.toLocaleString('en-GB', { month: 'short' }))(new Date(Date.now() + 5 * 86400000));   // after the cutoff (noon tomorrow) on any day the check runs; it said '20 Dec' and failed from that day on
   w = io({ answer: m => m.type === 'KC_FK_STATE' ? { ok: true, groups: [{ label: 'Dispatch by 12 PM, ' + later, count: 2 }] } : undefined });
   { let left = 2; const sent = []; const w2 = io({ answer: m => { if (m.type === 'KC_FK_STATE') return { ok: true, groups: left ? [{ label: 'Dispatch by 12 PM, Tomorrow', count: left }] : [], labelRows: left }; if (m.type !== 'KC_FK_PRESS') return undefined; sent.push(!!m.oneRow); if (!m.oneRow) return { ok: false, reason: 'tick did not work' }; left--; return { ok: true, sku: 'S', count: 1 }; } });
-    const f = await W.flipkartWalk(cutTomorrow, w2, true, 0); assert.strictEqual(f.files.length, 2); assert.deepStrictEqual(sent, [false, true, true]); assert.match(f.note, /row by row.*tick did not work/); ok('tick-all not working: nothing was pressed, so row by row, and it says why'); }
-  r = await W.flipkartWalk(cutTomorrow, w, true, 1); assert.strictEqual(r.files.length, 0); assert.ok(/none is due by the cutoff/.test(r.note) && !w.calls.includes('KC_FK_PRESS')); ok('nothing due by the cutoff: nothing pressed, the groups are named');
+    const f = await W.flipkartWalk(cutTomorrow, w2, true); assert.strictEqual(f.files.length, 2); assert.deepStrictEqual(sent, [false, true, true]); assert.match(f.note, /row by row.*tick did not work/); ok('tick-all not working: nothing was pressed, so row by row, and it says why'); }
+  r = await W.flipkartWalk(cutTomorrow, w, true); assert.strictEqual(r.files.length, 0); assert.ok(/none is due by the cutoff/.test(r.note) && !w.calls.includes('KC_FK_PRESS')); ok('nothing due by the cutoff: nothing pressed, the groups are named');
   w = io({ answer: m => m.type === 'KC_FK_STATE' ? { ok: true, groups: [] } : undefined });
-  r = await W.flipkartWalk(cutTomorrow, w, true, 1); assert.ok(/shows no orders/.test(r.note) && !w.calls.includes('KC_FK_PRESS')); ok('an empty Pending Label says so, pressing nothing');
+  r = await W.flipkartWalk(cutTomorrow, w, true); assert.ok(/shows no orders/.test(r.note) && !w.calls.includes('KC_FK_PRESS')); ok('an empty Pending Label says so, pressing nothing');
 
   w = io({ capture: () => ({ done: Promise.reject(new Error('the label file did not come in time')), stop: async () => {} }) });
-  await assert.rejects(W.flipkartWalk(cutTomorrow, w, true, 1), /Print Labels was pressed on Flipkart \(the order moved to Pending RTD\) but Dispatch could not take the label file/); ok('a label that never comes is an error that says the order moved to Pending RTD, and nothing was marked');
+  await assert.rejects(W.flipkartWalk(cutTomorrow, w, true), /Print Labels was pressed on Flipkart \(the order moved to Pending RTD\) but Dispatch could not take the label file/); ok('a label that never comes is an error that says the order moved to Pending RTD, and nothing was marked');
   w = io({ answer: m => m.type === 'KC_FK_STATE' ? { ok: false, reason: 'the To Pack page did not show its orders in time' } : undefined });
-  await assert.rejects(W.flipkartWalk(cutTomorrow, w, true, 1), /not as Dispatch knows it/); assert.ok(!w.calls.includes('KC_FK_PRESS')); ok('a page that is not as known stops the walk, pressing nothing');
+  await assert.rejects(W.flipkartWalk(cutTomorrow, w, true), /not as Dispatch knows it/); assert.ok(!w.calls.includes('KC_FK_PRESS')); ok('a page that is not as known stops the walk, pressing nothing');
   w = io(); w.idle = async () => false;
-  await assert.rejects(W.flipkartWalk(cutTomorrow, w, false, 1), e => e.used === true); assert.strictEqual(w.calls.length, 0); ok('computer in use: not one page action');
-  w = io(); await W.flipkartWalk(cutTomorrow, w, true, 1); ok('Print now by hand does not wait for 3 idle minutes');
+  await assert.rejects(W.flipkartWalk(cutTomorrow, w, false), e => e.used === true); assert.strictEqual(w.calls.length, 0); ok('computer in use: not one page action');
+  w = io(); await W.flipkartWalk(cutTomorrow, w, true); ok('Print now by hand does not wait for 3 idle minutes');
   // all, not only one: presses until the group is empty
   { let left = 2, pressed = 0; w = io({ answer: m => m.type === 'KC_FK_STATE' ? { ok: true, groups: left ? [{ label: 'Dispatch by 12 PM, Tomorrow', count: left }] : [] } : m.type === 'KC_FK_PRESS' ? (pressed++, left--, { ok: true, sku: 'S', count: 1 }) : undefined });
     r = await W.flipkartWalk(cutTomorrow, w, true, 0); assert.strictEqual(pressed, 2); assert.strictEqual(r.files.length, 2); assert.deepStrictEqual(r.files.map(f => f.name), ['Flipkart_1.pdf', 'Flipkart_2.pdf']); ok('all orders: one press at a time until the due group is empty, files named in order'); }

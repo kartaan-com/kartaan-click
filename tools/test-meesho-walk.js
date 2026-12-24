@@ -313,14 +313,6 @@ const bulkAnswer = a => m => m.type === 'KC_LABEL_BULK' ? a : (m.type === 'KC_LA
     send = load(html); let heard = false;
     assert.strictEqual(handler({ type: 'KC_LABEL_ROWS', waitMs: 0 }, { id: 'someone-else' }, () => { heard = true; }), undefined); assert.strictEqual(heard, false);
     for (const type of ['KC_LABEL_CHECK', 'KC_LABEL_ROWS']) assert.strictEqual(handler({ type, waitMs: 0 }, { id: 'me' }, () => {}), true); ok('page: only Dispatch is answered, and the answer line is held open'); }
-  // His D1734 test print: only === 1 takes exactly the first picked order; ten times over, as RELEASE-CHECKLIST A6b asks.
-  for (let i = 0; i < 10; i++) {
-    const t = io(); const one = await W.meeshoLabelWalk(day(18, 12), t, true, 1);
-    assert.deepStrictEqual(one.orderIds, ['A']); assert.deepStrictEqual(t.calls.filter(c => c.startsWith('KC_LABEL_BULK')), ['KC_LABEL_BULK:A_1']);
-  }
-  { const all = io(); assert.deepStrictEqual((await W.meeshoLabelWalk(day(18, 12), all, true, 0)).orderIds, ['A', 'B', 'E']);
-    const bad = io(); assert.deepStrictEqual((await W.meeshoLabelWalk(day(18, 12), bad, true, 2)).orderIds, ['A', 'B', 'E']); }
-  ok('the one-order test takes exactly one order, ten times; any other value is the normal print');
   // The list shorter than its tab's number is read again, then said; labels made by hand are handed on so they are never printed again.
   { let reads = 0; const t = io({ wait: async () => {}, answer: m => m.type === 'KC_LABEL_ROWS' ? (reads++, { ok: true, tab: 9, rows }) : m.type === 'KC_LABEL_BULK' ? { ok: true, said: 5, selected: 4 } : { ok: true } });
     const got = await W.meeshoLabelWalk(day(18, 12), t); assert.strictEqual(reads, 3); assert.deepStrictEqual(got.handMade, ['D']);
@@ -367,7 +359,7 @@ const bulkAnswer = a => m => m.type === 'KC_LABEL_BULK' ? a : (m.type === 'KC_LA
     assert.strictEqual(calls[0].r.find(x => x.orderId === 'D').notDownloaded, true, 'printed before is not a hand-made label');
     for (const tab of [null, 9]) { t = io({ wait: async () => {}, seen: async (r, whole) => { calls.push({ whole }); return []; }, answer: m => m.type === 'KC_LABEL_ROWS' ? { ok: true, tab, rows } : { ok: true, said: 3 } }); await W.meeshoLabelWalk(day(18, 12), t); assert.strictEqual(calls[calls.length - 1].whole, false); }
     got = await W.meeshoLabelWalk(day(1), io({ seen: async () => ['Lost words.'] })); assert.match(got.note, /none was picked.*Lost words\./);
-    got = await W.meeshoLabelWalk(day(18, 12), io(), true, 0, null, ['B']); assert.deepStrictEqual(got.orderIds, ['B']);
+    got = await W.meeshoLabelWalk(day(18, 12), io(), true, null, ['B']); assert.deepStrictEqual(got.orderIds, ['B']);
     ok('the list sees the whole tab before the pick, a short or unnumbered list is not called whole, and another try takes only its orders'); }
   { const kept = {}; global.chrome = { storage: { local: { get: async k => (k in kept ? { [k]: kept[k] } : {}), set: async o => Object.assign(kept, o) } } };
     Object.assign(global, require('../order-list.js'));
@@ -462,11 +454,11 @@ const bulkAnswer = a => m => m.type === 'KC_LABEL_BULK' ? a : (m.type === 'KC_LA
   // Review, 14 Dec: two parcels, one label; the tab counting orders; the list read after a box.
   { const two = rows.concat([{ orderId: 'A', sub: 'A_2', due: '17 Nov', notDownloaded: true }]);
     const t = io({ answer: m => m.type === 'KC_LABEL_ROWS' ? { ok: true, tab: 7, rows: two } : { ok: true }, seen: async (r, whole) => { t.whole = whole; return []; }, wait: async () => {} });
-    const got = await W.meeshoLabelWalk(day(18, 12), t, true, 1); assert.deepStrictEqual([got.orderIds, got.parcels], [['A'], { A: 2 }]);
+    const got = await W.meeshoLabelWalk(day(18, 12), t, true, null, ['A']); assert.deepStrictEqual([got.orderIds, got.parcels], [['A'], { A: 2 }]);
     assert.strictEqual(t.whole, false, 'seven rows, six orders: an order may be unread'); assert.match(got.note, /7 rows for 6 orders/);
     const out = await W.mlwCheckFile(got, { rows: [{ orderId: 'A', page: 1 }], alreadyPrinted: [] }, async () => ({ ok: true }), async () => {}, () => null);
     assert.deepStrictEqual(out.orderIds, []); assert.match(out.note, /Not every parcel's label came for A/);
-    const skipped = await W.meeshoLabelWalk(day(18, 12), io(), true, 0, null, null, ['A']); assert.deepStrictEqual(skipped.orderIds, ['B', 'E']); }
+    const skipped = await W.meeshoLabelWalk(day(18, 12), io(), true, null, null, ['A']); assert.deepStrictEqual(skipped.orderIds, ['B', 'E']); }
   ok('both parcels are ticked and both labels asked for; rows are not mistaken for orders');
   { const row = (orderId, page) => ({ orderId, page }), asked = [];
     const came = { r: { outputs: ['box'], rows: [], leftOut: [], alreadyPrinted: [], count: { ordersOut: 1, text: 'Labels made for 1 of 2 orders; 1 could not be read.' } }, orderIds: ['A'], missing: [], none: false, note: '' };

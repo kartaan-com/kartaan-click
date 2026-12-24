@@ -47,11 +47,9 @@ const bulkPage = (label, rows) => page(chips + tickBox + '<table><tbody><tr><td>
   }
   ok('all orders: ticked once, the button above the list pressed once, no row button');
 
-  { const p = bulkPage('Print Labels', row('L', 'a', 'S', 2)); const r = await p.send({ type: 'KC_FK_PRESS', single: true }); assert.strictEqual(r.ok, false); assert.deepStrictEqual(p.clicks, []); }
-  { const p = bulkPage('Print Labels', row('L', 'a', 'S', 1) + row('L', 'b', 'T', 1)); const r = await p.send({ type: 'KC_FK_PRESS', single: true }); assert.deepStrictEqual([r.ok, r.sku, r.count, p.clicks], [true, 'S', 1, ['a']]); }
   { const p = bulkPage('Print Labels', row('L', 'a', 'S', 1) + row('L', 'b', 'T', 1)); await p.send({ type: 'KC_FK_PRESS', oneRow: true }); assert.deepStrictEqual(p.clicks, ['a']); }
   { const p = page(chips); assert.deepStrictEqual({ ...(await p.send({ type: 'KC_FK_PRESS' })) }, { ok: true, none: true }); }
-  ok('one row: a group of 2 is refused for the test print, one press on the first row only, nothing on an empty list');
+  ok('one row: one press on the first row only, nothing on an empty list');
 
   { const p = page(chips + '<div class="pill" id="p1">Today (1)</div><div class="pill" id="p2">Tomorrow (1)</div><div id="list">' + row('L', 'a', 'S', 1) + '</div>');
     p.d.getElementById('p2').addEventListener('click', () => { p.d.getElementById('list').innerHTML = row('L', 'b', 'T', 1); });
@@ -85,10 +83,10 @@ const bulkPage = (label, rows) => page(chips + tickBox + '<table><tbody><tr><td>
   }; o.calls = calls; return o; };
   const cut = Date.now() + 86400000, pressed = o => o.calls.filter(c => c === 'KC_FK_PRESS').length, real = global.setTimeout;
   global.setTimeout = f => real(f, 0);
-  try { const o = io({ ok: true, sku: 'S', count: 2 }), r = await W.flipkartWalk(cut, o, true, 0); assert.deepStrictEqual([pressed(o), r.files.length], [1, 1]); assert.match(r.note, /did not leave Pending Label/); }
+  try { const o = io({ ok: true, sku: 'S', count: 2 }), r = await W.flipkartWalk(cut, o, true); assert.deepStrictEqual([pressed(o), r.files.length], [1, 1]); assert.match(r.note, /did not leave Pending Label/); }
   finally { global.setTimeout = real; }
   ok('orders that stay on Pending Label after the press are never pressed again');
-  { const o = io({ ok: true, none: true }), r = await W.flipkartWalk(cut, o, true, 0); assert.deepStrictEqual([pressed(o), r.files.length], [1, 0]); }
+  { const o = io({ ok: true, none: true }), r = await W.flipkartWalk(cut, o, true); assert.deepStrictEqual([pressed(o), r.files.length], [1, 0]); }
   ok('a press that finds no row takes no file and ends');
   { const posted = [], made = () => 'blob:x', had = { window: global.window, location: global.location, URL: global.URL, Blob: global.Blob };
     class B { constructor() { this.size = 9; } slice() { return { text: async () => '%PDF-' }; } async arrayBuffer() { return new Uint8Array([37, 80, 68, 70]).buffer; } }

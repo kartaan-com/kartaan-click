@@ -130,7 +130,7 @@
     if (msg.type === 'KC_FK_ROWS') return { ok: true, rows: stat(await rowsAllPages(A().MODES.pack)) };
     if (msg.type === 'KC_FK_ARM') { token = typeof msg.token === 'string' ? msg.token : null; return { ok: true }; }
     if (msg.type === 'KC_LABEL_BLOB') return readBlob(msg.url);
-    if (msg.type === 'KC_FK_PRESS') {   // all labels of the group named (or of the only group on screen) in one go (D1743); `single` (the test print): its first row only
+    if (msg.type === 'KC_FK_PRESS') {   // all labels of the group named (or of the only group on screen) in one go (D1743); `oneRow`: its first row only
       const all = pills();
       if (msg.pill && all.length > 1) {
         const p = all.find(x => A().pillLabel(x.text) === msg.pill);
@@ -141,8 +141,7 @@
       }
       const rows = rowsOf(A().MODES.label), row = rows[0];
       if (!row) return { ok: true, none: true };
-      if (!msg.single && !msg.oneRow) return pressAll(rows);
-      if (msg.single && row.count !== 1) return { ok: false, reason: 'the first row is a group of ' + row.count + ' orders, not one, so nothing was pressed' };
+      if (!msg.oneRow) return pressAll(rows);
       const out = { ok: true, sku: row.sku, count: row.count };
       await A().humanClick(row.el, { native: true });   // one click event only: a second press could make a second label
       return out;
