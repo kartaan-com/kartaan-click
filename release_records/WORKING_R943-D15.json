@@ -1,6 +1,6 @@
 {
  "record": "working",
- "commit": "867d309779c4e75ccafc86293073a74b6da8c44e",
+ "commit": "70d1eb16f186041d244edac46b3b8a11b16e37c5",
  "run_at": "2026-12-24",
  "tool": "A real Chrome 159 (own empty profile on the Dell, started with --remote-debugging-port and --enable-unsafe-extension-debugging, driven over its debug port), the built Dispatch 1.8.23 loaded unpacked with CDP Extensions.loadUnpacked as ikhepghbkckopgbgfnpibcblmjagdkla. Note: --load-extension is ignored by this Chrome.",
  "invoked_as": "Dell test profile, no seller account signed in, no Amazon page opened, nothing booked, Schedule orders never pressed. Pop-ups are made by the real worker; titles read by calling kdTitle() in the worker (Chrome's notification list gives ids only).",
@@ -44,6 +44,11 @@
   {
    "what": "Amazon box Save (65 g, Box A, due 2)",
    "result": "kept as {due:2,grams:65,pack:'Box A'}",
+   "pass": true
+  },
+  {
+   "what": "D2095: Printing tab in a 1300-px window: Meesho, Flipkart, Amazon boxes",
+   "result": "all three at the same top and the same height (520 px); each has only Print now; no 'Test:' button anywhere",
    "pass": true
   }
  ],

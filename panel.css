@@ -351,7 +351,7 @@ body {
 .p-two select.k-control { width: auto; min-height: 30px; padding: 3px 6px; font-size: 13px; }
 .p-body > p a { color: var(--brand); }
 /* R1083 v2: the three boxes' lines line up (subgrid); columns 92px / rest / 64px; saved times one row that slides sideways, never a second line. */
-.p-grid:has(.n) { grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); }
+.p-grid:has(.n) { grid-template-columns: repeat(3, minmax(0, 1fr)); }   /* D2095: always side by side, so the three boxes are one height; stacked only on a narrow window, below */
 .n { display: grid; grid-row: span 14; grid-template-rows: subgrid; grid-template-columns: 92px minmax(0, 1fr) 64px; gap: 10px; padding: 14px; align-items: center; font-size: 13px; }
 /* D2095: the three boxes are the same height; Print now sits on the last line of each */
 .n .p-platform-name, .n .c, .n .e, .n .a, .n .w { grid-column: 1 / -1; }
@@ -365,6 +365,7 @@ body {
 .n .rd { grid-column: 2 / -1; display: flex; flex-direction: column; gap: 4px; }
 .n .i { border: 0; background: none; color: var(--text-muted); font-size: 14px; padding: 0 2px; cursor: pointer; }
 .n .a { grid-row: -2 / -1; align-self: end; margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--border); display: grid; grid-template-columns: 1fr; gap: 8px; }
+@media (max-width: 900px) { .p-grid:has(.n) { grid-template-columns: 1fr; } .n { grid-row: auto; grid-template-rows: none; } .n .a { grid-row: auto; } }
 .n .a .k-button { padding-left: 6px; padding-right: 6px; }
 .pop { margin: 10px 0 0; padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); font-size: 13px; max-width: 560px; }
 .pop[hidden] { display: none; }
