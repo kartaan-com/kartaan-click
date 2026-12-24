@@ -316,7 +316,8 @@ async function printRetry(p) {
   }
   await printSerial(() => printWait(p, rec.at, Date.now()));
   const now = ((await chrome.storage.local.get(PRINT_STOP))[PRINT_STOP] || {})[p];
-  if (now && now.when === rec.when) await printStopClear(p);   // the new try ended with no new stop: nothing more is promised, so the box and the mark go
+  const run = await runGet(p);
+  if (now && now.when === rec.when && !(run && run.state === 'waiting')) await printStopClear(p);   // the new try ended with no new stop: nothing more is promised, so the box and the mark go; one still waiting for him to leave the computer has not ended, its stop stays
 }
 // The mark on the toolbar button: while any platform's stop is kept, until a print for it works (D2085).
 async function printMark() {

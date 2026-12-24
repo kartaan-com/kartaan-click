@@ -830,7 +830,7 @@ async function check(name, fn) {
       await P.printNow('meesho', 1); assert.ok(!(store.kcPrintStop || {}).meesho && !alarms.kcPrintRetry_meesho, 'a one-order test that fails sets no new try');
       await setup(); reloadable.push({ id: 41 }); reloaded.length = 0; bridgeImpl = async () => ({ ok: false, reason: 'the page broke' });
       await main('meesho', T(15, 18, 0)); assert.ok(store.kcPrintStop.meesho);
-      idleActive = true; bridgeImpl = async () => answer(['A']); await P.printRetry('meesho'); assert.deepStrictEqual(reloaded, [], 'no page is reloaded while he uses the computer');
+      idleActive = true; bridgeImpl = async () => answer(['A']); await P.printRetry('meesho'); assert.deepStrictEqual(reloaded, [], 'no page is reloaded while he uses the computer'); assert.ok(store.kcPrintStop.meesho && store.kcPrintRun_meesho.state === 'waiting', 'a retry still waiting for him to leave the computer keeps its stop and the mark');
       idleActive = false; store.kcPrintStop.meesho = { ...store.kcPrintStop.meesho, retrying: true }; delete store.kcPrintRun_meesho; P.printSources.meesho = async () => ({ files: [], orderIds: [] });
       await P.printRetry('meesho'); assert.ok(!(store.kcPrintStop || {}).meesho, 'a new try that stops with nothing to print clears the old stop');
       await setup(); reloadable.push({ id: 41 }); reloaded.length = 0; await P.printRetry('meesho'); assert.deepStrictEqual(reloaded, [], 'a retry with no stop kept does nothing');
