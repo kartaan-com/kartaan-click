@@ -357,7 +357,7 @@ async function printStartRun(p, at, since, byHand, only, turn) {
     const withOpen = g => g && !Array.isArray(g) && open.length ? { ...g, handMade: (g.handMade || []).concat(open) } : g;
     let came = p === 'meesho' && fetched && r.rows.length && typeof mlwCheckFile === 'function' ? await mlwCheckFile(withOpen(got), r, bridgeRun, mlwIo.markMade, kcDropPages) : null;
     const older = !!came && !only && !!(got.openBox || reuse);   // these labels were made earlier: the list itself is not read yet
-    if (came && (older || came.missing && came.missing.length)) {   // another try for the labels that did not come, each in a window of its own (R981)
+    if (came && (older || came.missing && came.missing.length && !(got && got.trouble))) {   // another try for the labels that did not come, each in a window of its own (R981); not after Meesho's "Temporary Issue": the rest waits for the next print (D2078)
       const again = async (ids, more) => { const w = await printOwn(p); try { return withOpen(await source(shipBy, { byHand, ...(ids ? { ids } : {}), skip: open.concat(more || []), ...(w ? { tab: w } : {}) })); } finally { if (w) await printOwnClose(p); } };
       came = await mlwRetry(came, again, bridgeRun, mlwIo.markMade, kcDropPages, older);
     }

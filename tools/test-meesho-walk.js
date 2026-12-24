@@ -76,6 +76,7 @@ const bulkAnswer = a => m => m.type === 'KC_LABEL_BULK' ? a : (m.type === 'KC_LA
   let w = io(); let r = await W.meeshoLabelWalk(day(18, 12), w);
   assert.deepStrictEqual(r.orderIds, ['A', 'B', 'E']); assert.deepStrictEqual(r.files.map(f => f.name), ['Meesho_labels.pdf']); assert.deepStrictEqual(w.marked, ['A', 'B', 'E']);
   assert.deepStrictEqual(w.calls, ['KC_LABEL_CHECK', 'KC_LABEL_ROWS', 'KC_LABEL_BULK:A_1,B_1,E_1', 'KC_LABEL_SAVE', 'STOP']); ok('all due orders ticked and taken in one download, recorded as made by Dispatch');
+  { const w2 = io({ answer: bulkAnswer({ ok: true, said: 2, trouble: true }) }), r2 = await W.meeshoLabelWalk(day(18, 12), w2); assert.strictEqual(r2.trouble, true); assert.match(r2.note, /Temporary Issue with Label Generation.*Got it.*The rest wait for the next print/); } ok('walk: after the pop-up the labels made are taken and the rest is said to wait');
   assert.strictEqual(r.note, 'Left on Meesho: 1 with a date Dispatch cannot read; 1 with a label made, not by Dispatch.'); ok('what is left on Meesho is said');
   w = io({ made: async () => ['D'] }); r = await W.meeshoLabelWalk(day(18, 12), w); assert.deepStrictEqual(r.orderIds, ['A', 'B', 'D', 'E']); ok('a label Dispatch made earlier and never printed goes with this one');
 
@@ -244,6 +245,14 @@ const bulkAnswer = a => m => m.type === 'KC_LABEL_BULK' ? a : (m.type === 'KC_LA
     });
   };
   const two = { type: 'KC_LABEL_BULK', subs: [sub0, sub1], waitMs: 3000 };
+  // D2078: Meesho's "Temporary Issue with Label Generation" pop-up over the list: Dispatch presses Got it, and the labels Meesho made come through.
+  { send = load(html); const d = window.document; d.querySelector('table').insertAdjacentHTML('beforebegin', '<div><button id="bulk">Label</button></div>'); let gotIt = 0;
+    d.getElementById('bulk').addEventListener('click', () => { const box = d.createElement('div'); box.setAttribute('role', 'dialog'); box.innerHTML = '<h2>Ready to Ship Labels</h2><h3>Temporary Issue with Label Generation</h3><button>Got it</button>'; d.body.appendChild(box);
+      box.querySelector('button').addEventListener('click', () => { gotIt++; box.remove(); d.body.insertAdjacentHTML('beforeend', '<div role="dialog"><h3>Labels generated successfully for 1 order</h3><button>Label</button></div>'); }); });
+    const res = await send({ type: 'KC_LABEL_BULK', subs: [sub0, sub1], waitMs: 3000 }); assert.deepStrictEqual([res.ok, res.said, res.trouble, gotIt], [true, 1, true, 1]);
+    send = load(html); d.querySelector('table').insertAdjacentHTML('beforebegin', '<div><button id="bulk">Label</button></div>'); d.body.insertAdjacentHTML('beforeend', '<div role="dialog"><h3>Temporary Issue with Label Generation</h3><button>Close</button></div>');
+    assert.strictEqual((await send({ type: 'KC_LABEL_BULK', subs: [sub0], waitMs: 600 })).ok, false); }
+  ok('page: Meesho\'s "Temporary Issue with Label Generation" pop-up is passed with Got it, and only that pop-up\'s Got it');
   dialogPage('Labels generated successfully for 2 orders', true);
   window.document.querySelectorAll('tbody input[type=checkbox]')[3].click();   // a row ticked before: it must be unticked
   assert.deepStrictEqual(await send(two), { ok: true, said: 2 }); assert.deepStrictEqual(window.__made, [2]); ok('page: exactly the asked rows ticked, the button above the list pressed once, no row button');
