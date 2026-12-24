@@ -1,13 +1,18 @@
 {
  "record": "review",
- "commit": "PENDING",
- "run_at": "PENDING",
- "tool": "PENDING",
- "invoked_as": "PENDING",
- "ran_by": "PENDING",
- "found": [],
+ "commit": "033db98",
+ "run_at": "2026-12-24",
+ "tool": "Fresh Opus readers as sub-agents (one on the whole round, one on the fix only), review and security read together",
+ "invoked_as": "git diff d886817 21ddd36 (whole round); git diff 21ddd36 0e670e0 -- print-flow.js tools/test-print.js (fix) re-read; the fix 0e670e0..033db98 read by the builder against the re-read finding and checked by tools/test-print.js going red on the old code",
+ "ran_by": "Fresh Opus sub-agents (wrote none of the code); fixes by R1219 builders 2 and 3 (Sonnet 5.5)",
+ "found": [
+  "Round read: 3 blocking + 1 medium security, fixed in 0e670e0: a one-order test must not be tried again by itself; the retry reloads a page only when he is not using the computer (C19); a retry that ends with no new stop clears the stop; printNow/printRetry exported for checks.",
+  "Fresh re-read of that fix: 1 blocking, fixed in 033db98: a retry that had to wait for him to leave the computer cleared its stop at once (box and mark gone, nothing printed, and a later failure could set another retry with no end). Now the stop stays while the run is waiting. The check that hid it (it deleted the waiting run) now asserts the stop and the waiting run stay; the check goes red on the old code.",
+  "Left, with why: Got it on the Meesho pop-up is pressed again every 0.3 s while it stays (harmless, the page ignores it); !g vs !passed in content/meesho-labels.js:187 (same result); dispatch_set_cutoff keeps remind_min on purpose (old callers); the retry skips the late-check of printFired (D664 only asks and a retry is only 5 minutes after a stop he saw); \"or print by hand\" after the Meesho left/kept lines (the words of the picture); the Build 4 pop-up checks use hand-written markup, no saved real page (Control to send the real HTML when it appears).",
+  "Wording, not findings (queue): the comment \"toolbar mark until a print works\" also covers a retry that ends; the stop text says Dispatch reloads the page, which is not so while he is using the computer (D2084 words, his)."
+ ],
  "builder": "R1219 builders 1 and 2 (Sonnet 5.5; only Control starts DeepSeek)",
- "reader": "PENDING",
+ "reader": "Fresh Opus 5.5 sub-agents, no stake in the code",
  "changes": [
   {
    "what": "cutoff.js replaces reminders.js: the cutoff read by its time only; the reminder alarms, notice and remindMin are gone (and test-reminders.js with them)",

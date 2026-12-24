@@ -21,6 +21,7 @@
   "BUILD 4 the Meesho \"Temporary Issue with Label Generation\" pop-up on the real page: HP after release, Control, when it next appears (checks use the words and a saved copy)",
   "The \"Labels were not made: ...\" stop line with its full stop: covered by tools/test-print.js, not seen on a real page",
   "A real print that works clearing the box: only the clearing step was called by hand",
+  "Commit 0e670e0 changed print-flow.js (the retry) only, after this try: no retry of a one-order test, no reload while he uses the computer, a retry that ends with no new stop clears the stop; its cases are checked in tools/test-print.js and were not seen in the profile",
   "AI switch kept after a self-reload (needs the Bridge)"
  ]
 }
