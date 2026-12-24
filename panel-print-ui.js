@@ -2,7 +2,7 @@
 // What each box shows comes from panel-print.js; the page helpers (el, button, tile, state, store) are panel.js's.
 'use strict';
 
-const PRINT_KEYS = ['kcPrintTimes', 'kcCutoff', 'kcPrintNext', 'kcPrintLog', 'kcReloadedTo', 'kcRecord', 'kcOrders', 'kcCheckinWaitsPrint', 'kcPrintQueued', 'kcPrintRun_meesho', 'kcPrintRun_flipkart', 'kcPrintRun_amazon', 'kcPrintAsks_meesho', 'kcPrintAsks_flipkart', 'kcPrintAsks_amazon'];
+const PRINT_KEYS = ['kcPrintTimes', 'kcCutoff', 'kcPrintNext', 'kcPrintLog', 'kcReloadedTo', 'kcRecord', 'kcOrders', 'kcCheckinWaitsPrint', 'kcPrintQueued', 'kcPrintStop', 'kcPrintRun_meesho', 'kcPrintRun_flipkart', 'kcPrintRun_amazon', 'kcPrintAsks_meesho', 'kcPrintAsks_flipkart', 'kcPrintAsks_amazon'];
 const nameOf = p => p.charAt(0).toUpperCase() + p.slice(1);
 const when = ms => new Date(ms).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const COLOUR = { meesho: '--meesho', flipkart: '--flipkart', amazon: '--amazon' };
@@ -46,6 +46,19 @@ function rtdCells(saved, said, pop) {
   return [el('span', 'p-label', 'Mark RTD ', [i]), el('span', 'rd', null, [pick('yes', 'after I confirm I got the labels'), pick('print', 'straight after printing')])];
 }
 
+// The press behind every "Print now": the same print as at a print time, started by hand.
+function printPress(p, label, cls, only, said) {
+  const b = button(label, cls, async () => {
+    b.disabled = true; said.textContent = nameOf(p) + ': starting…';
+    chrome.runtime.sendMessage({ type: 'KC_PRINT_NOW', platform: p, only }, r => {
+      void chrome.runtime.lastError; b.disabled = false;
+      said.textContent = r && r.ok ? nameOf(p) + (r.waiting ? ': the Label Cropper is busy — Dispatch tries again in a minute.' : ': print started — see the notice.') : nameOf(p) + ': ' + ((r && r.reason) || 'Dispatch did not answer.');
+    });
+  }); return b;
+}
+// R1219 / D2085: one box for each platform whose print stopped, until a print for it works.
+const stopBoxes = (saved, said) => Object.entries(saved.kcPrintStop || {}).map(([p, x]) => el('div', 'p-stop', null, [el('h3', 'p-stop-name', nameOf(p) + ' stopped'), el('p', '', x.text), printPress(p, 'Print now', 'k-button--main', 0, said)]));
+
 function platformBox(p, saved, said, pop) {
   const v = platformView(saved, p, when);
   const chips = v.times.map(t => el('span', 'p-chip', t, [button('✕', 'k-button--quiet k-button--small', async () => { await savePrintTimes(p, { times: removeTime(v.times, t) }); })]));
@@ -55,13 +68,7 @@ function platformBox(p, saved, said, pop) {
     if (r.error) { said.textContent = nameOf(p) + ': ' + r.error; return; }
     await savePrintTimes(p, { times: r.times });
   });
-  const printButton = (label, cls, only) => { const b = button(label, cls, async () => {
-    b.disabled = true; said.textContent = nameOf(p) + ': starting…';
-    chrome.runtime.sendMessage({ type: 'KC_PRINT_NOW', platform: p, only }, r => {
-      void chrome.runtime.lastError; b.disabled = false;
-      said.textContent = r && r.ok ? nameOf(p) + (r.waiting ? ': the Label Cropper is busy — Dispatch tries again in a minute.' : ': print started — see the notice.') : nameOf(p) + ': ' + ((r && r.reason) || 'Dispatch did not answer.');
-    });
-  }); return b; };
+  const printButton = (label, cls, only) => printPress(p, label, cls, only, said);
   const now = printButton('Print now', 'k-button--main w', 0);
   const testOne = p !== 'amazon' ? [printButton('Test: print one order', 'k-button--quiet', 1)] : [];
   const markNow = p === 'flipkart' ? [button('Test: mark RTD now', 'k-button--quiet', () => {
@@ -95,7 +102,7 @@ function recordRow(saved, said) {
 
 function printingCard(saved, said) {
   const pop = el('p', 'pop', 'Straight after printing: Flipkart is told the orders are ready even if the printer jammed or a label was missed. Check every label is on paper before the courier comes.'); pop.hidden = true;
-  return el('div', 'p-card', null, [el('h2', 'p-title', 'Printing, by platform'), ...recordRow(saved, said),
+  return el('div', 'p-card', null, [...stopBoxes(saved, said), el('h2', 'p-title', 'Printing, by platform'), ...recordRow(saved, said),
     el('p', 'p-note', 'At each print time Dispatch makes the labels for everything due by the next cutoff and prints them. It waits while you are using the computer. If the computer was off at a print time, it asks you instead of printing late.'),
     el('details', 'p-note', null, [el('summary', '', 'ⓘ Cutoff'), el('p', '', 'The cutoff is the time orders must be ready by. Empty the box and press Save to remove it.')]),
     el('div', 'p-grid', null, ['meesho', 'flipkart', 'amazon'].map(p => platformBox(p, saved, said, pop))), pop, said]);

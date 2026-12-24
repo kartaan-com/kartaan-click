@@ -813,14 +813,14 @@ async function check(name, fn) {
       await setup(); reloadable.push({ id: 41 }); reloaded.length = 0; bridgeImpl = async () => ({ ok: false, reason: 'the page broke' });
       await main('meesho', T(15, 18, 0));
       let st = store.kcPrintStop.meesho; assert.deepStrictEqual([st.at, st.tries, st.retrying], [T(15, 18, 0), 1, true]);
-      assert.match(store.kcPrintLog[0].text, /Labels were not made: the page broke Nothing was printed\. Dispatch reloads the Meesho page and tries once more in 5 minutes by itself\.$/); assert.ok(alarms.kcPrintRetry_meesho, 'the new try is set');
+      assert.match(store.kcPrintLog[0].text, /Labels were not made: the page broke. Nothing was printed\. Dispatch reloads the Meesho page and tries once more in 5 minutes by itself\.$/); assert.ok(alarms.kcPrintRetry_meesho, 'the new try is set');
       handlers.changed({ kcPrintStop: {} }, 'local'); await settle(); assert.strictEqual(badge.text, '!', 'the mark is on the toolbar button');
-      store.kcPrintStopSeen = T(15, 19, 0); handlers.changed({ kcPrintStopSeen: {} }, 'local'); await settle(); assert.strictEqual(badge.text, '', 'gone once the panel was opened');
+      await settle(); assert.strictEqual(badge.text, '!', 'opening the panel does not clear it (D2085): it stays until a print works');
       await ring('kcPrintRetry_meesho', T(15, 18, 5)); assert.deepStrictEqual(reloaded, [41], 'the portal page is reloaded first'); assert.strictEqual(bridgeCalls.length, 2, 'and the print is tried again');
       st = store.kcPrintStop.meesho; assert.deepStrictEqual([st.tries, st.retrying], [1, false]); assert.ok(!alarms.kcPrintRetry_meesho, 'only one new try');
       assert.match(store.kcPrintLog[0].text, /Press Print now in the Dispatch panel, or print by hand from the Meesho page\.$/);
       assert.ok(said.some(x => /Press Print now in the Dispatch panel/.test(x.message)), 'said in a notice too');
-      bridgeImpl = async () => answer(['A', 'B']); await main('meesho', T(16, 18, 0)); assert.ok(!store.kcPrintStop.meesho, 'a print that works ends the stop');
+      bridgeImpl = async () => answer(['A', 'B']); await main('meesho', T(16, 18, 0)); assert.ok(!store.kcPrintStop.meesho, 'a print that works ends the stop'); handlers.changed({ kcPrintStop: {} }, 'local'); await settle(); assert.strictEqual(badge.text, '', 'and the mark goes with it');
     } finally { global.setTimeout = real; reloadable.length = 0; }
   });
   await check('R981 review: the one-order test never drops or writes over kept Flipkart labels; ones over 2 days old are said', async () => {

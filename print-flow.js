@@ -38,7 +38,6 @@ const PRINT_MEESHO_LEFT = ' Meesho now shows these labels as Downloaded: they ar
 const PRINT_MEESHO_KEPT = ' Dispatch keeps these labels and prints them at the next print (for 6 hours, while the browser stays open; after that it fetches them again), so do not print them yourself.';
 const PRINT_FLIPKART_KEPT = ' Flipkart already made these labels (the orders are on Pending RTD) and Dispatch keeps them: they print with the next print, or when you press Print now (for 2 days), so do not print them yourself unless that passes. Nothing was marked.';
 const PRINT_STOP    = 'kcPrintStop';       // R1219 { platform: { at, text, when, tries, retrying } }: the last stop of each platform's print, until a print works; the toolbar mark and the Bridge read it
-const PRINT_SEEN    = 'kcPrintStopSeen';   // when the panel was last opened: a stop newer than this puts the mark on the toolbar button
 const PRINT_RETRY   = 'kcPrintRetry_';     // + platform: the one automatic new try after a stop
 const PRINT_RETRY_MIN = 5;
 const PRINT_PORTAL  = { meesho: 'https://supplier.meesho.com/*', flipkart: 'https://seller.flipkart.com/*', amazon: 'https://sellercentral.amazon.in/*' };
@@ -315,9 +314,9 @@ async function printRetry(p) {
   await new Promise(r => setTimeout(r, 15000));   // the page loads again
   return printSerial(() => printWait(p, rec.at, Date.now()));
 }
-// The mark on the toolbar button: while a stop is newer than the last time the panel was opened.
+// The mark on the toolbar button: while any platform's stop is kept, until a print for it works (D2085).
 async function printMark() {
-  const s = await chrome.storage.local.get([PRINT_STOP, PRINT_SEEN]), n = Object.values(s[PRINT_STOP] || {}).filter(x => x.when > (s[PRINT_SEEN] || 0)).length;
+  const n = Object.keys((await chrome.storage.local.get(PRINT_STOP))[PRINT_STOP] || {}).length;
   await chrome.action.setBadgeText({ text: n ? '!' : '' });
   if (n) await chrome.action.setBadgeBackgroundColor({ color: '#B3261E' });
 }
@@ -382,7 +381,7 @@ async function printStartRun(p, at, since, byHand, only, turn) {
     }
     if (r.ok && !spare) await box.remove(heldKey);
     if (!r.ok && flipkartLost) left = ' The Flipkart order(s) already moved to Pending RTD (Flipkart does that when Print Labels is pressed); their label file(s) are in your Downloads folder. Nothing was marked.';
-    if (!r.ok) return await stop('Labels were not made: ' + r.reason + ' Nothing was printed.' + left, r.reason, true);
+    if (!r.ok) return await stop('Labels were not made: ' + r.reason + (/[.!?]$/.test(r.reason) ? '' : '.') + ' Nothing was printed.' + left, r.reason, true);
     // Meesho's file may not hold exactly what was ticked: what came is read from it, and only what was not printed before goes to paper.
     // An open question's orders that Meesho put in this file anyway are cut out of it, as orders made outside this print are (handMade).
     const withOpen = g => g && !Array.isArray(g) && open.length ? { ...g, handMade: (g.handMade || []).concat(open) } : g;
@@ -574,7 +573,7 @@ if (typeof chrome !== 'undefined' && chrome.alarms) {
   chrome.notifications.onButtonClicked.addListener((id, button) => { printClick(id, button).catch(printLog('answer', 'Something went wrong with your answer: ')); });
   queuedSay();   // a queue goes with the worker that held it
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && (changes[PRINT_STOP] || changes[PRINT_SEEN])) printMark().catch(printLog('mark', 'Dispatch could not mark its button: '));
+    if (area === 'local' && changes[PRINT_STOP]) printMark().catch(printLog('mark', 'Dispatch could not mark its button: '));
     if (area === 'local' && (changes[PRINT_KEY] || changes.kcCutoff)) printSerial(printSchedule).catch(printLog('schedule', 'Dispatch could not set the next print time: '));
   });
   printMark().catch(printLog('mark', 'Dispatch could not mark its button: '));

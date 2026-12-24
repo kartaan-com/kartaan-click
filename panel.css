@@ -228,6 +228,10 @@ body {
   border-radius: var(--radius);
 }
 
+.p-stop { margin-bottom: 14px; padding: 12px 14px; background: #fff7c9; border: 1px solid #b3261e; border-left-width: 4px; border-radius: var(--radius); }
+.p-stop-name { margin: 0 0 4px; font-size: 15px; font-weight: 700; }
+.p-stop p { margin: 0 0 10px; font-size: 13px; }
+
 .p-platform-name {
   font-size: 15px;
   font-weight: 700;
