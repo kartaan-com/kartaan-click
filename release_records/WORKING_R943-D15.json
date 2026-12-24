@@ -1,6 +1,6 @@
 {
  "record": "working",
- "commit": "70d1eb16f186041d244edac46b3b8a11b16e37c5",
+ "commit": "0b67393",
  "run_at": "2026-12-24",
  "tool": "A real Chrome 159 (own empty profile on the Dell, started with --remote-debugging-port and --enable-unsafe-extension-debugging, driven over its debug port), the built Dispatch 1.8.23 loaded unpacked with CDP Extensions.loadUnpacked as ikhepghbkckopgbgfnpibcblmjagdkla. Note: --load-extension is ignored by this Chrome.",
  "invoked_as": "Dell test profile, no seller account signed in, no Amazon page opened, nothing booked, Schedule orders never pressed. Pop-ups are made by the real worker; titles read by calling kdTitle() in the worker (Chrome's notification list gives ids only).",
@@ -50,21 +50,43 @@
    "what": "D2095: Printing tab in a 1300-px window: Meesho, Flipkart, Amazon boxes",
    "result": "all three at the same top and the same height (520 px); each has only Print now; no 'Test:' button anywhere",
    "pass": true
+  },
+  {
+   "what": "HP: self-reload to 1.8.23 (Control, 24 Dec ~18:5x, via Bridge over SSH)",
+   "result": "Dispatch went from 1.8.21 (18:4x) to 1.8.23 by itself, nobody pressed reload",
+   "pass": true,
+   "by": "Kartaan Control"
+  },
+  {
+   "what": "HP: MCP connection after the reload",
+   "result": "dispatch_status answered through the Bridge after the reload, so the MCP switch stayed on",
+   "pass": true,
+   "by": "Kartaan Control"
+  },
+  {
+   "what": "HP: dispatch_settings carries business_name",
+   "result": "field business_name present and empty; due_within_days meesho 5 / flipkart 1; flipkart_mark_rtd after_yes",
+   "pass": true,
+   "by": "Kartaan Control"
   }
  ],
  "not_tried": [
   {
-   "what": "Amazon walk on a signed-in Amazon page (read Unshipped, slot list)",
-   "why": "the test profile has no Amazon seller sign-in, and his account is not used by this run; needs Control (HP/Bridge or a signed-in Dell profile)"
+   "what": "Amazon walk on a signed-in Amazon page",
+   "why": "waits on round R943-D15P"
   },
   {
    "what": "Page 3 (feeds, label download)",
    "why": "copy not yet given"
   },
   {
-   "what": "Real print through the Cropper, the notification as seen on screen, self-reload, AI switch kept after reload, MCP business_name through the Bridge",
-   "why": "not reachable from this test profile; MCP covered by test-ai-drive only"
+   "what": "Real HP try still needed: set business_name through the Bridge (set, read back, clear), and one pop-up read on screen with the name",
+   "why": "HP only showed the field present and empty; setting it and seeing a KD pop-up with a name there was not done"
+  },
+  {
+   "what": "Real print through the Cropper",
+   "why": "not reachable from the test profile"
   }
  ],
- "overall": "PARTIAL: everything tried PASSED; the Amazon walk and page 3 are NOT tried, so this is not the PASS the release needs"
+ "overall": "PARTIAL: everything tried PASSED (Dell Chrome + HP self-reload, MCP kept, business_name field present); Amazon walk, page 3, business_name set through the Bridge and a real print are NOT tried, so this is not yet the PASS the release needs"
 }
