@@ -38,7 +38,7 @@ global.chrome = {
     create: async (id, o) => { if (!o.message) throw new Error('a notification needs a message'); const k = id || 'plain' + said.length; said.push({ id: k, ...o }); live[k] = o; },
     onButtonClicked: { addListener: f => { handlers.button = f; } },
   },
-  action: { setBadgeText: async o => { badge.text = o.text; }, setBadgeBackgroundColor: async () => {} },
+  action: { setBadgeText: async o => { badge.text = o.text; }, setBadgeBackgroundColor: async o => { badge.color = o.color; } },
   tabs: { query: async () => reloadable, reload: async id => { reloaded.push(id); }, create: async o => { tabs.push(o.url); }, remove: async () => {}, onRemoved: { addListener() {}, removeListener() {} } },
 };
 const B = require('../cropper-bridge.js');
@@ -833,6 +833,9 @@ async function check(name, fn) {
       idleActive = true; bridgeImpl = async () => answer(['A']); await P.printRetry('meesho'); assert.deepStrictEqual(reloaded, [], 'no page is reloaded while he uses the computer');
       idleActive = false; store.kcPrintStop.meesho = { ...store.kcPrintStop.meesho, retrying: true }; delete store.kcPrintRun_meesho; P.printSources.meesho = async () => ({ files: [], orderIds: [] });
       await P.printRetry('meesho'); assert.ok(!(store.kcPrintStop || {}).meesho, 'a new try that stops with nothing to print clears the old stop');
+      await setup(); reloadable.push({ id: 41 }); reloaded.length = 0; await P.printRetry('meesho'); assert.deepStrictEqual(reloaded, [], 'a retry with no stop kept does nothing');
+      store.kcPrintStop = { meesho: { at: T(15, 18, 0), text: 'x', when: 1, tries: 1, retrying: true } }; store.kcPrintRun_meesho = { at: T(15, 18, 0) }; await P.printRetry('meesho'); assert.deepStrictEqual(reloaded, [], 'a retry while a print is going or waiting does nothing'); assert.ok(store.kcPrintStop.meesho, 'and keeps the stop');
+      store.kcPrintStop = { meesho: { at: T(15, 18, 0), text: 'x', when: 1, tries: 1, retrying: false } }; handlers.changed({ kcPrintStop: {} }, 'local'); await settle(); assert.strictEqual(badge.color, '#B3261E', 'the mark is red');
     } finally { global.setTimeout = real; reloadable.length = 0; idleActive = false; }
   });
   await check('R981 review: the one-order test never drops or writes over kept Flipkart labels; ones over 2 days old are said', async () => {
