@@ -3,6 +3,10 @@
 Newest first. Every released version has an entry here — the repository refuses a
 change whose version is not listed.
 
+## 1.8.26 — 24 December 2026
+
+**Descriptions behind (i) on the Tools tab too.** The description of each tool tile, and the intro of the MCP card, now show only when its (i) is pressed.
+
 ## 1.8.25 — 24 December 2026
 
 **Tidier Printing tab.** Every explanation on the Printing tab is now behind an (i) button. Once the business name is saved its box leaves the Printing tab; the name and a Change button are on the Tools tab. In the Amazon box, Lowest weight and Saved package share one row, and no empty space is left between the last field and Print now. **Update check.** Dispatch looks for a new build as soon as Chrome starts, and `dispatch_status` shows `update_waiting` (what a new build is waiting for) when it cannot load yet.

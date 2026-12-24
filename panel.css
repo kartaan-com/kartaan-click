@@ -367,7 +367,7 @@ body {
 .n .l { color: var(--text-muted); }
 .n .v { grid-column: 2 / -1; }
 .n .rd { grid-column: 2 / -1; display: flex; flex-direction: column; gap: 4px; }
-.n .i { border: 0; background: none; color: var(--text-muted); font-size: 14px; padding: 0 2px; cursor: pointer; }
+.p-title .i, .p-platform-name .i, .p-row .i, .n .i { border: 0; background: none; color: var(--text-muted); font-size: 14px; padding: 0 2px; cursor: pointer; }
 .n .a { grid-row: -2 / -1; align-self: end; margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--border); display: grid; grid-template-columns: 1fr; gap: 8px; }
 @media (max-width: 900px) { .p-grid:has(.n) { grid-template-columns: 1fr; } .n { grid-row: auto; grid-template-rows: none; } .n .a { grid-row: auto; } }
 .n .a .k-button { padding-left: 6px; padding-right: 6px; }

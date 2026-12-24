@@ -352,6 +352,10 @@ async function acceptingTab() {
   for (const [i, words] of [[0, /Status.*Label Cropper/], [2, /Let it accept orders for me.*What it accepted for you/], [3, /Portal check-ins.*What the rounds did/], [4, /Copy product details/]]) {
     p.tabs[i].click(); assert.match(p.shown(), words); assert.doesNotMatch(p.shown(), /Printing, by platform/); assert.strictEqual(on(), p.tabs[i].textContent);
   }
+  // D2100: on the Tools tab a description is hidden until its (i) is pressed
+  { p.tabs[4].click(); const tile = [...p.d.querySelectorAll('.p-platform')].find(t => /Copy product details/.test(t.textContent)), note = tile.querySelector('.p-note'), i = tile.querySelector('.p-platform-name button');
+    assert.ok(note.hidden && i.textContent === 'ⓘ'); i.click(); assert.ok(!note.hidden); i.click(); assert.ok(note.hidden);
+    const ai = [...p.d.querySelectorAll('.p-platform')].find(t => /Use Dispatch from your AI/.test(t.textContent)), list = ai.querySelector('ul'); assert.ok(list.hidden, 'the intro of the MCP card is behind its (i)'); }
   const dot = () => p.tabs[1].classList.contains('p-tab--dot');
   assert.ok(dot(), 'a platform with print times and no cutoff marks the Printing tab');
   assert.match(p.box('Flipkart').textContent, /Print timesAdd09:00/);

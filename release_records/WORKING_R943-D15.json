@@ -86,6 +86,12 @@
    "result": "pass in tests and in the drawn panel; NOT yet tried in a real Chrome profile or on the HP (Profile 19's reason is unknown until its version and open times are read)",
    "pass": true,
    "by": "R943-D15 run 3"
+  },
+  {
+   "what": "1.8.26: Tools tab tile descriptions and the MCP card intro behind (i) (D2100 gap)",
+   "result": "pass in test-panel-page (hidden until the (i) is pressed, hidden again on a second press); all test files pass except test-fk-walk, not rerun; not yet tried on a real profile",
+   "pass": true,
+   "by": "R943-D15 run 3"
   }
  ],
  "not_tried": [

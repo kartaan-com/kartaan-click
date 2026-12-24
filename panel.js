@@ -12,7 +12,9 @@ const el = (tag, cls, text, kids) => {
 };
 const state = (text, mode) => el('span', 'p-state' + (mode ? ' p-state--' + mode : ''), text);
 const button = (text, cls, fn) => { const b = el('button', 'k-button ' + cls, text); b.type = 'button'; b.addEventListener('click', fn); return b; };
-const tile = (name, note, kids) => el('div', 'p-platform', null, [el('div', 'p-platform-name', name), ...(note ? [el('p', 'p-note', note)] : []), ...kids]);
+// D2100: a description is never on the page itself: an (i) beside the name shows or hides it.
+const withInfo = (name, node) => { node.hidden = true; return [el('div', 'p-platform-name', name + ' ', [button('ⓘ', 'i', () => { node.hidden = !node.hidden; })]), node]; };
+const tile = (name, note, kids) => el('div', 'p-platform', null, [...(note ? withInfo(name, el('p', 'p-note', note)) : [el('div', 'p-platform-name', name)]), ...kids]);
 const store = keys => chrome.storage.local.get(keys);
 const STOP_HINT = 'It only works while a recording is actually running.';
 
@@ -68,8 +70,7 @@ function aiCard() {
   const list = items => el('ul', 'p-list', null, items.map(t => el('li', '', t)));
   const draw = st => {
     const v = aiCardView(st); box.textContent = '';
-    box.appendChild(el('div', 'p-platform-name', 'Use Dispatch from your AI'));
-    box.appendChild(list(v.intro));
+    box.append(...withInfo('Use Dispatch from your AI', list(v.intro)));
     if (v.head) box.appendChild(el('div', v.headMode === 'on' ? 'p-state p-state--yes' : 'p-platform-name', v.head));
     if (v.bullets.length) box.appendChild(list(v.bullets));
     for (const l of v.links) { const a = el('a', '', 'Download ' + l.words + ': ' + l.url); a.href = 'https://' + l.url; a.target = '_blank'; a.rel = 'noopener'; box.appendChild(el('p', 'p-note', null, [a])); }
