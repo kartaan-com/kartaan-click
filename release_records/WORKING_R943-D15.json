@@ -92,6 +92,12 @@
    "result": "pass in test-panel-page (hidden until the (i) is pressed, hidden again on a second press); all test files pass except test-fk-walk, not rerun; not yet tried on a real profile",
    "pass": true,
    "by": "R943-D15 run 3"
+  },
+  {
+   "what": "HP: a real Meesho print through the Label Cropper on 1.8.26 (Control, 24 Dec, via the Bridge, connection 4ee744fb); second profile also connected (bridge_status lists two Dispatch connections)",
+   "result": "PASS: the run at 22:56 printed 1 label and the seller confirmed it came out of the printer",
+   "pass": true,
+   "by": "Kartaan Control"
   }
  ],
  "not_tried": [
@@ -105,12 +111,8 @@
   },
   {
    "what": "One KD pop-up with the business name read on screen on the HP",
-   "why": "needs a real pop-up; the title is proved only through kdTitle() in the Dell try"
-  },
-  {
-   "what": "Real print through the Cropper",
-   "why": "not reachable from the test profile"
+   "why": "needs a real pop-up; business_name is empty on both HP profiles, so the name pop-up is not checked; the title is proved only through kdTitle() in the Dell try"
   }
  ],
- "overall": "PARTIAL: everything tried PASSED (Dell Chrome; HP self-reload to 1.8.23 and 1.8.24, MCP kept, business_name set, read after 5 s and cleared after the fix). NOT tried: a KD pop-up with the name on screen, the Amazon walk (R943-D15P), page 3, a real print through the Cropper, so this is not yet the PASS the release needs"
+ "overall": "PARTIAL: everything tried PASSED (Dell Chrome; HP self-reload 1.8.23 to 1.8.26, MCP kept, business_name set/read/clear, a real Meesho print on 1.8.26, two profiles connected). NOT tried: a KD pop-up with a name on screen, the Amazon walk (R943-D15P), page 3, so this is not yet the PASS the release needs"
 }
