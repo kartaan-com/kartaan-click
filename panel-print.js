@@ -40,6 +40,18 @@ function cutoffWith(time, min) {
   return { cutoff: { time, remindMin: Number(m) } };
 }
 
+// R944: the cutoff in words beside its box, and the question a time from 00:00 to 05:59 gets before it is saved.
+function dayPart(t) {
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(t || '')) return '';
+  const m = Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
+  return '= ' + t + ', ' + (m === 0 ? 'at midnight' : m < 360 ? 'at night' : m < 720 ? 'in the morning' : m === 720 ? 'at noon' : m < 1020 ? 'in the afternoon' : 'in the evening');
+}
+function nightAsk(name, t) {
+  if (!dayPart(t) || t >= '06:00') return '';
+  const mid = t === '00:00', when = mid ? 'at midnight' : 'at night';
+  return name + ': ' + t + ' is ' + when + '. If you meant ' + (mid ? 'noon, pick 12:00 PM' : 'the afternoon, pick ' + (t < '01:00' ? '12' + t.slice(2) : t) + ' PM') + '. To keep ' + t + ' ' + when + ', press Save again.';
+}
+
 // The cropper line: what the last run that reached it found. It is not asked about by itself: nothing is sent to it except to make labels.
 function cropperView(log) {
   const e = (log || []).find(x => x && x.bridge);
@@ -66,4 +78,4 @@ function recordLine({ waiting, why, off, allowed, other }, used) {
 // The runs list, newest first, as table rows: marked when the Label Cropper did not answer.
 const logRows = log => (log || []).filter(e => e && e.text).map(e => ({ ts: e.ts, platform: e.p.charAt(0).toUpperCase() + e.p.slice(1), text: e.text, bad: !!e.bridge && e.bridge !== 'ok' }));
 
-if (typeof module !== 'undefined') module.exports = { cutoffWith, platformView, addTime, removeTime, cropperView, reloadView, recordLine, logRows, PRINT_MODE_LABELS };
+if (typeof module !== 'undefined') module.exports = { cutoffWith, dayPart, nightAsk, platformView, addTime, removeTime, cropperView, reloadView, recordLine, logRows, PRINT_MODE_LABELS };

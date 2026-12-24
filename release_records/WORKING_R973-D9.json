@@ -1,0 +1,33 @@
+{
+ "record": "working",
+ "code": "R973-D9",
+ "commit": "f47922cde447b65f7c492395b346f04e6bb1ce7e",
+ "run_at": "2026-12-24",
+ "tool": "Tries on the HP by Kartaan Control through the Bridge. f47922c files and a new stamp copied 08:06 (24 Dec). Earlier real runs were on the 22:25 (23 Dec) 1.8.21 copy (cd3f34e). Source: Control's report to the R973-D9 builder session, 24 Dec ~08:3x.",
+ "invoked_as": "Control: copy the build and make-stamp on the HP; dispatch_status and dispatch_settings through the Bridge",
+ "ran_by": "Kartaan Control (HP tries); recorded by the R973-D9 builder session (Opus 5.5)",
+ "result": "PASS",
+ "tried": [
+  {
+   "what": "f47922c loads by itself on profile 5064a9c0",
+   "result": "reloaded (new connection 00e31ff8): dispatch_status version 1.8.21, no open questions",
+   "pass": true
+  },
+  {
+   "what": "dispatch_settings reads the settings through the Bridge (MCP)",
+   "result": "due_within_days meesho 5, flipkart 1, flipkart_mark_rtd \"after_yes\"",
+   "pass": true
+  },
+  {
+   "what": "A real Flipkart print with Mark RTD after his Yes (the default), on the 22:25 copy",
+   "result": "Flipkart 01:33 printed 1, his Yes, Mark RTD pressed 1 of 1 at 01:57",
+   "pass": true
+  }
+ ],
+ "not_seen": [
+  "Profile e7527434 (7901ecaa) still on the 22:25 1.8.21 copy, not reloaded yet",
+  "An accept run using due-within on the new files",
+  "Silent print while Mark RTD runs with \"right after printing\" on (the setting is after_yes)",
+  "The old-history key scan (S4)"
+ ]
+}

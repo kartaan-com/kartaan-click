@@ -96,5 +96,10 @@ const bulkPage = (label, rows) => page(chips + tickBox + '<table><tbody><tr><td>
     W.fkCatchMain('t', 1000); URL.createObjectURL(new B()); URL.createObjectURL(new B()); await new Promise(r => real(r, 20));
     Object.assign(global, had); assert.strictEqual(posted.length, 1); }
   ok('two files made at once for one press: one is handed back');
+  { const had = { chrome: global.chrome }, out = [{ base64: 'JVBERg==' }]; global.chrome = { downloads: { download: async () => 1 } };
+    const after = W.fkwIo.after(1, 1); assert.match(await after(out), /Mark RTD is pressed only when you answer Yes\.$/); assert.ok(!/answer Yes/.test(await after(out, { rtd: true })));
+    global.chrome = { downloads: { download: async () => { throw new Error('full'); } } }; assert.match(await after(out), /answer Yes\.$/); assert.ok(!/answer Yes/.test(await after(out, { rtd: true })));
+    Object.assign(global, had); }
+  ok('the ready-copy words leave out "only when you answer Yes" when Mark RTD is pressed straight after printing');
   finished = true; console.log(n + ' checks passed'); process.exit(0);
 })().catch(e => { console.error('FAILED', e); process.exit(1); });

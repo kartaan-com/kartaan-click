@@ -598,6 +598,47 @@ async function check(name, fn) {
     assert.deepStrictEqual(await answerFrom(yes), { ok: false, reason: 'That print is already answered.' }); assert.strictEqual(marks.length, 1);
     delete global.fkwMarkAfterYes;
   });
+  await check('R967: Mark RTD "straight after printing" is pressed once, at the print; a Yes only marks printed, a No says to print from Downloads', async () => {
+    for (const [got, press] of [[true, 'Mark RTD pressed on 1 of 1 order(s).'], [true, 'Mark RTD NOT pressed: the page did not answer.'], [true, 'Mark RTD pressed on 1 of 2 order(s).'], [false, 'Mark RTD pressed on 1 of 1 order(s).'], [false, 'Mark RTD NOT pressed: the page did not answer.']]) {
+      const marks = [], list = []; global.fkwMarkAfterYes = async job => { marks.push(job); return press; }; global.kcOrdersNote = async (p, ids, f) => { list.push(Object.keys(f)[0]); };
+      await setup(['18:00'], ['flipkart']); let opt;   // chosen while the run fetches its labels: read at the press, not at the run's start
+      P.printSources.flipkart = async () => { store.kcPrintTimes.flipkart.rtd = 'print'; return { files: [{ name: 'l.pdf', base64: 'JVBERg==' }], markJob: { before: [], labels: 1 }, afterPrint: async (o, x) => { opt = x; return ''; } }; }; bridgeImpl = async () => answer(['A']);
+      await main('flipkart', T(15, 18, 0)); assert.strictEqual(opt.rtd, true, 'the Flipkart step knows Mark RTD is pressed now');
+      assert.match(Q('flipkart').msg, /Mark RTD is pressed straight after printing; check Flipkart > Pending RTD/); assert.ok(!/Yes also presses/.test(Q('flipkart').msg), 'the pop-up does not promise a press on Yes');
+      assert.strictEqual(marks.length, 1, 'pressed at the print'); assert.strictEqual(marks[0].late, false); assert.strictEqual(Q('flipkart').mark, undefined); assert.strictEqual(Q('flipkart').rtdSaid, press);
+      assert.ok(store.kcPrintLog.some(e => /Pressing Mark RTD now, straight after printing; if no line follows/.test(e.text)), 'said before the press');
+      assert.ok(store.kcPrintLog.some(e => e.text === 'Straight after printing: ' + press));
+      assert.deepStrictEqual(list, /1 of 1/.test(press) ? ['made', 'rtd'] : ['made'], 'RTD on the order list only when every order was pressed');
+      assert.match(askNo('flipkart', Q('flipkart')), /^Straight after printing: Mark RTD /, 'the question says what was done');
+      const r = await answerFrom({ platform: 'flipkart', print: String(Q('flipkart').at), got });
+      assert.strictEqual(r.ok, true); assert.strictEqual(marks.length, 1, 'never pressed twice');
+      if (got) { assert.deepStrictEqual(await marked('flipkart', ['A']), ['A']); assert.strictEqual(said.some(s => JSON.stringify(s).includes('Press it yourself on Flipkart > Pending RTD for any order still there')), !/1 of 1/.test(press), 'a Yes after a press that did not finish says so'); }
+      else assert.ok(said.some(s => JSON.stringify(s).includes('Not marked as printed. Straight after printing: ' + press + ' Every order on Flipkart')), JSON.stringify(said));
+      delete global.fkwMarkAfterYes; delete global.kcOrdersNote;
+    }
+    { const marks = []; global.fkwMarkAfterYes = async job => { marks.push(job); return 'x'; };   // 'box': nothing is on paper until he presses Print, so it waits for his Yes
+      await setup(['18:00'], ['flipkart']); store.kcPrintTimes.flipkart.rtd = 'print'; store.kcPrintTimes.flipkart.mode = 'box';
+      P.printSources.flipkart = async () => ({ files: [{ name: 'l.pdf', base64: 'JVBERg==' }], markJob: { before: [], labels: 1 } }); bridgeImpl = async () => answer(['A']);
+      await main('flipkart', T(15, 18, 0)); assert.strictEqual(marks.length, 0, 'not pressed before he prints'); assert.ok(Q('flipkart').mark); assert.strictEqual(Q('flipkart').rtd, undefined);
+      delete global.fkwMarkAfterYes; }
+    const marks = []; global.fkwMarkAfterYes = async job => { marks.push(job); return 'x'; };
+    await setup(['18:00'], ['flipkart']); store.kcPrintTimes.flipkart.rtd = 'print'; bridgeImpl = async () => ({ ok: false, reason: 'busy' });
+    P.printSources.flipkart = async () => ({ files: [{ name: 'l.pdf', base64: 'JVBERg==' }], markJob: { before: [], labels: 1 } });
+    await main('flipkart', T(15, 18, 0)); assert.strictEqual(marks.length, 0, 'a print that did not reach the printer presses nothing');
+    await setup(['18:00'], ['flipkart']); P.printSources.flipkart = async () => ({ files: [{ name: 'l.pdf', base64: 'JVBERg==' }], markJob: { before: [], labels: 1 } }); bridgeImpl = async () => answer(['A']);
+    await main('flipkart', T(15, 18, 0)); assert.strictEqual(marks.length, 0, 'the default waits for his Yes'); assert.ok(Q('flipkart').mark);
+    delete global.fkwMarkAfterYes;
+  });
+  await check('R967 review: "Yes, got them all" over a print pressed straight after printing and one waiting for the Yes puts RTD on the list for the second', async () => {
+    const list = []; global.kcOrdersNote = async (p, ids, f) => { list.push([ids.join(), Object.keys(f)[0]]); }; let calls = 0; global.fkwMarkAfterYes = async () => calls++ ? 'Mark RTD pressed on 1 of 1 order(s).' : 'Mark RTD NOT pressed: the page did not answer.';   // the early press fails
+    await setup(['13:00', '18:00'], ['flipkart']); store.kcPrintTimes.flipkart.rtd = 'print';
+    P.printSources.flipkart = async () => ({ files: [{ name: 'l.pdf', base64: 'JVBERg==' }], markJob: { before: [], labels: 1 } }); bridgeImpl = async () => answer(['A']);
+    await main('flipkart', T(15, 13, 0)); store.kcPrintTimes.flipkart.rtd = 'yes'; bridgeImpl = async () => answer(['B']); await main('flipkart', T(15, 18, 0));
+    assert.strictEqual(store.kcPrintAsks_flipkart.length, 2); list.length = 0; await click(idOf('flipkart'), 0);
+    assert.deepStrictEqual(list.filter(x => x[1] === 'rtd'), [['B', 'rtd']], JSON.stringify(list));
+    assert.ok(store.kcPrintLog.some(e => /got them\. Marked as printed\. Mark RTD pressed on 1 of 1 order\(s\)\. Straight after printing: Mark RTD NOT pressed/.test(e.text)), 'the press made on the Yes is said, and the early one that failed');
+    delete global.kcOrdersNote; delete global.fkwMarkAfterYes;
+  });
   await check('R975: the panel and the pop-up answered at the same moment: one answer counts', async () => {
     await setup(); await main('meesho', T(15, 18, 0)); const id = idOf('meesho'), print = String(Q('meesho').at);
     handlers.button(id, 0); const r = await answerFrom({ platform: 'meesho', print, got: false }); await settle();

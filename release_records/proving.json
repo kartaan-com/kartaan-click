@@ -1,27 +1,26 @@
 {
  "record": "proving",
- "commit": "b5a94e60f344eb289bc7b2b5a17887b8197b4704",
- "run_at": "2026-12-22",
- "tool": "A line-removal helper (each changed program line taken out alone in a throwaway copy, that file's checks must go red) run through tools/proving_gate.py, base v1.8.15",
- "invoked_as": "proving_gate.py here R1061-D2-3 kartaan-click e6e1506 -- node D:/Kartaan/work/r1061-d2-3-prove/prove.js D:/Kartaan/work/r1061-d2-3 v1.8.15 <work> <out> 3 (12 min); the commit named here has the same program as e6e1506: after it only the working and asks records were added or changed",
- "ran_by": "R1061-D2-3 builder session (Opus 5.5)",
+ "commit": "ae0a9b48c6a524929dcfd8b8449b1cb3e9483029",
+ "run_at": "2026-12-24",
+ "tool": "A line-removal helper (each changed program line taken out alone in a throwaway copy, that file's checks must go red) run through tools/proving_gate.py, base v1.8.18 (origin/main 6bf6488)",
+ "invoked_as": "proving_gate.py here R973-D9 kartaan-click f47922c -- node D:/Kartaan/work/r973-d9-prove/prove.js D:/Kartaan/work/r943-d15 origin/main <work> <out> 3 (4 min); the commit named here has the same program as f47922c: after it only release records and one check (tools/test-panel-page.js) were added or changed",
+ "ran_by": "R973-D9 builder session (Opus 5.5)",
  "found": [
-  "78 faults tried, 76 turned a check red, 2 survived (written below with why). 32 lines cannot be removed alone (the file no longer reads), 28 are blank or comment lines.",
-  "The run before, on 44ecc7e, had 8 survivors: ai-drive.js:153 and :181, background.js:785, print-flow.js:330 and :333 got checks in e6e1506 (each taken out by hand, the check went red; red in this run); turn.js:14 was a repeat of a check its callers make and was taken out.",
-  "Earlier runs: da08895 (before the review fixes) and 97997ad (stopped by a fault that printed for ever; the helper now counts output as it goes)."
+  "70 faults tried, 68 turned a check red, 2 survived (written below with why). 18 lines cannot be removed alone (the file no longer reads), 17 are blank or comment lines.",
+  "panel-print-ui.js:30 got a check after the run: tools/test-panel-page.js now saves 02:00, then 14:00, then 02:00 again and must be asked again; with the line taken out by hand the check goes red."
  ],
  "survivors": [
   {
-   "file": "background.js",
-   "line": 784,
-   "text": "if (typeof turnHold !== 'function') return runCheckinRoundRun(force, waitNote);",
-   "why": "Safety fallback: turn.js is loaded inside a try (background.js importScripts); if it ever fails to load, rounds run by Dispatch's own rules instead of stopping. Every check loads turn.js, so the line is never reached there; taking it out only matters when the file is missing."
+   "file": "panel-accept.js",
+   "line": 50,
+   "text": "hint('ⓘ How soon due', 'Each portal has its own number. ...')",
+   "why": "Screen words only (the hint's text); no check holds words (Rule 34), he checks them himself."
   },
   {
-   "file": "turn.js",
-   "line": 1,
-   "text": "'use strict';",
-   "why": "Language mode only; the file behaves the same with it out."
+   "file": "panel-print-ui.js",
+   "line": 30,
+   "text": "delete nightAsked[p];",
+   "why": "Survived in this run; a check was added after it (see found), red without the line."
   }
  ]
 }

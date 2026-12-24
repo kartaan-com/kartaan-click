@@ -45,9 +45,9 @@ function acceptTabNodes() {
       labelled(tick('autoOnlyTicked'), 'Only the SKUs I have ticked (strongly recommended)'), withId(el('span', 'p-row'), 'autoCounts')]),
     hint('ⓘ How to tick SKUs', 'You tick them on the portal’s own orders page, in the Kartaan Dispatch box there: press Scan SKUs, tick the ones you are happy to take on, put a number beside any you want a daily limit on, then press Save ticks. With this box ticked and nothing ticked there, nothing is accepted — which is the safe way round. Untick this box and, while nothing is ticked, it will accept any SKU. Beside each SKU there is also a never box: a SKU marked never is never taken, and if you use only never (nothing ticked) everything else is accepted.'),
     withId(el('span', 'p-state p-state--no'), 'autoWarn'),
-    el('div', 'p-row', null, [el('span', 'p-label', 'How soon due'), el('span', '', 'Accept orders due within'), num('autoDays', 0, 30), el('span', '', 'day(s)'),
+    el('div', 'p-row', null, [el('span', 'p-label', 'How soon due'), el('span', '', 'Accept orders due within'), num('autoDaysMeesho', 0, 30), el('span', '', 'day(s) on Meesho,'), num('autoDaysFlipkart', 0, 30), el('span', '', 'day(s) on Flipkart'),
       labelled(tick('autoBreached'), 'Also accept orders already past their date')]),
-    hint('ⓘ How soon due', '0 means only what is due today. 1 means today and tomorrow. An order due further out is left for later — there is no reason to take on next week’s deadline today. The ones already past their date are usually the urgent ones.'),
+    hint('ⓘ How soon due', 'Each portal has its own number. 0 means only what is due today. 1 means today and tomorrow. An order due further out is left for later — there is no reason to take on next week’s deadline today. The ones already past their date are usually the urgent ones. Amazon has no number here: Dispatch does not accept Amazon orders.'),
     el('div', 'p-row', null, [el('span', 'p-label', 'Limits'), el('span', '', 'Never more than'), num('autoMax', 1, 500, 'no limit'),
       el('span', '', 'in one go, and no more than'), num('autoMaxDay', 1, 2000, 'no limit'), el('span', '', 'per portal per day')]),
     hint('ⓘ Limits', 'Leave a box blank for no limit. The daily one is the important one: a round happens every 20 to 60 minutes, so "no more than 20 in one go" on its own would still be several hundred a day. The daily number counts every order accepted on that portal since this morning, including SKUs you left without a limit of their own, and it starts again each day.'),
@@ -71,7 +71,8 @@ function fillAuto(s) {
   $('autoMeesho').checked     = !!s.sites.meesho;
   $('autoOnlyTicked').checked = !!s.onlyTickedSkus;
   $('autoBreached').checked   = !!s.includeBreached;
-  $('autoDays').value         = String(s.dueWithinDays);
+  oldDays = s.dueWithinDays;   // R973: the older single number, kept as each portal's fallback
+  for (const p of ['meesho', 'flipkart']) $('autoDays' + nameOf(p)).value = String(Number.isFinite((s.dueDays || {})[p]) ? s.dueDays[p] : s.dueWithinDays);
   $('autoMax').value          = (Number.isFinite(s.maxPerRound) ? String(s.maxPerRound) : '');
   $('autoMaxDay').value       = (Number.isFinite(s.maxPerDay) ? String(s.maxPerDay) : '');
 }
@@ -79,8 +80,9 @@ function fillAuto(s) {
 // A typed number can be blank, negative or nonsense, and every one of these ends
 // up deciding whether a real order gets accepted. So each is straightened out
 // here and the safe value is what a bad one falls back to — never the other way.
+let oldDays = AUTO_DEFAULTS.dueWithinDays;
 function collectAuto() {
-  const days = parseInt($('autoDays').value, 10);
+  const days = p => { const d = parseInt($('autoDays' + nameOf(p)).value, 10); return Number.isFinite(d) && d >= 0 ? Math.min(d, 30) : AUTO_DEFAULTS.dueWithinDays; };
   const max  = parseInt($('autoMax').value, 10);
   const perDay = parseInt($('autoMaxDay').value, 10);
   return {
@@ -91,9 +93,10 @@ function collectAuto() {
     },
     onlyTickedSkus:  $('autoOnlyTicked').checked,
     includeBreached: $('autoBreached').checked,
+    dueWithinDays:   oldDays,
     // 0 is a real answer here — "only what is due today" — so it is checked for
     // being a number rather than for being truthy.
-    dueWithinDays:   Number.isFinite(days) && days >= 0 ? Math.min(days, 30) : AUTO_DEFAULTS.dueWithinDays,
+    dueDays:        { meesho: days('meesho'), flipkart: days('flipkart') },
     maxPerRound:     Number.isFinite(max)  && max  > 0  ? Math.min(max, 500) : null,
     maxPerDay:       Number.isFinite(perDay) && perDay > 0 ? Math.min(perDay, 2000) : null,
   };

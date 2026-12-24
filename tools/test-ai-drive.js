@@ -1,7 +1,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
-const { aiCall } = require('../ai-drive.js');
+const { aiCall, AI_TOOLS } = require('../ai-drive.js');
 
 const AI_OFF = 'Dispatch\'s "Let my AI run Dispatch" switch is off. Ask the seller to turn it on in the Dispatch panel, Tools tab.';
 const iso = v => new Date(v).toISOString();
@@ -370,11 +370,11 @@ function boot(options = {}) {
       const env = boot(); await settle();
       assert.strictEqual(env.ports.length, 1); assert.strictEqual(env.ports[0].host, 'com.kartaan.bridge');
       const hello = env.ports[0].posted[0];
-      assert.deepStrictEqual(Object.keys(hello), ['tool', 'profile']); assert.strictEqual(hello.tool, '__hello');
+      assert.deepStrictEqual(Object.keys(hello), ['tool', 'profile', 'tools']); assert.strictEqual(hello.tool, '__hello'); assert.deepStrictEqual(hello.tools, AI_TOOLS, 'Dispatch brings its tools (Bridge 0.1.7)');
       assert.match(hello.profile, UUID); assert.ok(hello.profile.length <= 60 && !/[\u0000-\u001f\u007f]/.test(hello.profile));
       assert.strictEqual(env.localData.kcProfileId, hello.profile);
       const again = boot({ localData: env.localData }); await settle();
-      assert.deepStrictEqual(again.ports[0].posted[0], { tool: '__hello', profile: hello.profile }, 'the same profile id after a reload');
+      assert.deepStrictEqual(again.ports[0].posted[0], { tool: '__hello', profile: hello.profile, tools: AI_TOOLS }, 'the same profile id after a reload');
       assert.ok(env.alarmCreates.some(a => a.name === 'kcAiTick' && a.info.periodInMinutes === 1), 'the one-minute alarm runs with the switch off too');
       const other = boot(); await settle();
       assert.notStrictEqual(other.ports[0].posted[0].profile, hello.profile, 'another Chrome profile makes its own id');
@@ -545,6 +545,30 @@ function boot(options = {}) {
         const b = act(); const r = await aiCall(b.deps, 'click_set_cutoff', bad);
         assert.strictEqual(r.ok, false, JSON.stringify(bad)); assert.deepStrictEqual(b.calls, []);
       }
+      // R944: 00:00 to 05:59 needs at_night true, as the panel's second Save; a night time already saved is not asked again
+      for (const [t, says] of [['02:00', '02:00 is at night. If the seller means the afternoon, send 14:00; if night is right, send it again with at_night true.'], ['00:00', '00:00 is at midnight. If the seller means noon, send 12:00; if night is right, send it again with at_night true.'], ['05:59', /send 17:59;/]]) {
+        const n = act(); const r = await aiCall(n.deps, 'dispatch_set_cutoff', { platform: 'meesho', time: t, remind_min: 5 });
+        assert.strictEqual(r.ok, false); if (typeof says === 'string') assert.strictEqual(r.error, says); else assert.match(r.error, says); assert.deepStrictEqual(n.calls, []);
+        const y = act(); assert.strictEqual((await aiCall(y.deps, 'dispatch_set_cutoff', { platform: 'meesho', time: t, remind_min: 5, at_night: true })).ok, true); assert.strictEqual(y.calls.length, 1);
+      }
+      for (const t of ['06:00', '12:00', '14:00']) assert.strictEqual((await aiCall(act().deps, 'dispatch_set_cutoff', { platform: 'meesho', time: t, remind_min: 5 })).ok, true, t);
+      const kept = act({ saved: async () => ({ kcCutoff: { meesho: { time: '02:00', remindMin: 30 } } }) }); assert.strictEqual((await aiCall(kept.deps, 'dispatch_set_cutoff', { platform: 'meesho', time: '02:00', remind_min: 10 })).ok, true, 'the night time already saved, a new reminder');
+      assert.strictEqual((await aiCall(act().deps, 'dispatch_set_cutoff', { platform: 'meesho', time: '2', remind_min: 5, at_night: true })).error, 'time must be HH:MM, 24-hour.');
+    }
+    {   // R973 + R967: dispatch_settings reads and sets what the panel does, with its checks; only what is given changes
+      const st = (acc, pt) => { const z = act({ saved: async () => ({ kcAutoAccept: acc, kcPrintTimes: pt }), putAccept: async o => z.calls.push(['accept', o]), putPrintTimes: async o => z.calls.push(['times', o]) }); return z; };
+      let z = st(undefined, undefined);
+      assert.deepStrictEqual((await aiCall(z.deps, 'dispatch_settings', {})).result, { due_within_days: { meesho: 1, flipkart: 1 }, flipkart_mark_rtd: 'after_yes' }); assert.deepStrictEqual(z.calls, [], 'reading changes nothing');
+      z = st({ enabled: true, dueWithinDays: 2 }, { flipkart: { times: ['09:00'] } });
+      assert.deepStrictEqual((await aiCall(z.deps, 'dispatch_settings', { due_within_meesho: 3 })).result, { due_within_days: { meesho: 3, flipkart: 2 }, flipkart_mark_rtd: 'after_yes' }, 'the older single number carries over to the other portal');
+      assert.deepStrictEqual(z.calls, [['accept', { enabled: true, dueWithinDays: 2, dueDays: { meesho: 3, flipkart: 2 } }]]);
+      z = st({ dueDays: { meesho: 0, flipkart: 4 } }, { flipkart: { times: ['09:00'], mode: 'box' } });
+      assert.deepStrictEqual((await aiCall(z.deps, 'dispatch_settings', { flipkart_mark_rtd: 'after_print' })).result, { due_within_days: { meesho: 0, flipkart: 4 }, flipkart_mark_rtd: 'after_print' });
+      assert.deepStrictEqual(z.calls, [['times', { flipkart: { times: ['09:00'], mode: 'box', rtd: 'print' } }]], 'the print times and mode stay');
+      for (const bad of [{ due_within_meesho: 31 }, { due_within_flipkart: -1 }, { due_within_meesho: 1.5 }, { due_within_meesho: '2' }, { flipkart_mark_rtd: 'now' }]) {
+        z = st({}, {}); assert.strictEqual((await aiCall(z.deps, 'dispatch_settings', bad)).ok, false, JSON.stringify(bad)); assert.deepStrictEqual(z.calls, []);
+      }
+      const off = act({}, { on: false }); assert.deepStrictEqual(await aiCall(off.deps, 'dispatch_settings', { due_within_meesho: 3 }), { ok: false, error: AI_OFF });
     }
     {
       const a = act();
@@ -559,6 +583,20 @@ function boot(options = {}) {
       const cn = act({ checkinNow: async () => ({ ok: false, reason: 'Check-ins are off.' }) });
       assert.deepStrictEqual(await aiCall(cn.deps, 'click_checkin_now', {}), { ok: false, error: 'Check-ins are off.' });
       for (const t of ['click_set_cutoff', 'click_print_now', 'click_checkin_now']) { const off = act({}, { on: false }); assert.deepStrictEqual(await aiCall(off.deps, t, { platform: 'meesho', time: '10:00', remind_min: 1 }), { ok: false, error: AI_OFF }); assert.deepStrictEqual(off.calls, [], t + ' does nothing while the switch is off'); }
+      // R973-D9 (Control, 23 Dec): the 8 tools brought in the hello, all dispatch_, inside Bridge 0.1.7's limits; the old click_ names answer as before
+      assert.deepStrictEqual(AI_TOOLS.map(t => t.name), ['dispatch_status', 'dispatch_last_runs', 'dispatch_checkin_log', 'dispatch_set_cutoff', 'dispatch_print_now', 'dispatch_answer_print', 'dispatch_checkin_now', 'dispatch_settings']); assert.strictEqual(AI_TOOLS[7].annotations.destructiveHint, true, 'setting after_print takes away his check: it acts');
+      const words = { object: ['properties', 'required', 'additionalProperties'], string: ['pattern', 'maxLength', 'enum'], integer: ['minimum', 'maximum'], boolean: [] };
+      for (const t of AI_TOOLS) {
+        assert.ok(t.description.length <= 1000 && !/[\u0000-\u001f]/.test(t.description) && !/click_/.test(t.description), t.name);
+        assert.ok(!(t.annotations.readOnlyHint && t.annotations.destructiveHint), t.name);
+        for (const s of [t.inputSchema, ...Object.values(t.inputSchema.properties)]) for (const k of Object.keys(s)) assert.ok(k === 'type' || words[s.type].includes(k), t.name + ' ' + k);
+        for (const s of Object.values(t.inputSchema.properties)) if (s.pattern) assert.ok(s.maxLength && !/[|]/.test(s.pattern), t.name);
+      }
+      assert.ok(JSON.stringify(AI_TOOLS).length < 65536);
+      { const d = act(), c = act(); const rd = await aiCall(d.deps, 'dispatch_print_now', { platform: 'meesho' }), rc = await aiCall(c.deps, 'click_print_now', { platform: 'meesho' });
+        assert.deepStrictEqual(d.calls, c.calls); assert.match(rd.result.next, /dispatch_last_runs/); assert.match(rc.result.next, /click_last_runs/, 'an old name gets the old words'); }
+      assert.strictEqual((await aiCall(act().deps, 'dispatch_answer_print', { platform: 'meesho', print: 'x', got: true })).error, 'print must be the id dispatch_status gives in open_questions.');
+      assert.deepStrictEqual(await aiCall(act().deps, 'dispatch_nothing', {}), { ok: false, error: 'Dispatch has no tool called that.' });
       const w = act({ waiting: async () => ['check-in round'] });
       assert.deepStrictEqual((await aiCall(w.deps, 'click_status', {})).result.waiting_for_the_seller_to_leave_the_computer, ['check-in round']);
     }

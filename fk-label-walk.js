@@ -190,13 +190,13 @@ const fkwIo = {
       await fkwIo.call(tabId, { type: 'KC_FK_ARM', token: null });
     } };
   },
-  // Run by print-flow.js once the print is sent: the cropped file saved. Mark RTD is NOT pressed here: only after his "Yes, got them" (fkwMarkAfterYes).
-  after: (tab, labels) => async outputs => {
+  // Run by print-flow.js once the print is sent: the cropped file saved. Mark RTD is NOT pressed here: after his "Yes, got them", or straight after printing (o.rtd, R967), by fkwMarkAfterYes.
+  after: (tab, labels) => async (outputs, o = {}) => {
     const stamp = new Date().toLocaleString('sv').replace(/[: ]/g, '-').slice(0, 16);
     try {
       for (let i = 0; i < outputs.length; i++) await chrome.downloads.download({ url: 'data:application/pdf;base64,' + outputs[i].base64, filename: FKW_FOLDER + '/Flipkart-' + stamp + (outputs.length > 1 ? '-' + (i + 1) : '') + '.pdf', conflictAction: 'uniquify' });
-      return 'A ready copy is in Downloads > ' + FKW_FOLDER + '. Mark RTD is pressed only when you answer Yes.';
-    } catch (e) { return 'Could not save a ready copy (' + (e && e.message || e) + '). Mark RTD is pressed only when you answer Yes.'; }
+      return 'A ready copy is in Downloads > ' + FKW_FOLDER + '.' + (o.rtd ? '' : ' Mark RTD is pressed only when you answer Yes.');
+    } catch (e) { return 'Could not save a ready copy (' + (e && e.message || e) + ').' + (o.rtd ? '' : ' Mark RTD is pressed only when you answer Yes.'); }
   },
 };
 // His "Yes, got them" on the Dispatch notice: the labels really printed, so now Mark RTD (the Flipkart tab is brought to the front first: a page behind another tab
@@ -247,4 +247,4 @@ if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage)
 }
 if (typeof printSources !== 'undefined') printSources.flipkart = (shipBy, opts) => flipkartWalk(shipBy, fkwIo, !!(opts && opts.byHand), opts && opts.only === 1 ? 1 : 0, opts && opts.tab);
 
-if (typeof module !== 'undefined') module.exports = { fkwDueDay, fkwPick, fkwArrived, fkwMarkPlan, flipkartWalk, fkwMarkNow, fkwMarkAfterYes, fkCatchMain };
+if (typeof module !== 'undefined') module.exports = { fkwDueDay, fkwPick, fkwArrived, fkwMarkPlan, flipkartWalk, fkwMarkNow, fkwMarkAfterYes, fkCatchMain, fkwIo };

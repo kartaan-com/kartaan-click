@@ -32,7 +32,9 @@ async function setCutoff(deps, a) {
   if (!a || !SHOPS.includes(a.platform)) throw new Error('platform must be meesho, flipkart or amazon.');
   if (typeof a.time !== 'string' || !TIME.test(a.time)) throw new Error('time must be HH:MM, 24-hour.');
   if (!Number.isInteger(a.remind_min) || a.remind_min < 0 || a.remind_min > 1439) throw new Error('remind_min must be a whole number from 0 to 1439.');
-  const all = { ...((await deps.saved()).kcCutoff || {}), [a.platform]: { time: a.time, remindMin: a.remind_min } };
+  const old = (await deps.saved()).kcCutoff || {}, mid = a.time.startsWith('00');   // R944: a night time is asked, as the panel's second Save
+  if (a.time < '06:00' && a.at_night !== true && (old[a.platform] || {}).time !== a.time) throw new Error(a.time + ' is ' + (a.time === '00:00' ? 'at midnight' : 'at night') + '. If the seller means ' + (mid ? 'noon' : 'the afternoon') + ', send ' + (Number(a.time.slice(0, 2)) + 12) + a.time.slice(2) + '; if night is right, send it again with at_night true.');
+  const all = { ...old, [a.platform]: { time: a.time, remindMin: a.remind_min } };
   await deps.putCutoff(all);
   return { platform: a.platform, time: a.time, remind_min: a.remind_min };
 }
@@ -42,7 +44,25 @@ async function ask(fn, ok) {
   return ok(r);
 }
 
-async function aiCall(deps, tool, args) {
+// The tools Dispatch brings in its hello (Bridge 0.1.7, R938-B4): a Bridge then lists only these, so all 8 are here under dispatch_ names
+// (Control, 23 Dec, R973-D9). The old click_ names are still answered for a Bridge before 0.1.7; an answer uses the names it was asked by.
+const T_NONE = { type: 'object', properties: {}, additionalProperties: false }, T_SHOP = { type: 'string', enum: SHOPS }, RO = { readOnlyHint: true }, ACTS = { readOnlyHint: false, destructiveHint: true };
+const aiTool = (name, annotations, description, properties, required) => ({ name: 'dispatch_' + name, annotations, description: 'Kartaan Dispatch: ' + description, inputSchema: properties ? { type: 'object', properties, required, additionalProperties: false } : T_NONE });
+const AI_TOOLS = [
+  aiTool('status', RO, 'its version, each platform\'s cutoff, print times and next print, whether check-ins are on, the prints waiting for his answer, and anything still waiting. Call it first. Read only.'),
+  aiTool('last_runs', RO, 'what the last print runs did, newest first, in plain words. Read only.'),
+  aiTool('checkin_log', RO, 'what the last check-in rounds did on each seller site (clicked, stopped at, sign-in needed, skipped), newest first. Read only.'),
+  aiTool('set_cutoff', { readOnlyHint: false, destructiveHint: false }, 'set one platform\'s cutoff time (HH:MM, 24-hour) and how many minutes before it the reminder appears. A time from 00:00 to 05:59 also needs at_night true: ask him first whether he means the night. Changes nothing on any seller page.', { platform: T_SHOP, time: { type: 'string', pattern: '^[0-2]\\d:[0-5]\\d$', maxLength: 5 }, remind_min: { type: 'integer', minimum: 0, maximum: 1439 }, at_night: { type: 'boolean' } }, ['platform', 'time', 'remind_min']),
+  aiTool('print_now', ACTS, 'make and print one platform\'s labels, the same as the panel\'s Print now. It waits until the seller has left the computer alone for 3 minutes. The seller still answers whether the labels came out. Returns at once; read what happened with dispatch_last_runs.', { platform: T_SHOP }, ['platform']),
+  aiTool('answer_print', ACTS, 'answer one open "Did you get N?" question, the same as Yes (got = true) or No (got = false) on the panel. dispatch_status lists them in open_questions, each with its print id and what a No means. It cannot be undone, and it commits the seller: on Flipkart a Yes also presses Mark RTD; a No prints the same labels again at the next print. Ask him first, for this very print, and never guess. Returns at once; read what happened with dispatch_last_runs.', { platform: T_SHOP, print: { type: 'string', pattern: '^\\d{13}$', maxLength: 13 }, got: { type: 'boolean' } }, ['platform', 'print', 'got']),
+  aiTool('checkin_now', ACTS, 'do one check-in round now on the seller sites he ticked, the same as the panel\'s button. If his automatic accepting is on, the round also ACCEPTS ORDERS under his own settings, which is a promise to dispatch them: say so to him before calling. It waits until the computer has been left alone for 3 minutes. Returns at once; read what happened with dispatch_checkin_log.'),
+  aiTool('settings', ACTS, 'read (no arguments) or set, as on the panel: how many days ahead his automatic accepting takes orders on Meesho and on Flipkart (0 = due today, 1 = today and tomorrow, up to 30; a wider number accepts more orders, so ask him first), and when Flipkart\'s Mark RTD is pressed: after_yes (after he confirms he got the labels, the default) or after_print (straight after printing, even if the printer jammed, so ask him first). Only what is given changes. Changes nothing on any seller page.', { due_within_meesho: { type: 'integer', minimum: 0, maximum: 30 }, due_within_flipkart: { type: 'integer', minimum: 0, maximum: 30 }, flipkart_mark_rtd: { type: 'string', enum: ['after_yes', 'after_print'] } }, []),
+];
+async function aiCall(deps, name, args) {
+  const now = /^dispatch_/.test(name), r = await aiCallRun(deps, now && !/_settings$/.test(name) ?'click_' + name.slice(9) : name, args);
+  return now ? JSON.parse(JSON.stringify(r).replace(/\bclick_(status|last_runs|checkin_log|set_cutoff|print_now|answer_print|checkin_now)\b/g, 'dispatch_$1')) : r;
+}
+async function aiCallRun(deps, tool, args) {
   try {
     const state = await deps.getState();
     if (!state || state.on !== true) return { ok: false, error: AI_OFF };   // the switch is only what an AI may start: the Bridge connection stays (R1061)
@@ -51,6 +71,16 @@ async function aiCall(deps, tool, args) {
     else if (tool === 'click_last_runs') result = { runs: lastRuns(await deps.saved()) };
     else if (tool === 'click_checkin_log') result = { rounds: checkinRows(await deps.saved()) };
     else if (tool === 'click_set_cutoff') result = await setCutoff(deps, args);
+    else if (tool === 'dispatch_settings') {   // R973 + R967 (D9): due within per portal and when Mark RTD is pressed, the panel's own checks
+      const s = await deps.saved(), acc = s.kcAutoAccept || {}, a = args || {}, days = p => { const d = (acc.dueDays || {})[p]; return Number.isFinite(d) ? d : Number.isFinite(acc.dueWithinDays) ? acc.dueWithinDays : 1; };
+      for (const k of ['due_within_meesho', 'due_within_flipkart']) if (a[k] !== undefined && !(Number.isInteger(a[k]) && a[k] >= 0 && a[k] <= 30)) throw new Error(k + ' must be a whole number of days from 0 to 30.');
+      if (a.flipkart_mark_rtd !== undefined && !['after_yes', 'after_print'].includes(a.flipkart_mark_rtd)) throw new Error('flipkart_mark_rtd must be after_yes or after_print.');
+      const due = { meesho: a.due_within_meesho ?? days('meesho'), flipkart: a.due_within_flipkart ?? days('flipkart') };
+      if (a.due_within_meesho !== undefined || a.due_within_flipkart !== undefined) await deps.putAccept({ ...acc, dueDays: due });
+      const fk = (s.kcPrintTimes || {}).flipkart || {}, rtd = a.flipkart_mark_rtd ? (a.flipkart_mark_rtd === 'after_print' ? 'print' : 'yes') : fk.rtd;
+      if (a.flipkart_mark_rtd) await deps.putPrintTimes({ ...(s.kcPrintTimes || {}), flipkart: { ...fk, rtd } });
+      result = { due_within_days: due, flipkart_mark_rtd: rtd === 'print' ? 'after_print' : 'after_yes' };
+    }
     else if (tool === 'click_print_now') {
       if (!args || !SHOPS.includes(args.platform)) throw new Error('platform must be meesho, flipkart or amazon.');
       result = await ask(() => deps.printNow(args.platform), r => ({ started: true, waiting_for_the_seller_to_leave_the_computer: r.waiting, next: 'Read what happened with click_last_runs. The seller still answers whether the labels came out.' }));
@@ -70,10 +100,10 @@ async function aiCall(deps, tool, args) {
 const aiPlan = saved => ({ plan: SHOPS.map(p => ({ platform: p, print_times: (saved.kcPrintTimes && saved.kcPrintTimes[p] && saved.kcPrintTimes[p].times) || [], next_print: iso(saved.kcPrintNext && saved.kcPrintNext[p]),
   labels_due: Object.values((saved.kcOrders || {})[p] || {}).filter(o => o && !o.made && !o.printed && !o.closed).length })) });   // told to the Bridge (WHATIF gap 1): each platform's print times, next print and labels due (orders Dispatch has seen, no label made yet)
 
-if (typeof module !== 'undefined') module.exports = { aiCall };
+if (typeof module !== 'undefined') module.exports = { aiCall, AI_TOOLS };
 else {
   let port = null, helloTimer = null, queue = Promise.resolve();
-  const saved = () => chrome.storage.local.get(['kcCutoff','kcPrintTimes','kcPrintNext','kcPrintLog','kcCheckin','kcCheckinNext','kcCheckinLog','kcRecord','kcOrders','kcCheckinWaitsPrint','kcPrintQueued',...SHOPS.flatMap(p => ['kcPrintRun_' + p, 'kcPrintAsks_' + p])]);
+  const saved = () => chrome.storage.local.get(['kcAutoAccept', 'kcCutoff','kcPrintTimes','kcPrintNext','kcPrintLog','kcCheckin','kcCheckinNext','kcCheckinLog','kcRecord','kcOrders','kcCheckinWaitsPrint','kcPrintQueued',...SHOPS.flatMap(p => ['kcPrintRun_' + p, 'kcPrintAsks_' + p])]);
   const AI_PRINTS = 'kcAiPrints', CI_ALARM = 'kcAiCheckin', CI_ASK = 'kcAiCheckinAsk', CI_MAX_MS = 30 * 60 * 1000;
   // Everything the AI asked for that is still waiting for the seller to leave the computer alone.
   async function waiting() {
@@ -148,7 +178,7 @@ else {
     if (port || !(await chrome.permissions.contains({ permissions: ['nativeMessaging'] }))) return;   // never given: his press asks for it
     if (port) return; if (typeof chrome.runtime.connectNative !== 'function') { await aiLost('restart'); return; }   // port: opened while the permission was looked up
     let p; try { p = chrome.runtime.connectNative('com.kartaan.bridge'); } catch (err) { console.log(err); await aiLost('closed'); return; }
-    port = p; const deps = { version: chrome.runtime.getManifest().version, getState, saved, waiting, printNow: aiPrintNow, answerPrint: aiAnswerPrint, checkinNow: aiCheckinNow, putCutoff: o => chrome.storage.local.set({ kcCutoff: o }) };
+    port = p; const deps = { version: chrome.runtime.getManifest().version, getState, saved, waiting, printNow: aiPrintNow, answerPrint: aiAnswerPrint, checkinNow: aiCheckinNow, putCutoff: o => chrome.storage.local.set({ kcCutoff: o }), putAccept: o => chrome.storage.local.set({ kcAutoAccept: o }), putPrintTimes: o => chrome.storage.local.set({ kcPrintTimes: o }) };
     p.onMessage.addListener(async m => {
       if (port !== p) return;
       if (m.turn !== undefined) { if (typeof turnHeard === 'function') turnHeard(m); return; }
@@ -169,7 +199,7 @@ else {
       const msg = (chrome.runtime.lastError && chrome.runtime.lastError.message) || '';
       aiLost(msg.indexOf('not found') !== -1 ? 'missing' : msg.indexOf('forbidden') !== -1 ? 'old' : 'closed', p);
     });
-    p.postMessage({ tool: '__hello', profile: await profileId() }); helloTimer = setTimeout(() => { if (port === p) { p.disconnect(); aiLost('old', p); } }, 10000);
+    p.postMessage({ tool: '__hello', profile: await profileId(), tools: AI_TOOLS }); helloTimer = setTimeout(() => { if (port === p) { p.disconnect(); aiLost('old', p); } }, 10000);
   }
   chrome.storage.onChanged.addListener((c, area) => { if (area === 'local' && Object.keys(c).some(k => /^(kcPrintTimes|kcPrintNext|kcCutoff)$/.test(k) || (k.startsWith('kcPrintRun_') && c[k].newValue === undefined))) tellPlan().catch(err => console.log(err)); });   // new print times, or a print run that ended: told at once; not heard = told again at the next connect
   chrome.alarms.onAlarm.addListener(a => {

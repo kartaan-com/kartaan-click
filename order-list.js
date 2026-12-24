@@ -106,8 +106,9 @@ function turnWaiting(saved) {
 }
 
 // The prints whose "did you get N?" he has not answered (R975), for the panel and MCP, oldest first. `print` is the question's id.
-const askNo = p => p === 'flipkart' ? 'Yes also presses Mark RTD. No = Mark RTD is not pressed; print them again yourself from Downloads > Kartaan Dispatch Labels.' : 'No = the same labels print again at the next print.';
+const askNo = (p, rec) => p === 'flipkart' && rec && rec.rtd === 'print' ? (rec.rtdSaid ? 'Straight after printing: ' + rec.rtdSaid : 'Mark RTD is pressed straight after printing; check Flipkart > Pending RTD for any order still there.') + ' No = not marked as printed; print them again yourself from Downloads > Kartaan Dispatch Labels.'
+  : p === 'flipkart' ? 'Yes also presses Mark RTD. No = Mark RTD is not pressed; print them again yourself from Downloads > Kartaan Dispatch Labels.' : 'No = the same labels print again at the next print.';
 const asksOpen = saved => ['meesho', 'flipkart', 'amazon'].flatMap(p => (saved['kcPrintAsks_' + p] || []).map(rec => ({ p, rec })))
-  .map(({ p, rec }) => ({ platform: p, print: String(rec.at), paper: rec.paper || rec.at, labels: rec.n, no: askNo(p) })).sort((a, b) => a.paper - b.paper);
+  .map(({ p, rec }) => ({ platform: p, print: String(rec.at), paper: rec.paper || rec.at, labels: rec.n, no: askNo(p, rec) })).sort((a, b) => a.paper - b.paper);
 
 if (typeof module !== 'undefined') module.exports = { askNo, asksOpen, turnWaiting, kcOrdersChange, kcOrdersNote, kcOrdersMade, kcOrdersWaiting, kcOrdersSeen, kcOrdersSteps, recordWhy, recordView, RECORD_NOT_ALLOWED, RECORD_IS_OFF };
