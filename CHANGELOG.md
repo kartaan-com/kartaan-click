@@ -3,6 +3,10 @@
 Newest first. Every released version has an entry here — the repository refuses a
 change whose version is not listed.
 
+## 1.8.22 — 24 December 2026
+
+**A stopped print is not the end.** When a print stops on a fault, Dispatch reloads the portal page and tries once more by itself 5 minutes later. The stop says plainly what to do (press **Print now**, or print by hand from the portal), a mark stays on the toolbar button until you open the panel, and your AI can read the stop from the status. **Meesho's "Temporary Issue with Label Generation" box** is passed with its **Got it**: the labels Meesho made are printed and the rest wait for the next print. **A tidier Printing tab**: the same lines in every box, the cutoff time in words under it, saved times on their own row, and the Mark RTD warning behind an ⓘ. The "remind me before the cutoff" notice is gone; a cutoff still decides what prints.
+
 ## 1.8.21 — 23 December 2026
 
 **Due within, per portal.** On the Accepting tab, Meesho and Flipkart each have their own "Accept orders due within N day(s)"; a number saved before carries over to both. **When Mark RTD is pressed.** The Flipkart box on the Printing tab has a choice: after you confirm you got the labels (as before, the default) or straight after printing, with a warning that a jammed or missed print still gets marked. **A cutoff that cannot be misread.** Beside every cutoff box the time is written out (for example "= 14:00, in the afternoon"), and a time from 00:00 to 05:59 is asked about before it is saved. Your AI app can read and set all three through MCP (dispatch_settings, and at_night on dispatch_set_cutoff). Dispatch now brings its own tools to Kartaan Bridge 0.1.7 under dispatch_ names; the old click_ names still work.

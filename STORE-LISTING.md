@@ -9,7 +9,7 @@ unless you want to reword it.
    your Microsoft account, and choose the **Microsoft Edge** program.
    There is no fee for Edge — unlike Chrome, which charges $5.
 2. Build the upload file: `node tools/make-zip.js`, which produces
-   `kartaan-dispatch-1.8.21.zip` with `manifest.json` at the top level.
+   `kartaan-dispatch-1.8.22.zip` with `manifest.json` at the top level.
 
 ## Listing fields
 
@@ -99,8 +99,8 @@ for a finished download, the file name and originating site are checked, so that
 Meesho label file the user downloaded by hand is not printed a second time; the
 file is not opened.
 
-*notifications* — shows the cutoff reminder you set in the panel, one small
-notice at the time you chose. It reads no page, and the times stay on your computer.
+*notifications* — tells you when a print starts, stops or needs your answer, one small
+notice each. It reads no page, and the times stay on your computer.
 
 *alarms* — the portal check-in feature has to know when the next round is due. A
 browser alarm is the only timer that survives a Manifest V3 service worker being

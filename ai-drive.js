@@ -8,6 +8,7 @@ const aiRecord = saved => (typeof module !== 'undefined' ? require('./order-list
 const aiTurn = saved => (typeof module !== 'undefined' ? require('./order-list.js').turnWaiting : turnWaiting)(saved);
 const aiAsks = saved => (typeof module !== 'undefined' ? require('./order-list.js').asksOpen : asksOpen)(saved).map(a => ({ platform: a.platform, print: a.print, printed_at: iso(a.paper), labels: a.labels, what_no_means: a.no }));
 const iso = v => v == null ? null : new Date(v).toISOString();
+const aiStops = saved => Object.entries(saved.kcPrintStop || {}).map(([p, x]) => ({ platform: p, at: iso(x.at), text: x.text, retrying: !!x.retrying }));   // the last stop of each platform's print (R1219)
 
 function status(saved, version, waiting) {
   const platforms = {};
@@ -16,7 +17,7 @@ function status(saved, version, waiting) {
     platforms[p] = { cutoff: c || null, print_times: (t && t.times) || [], next_print: iso(saved.kcPrintNext && saved.kcPrintNext[p]) };
   }
   const ci = saved.kcCheckin || {}, rec = aiRecord(saved);
-  return { version, waiting_for_the_seller_to_leave_the_computer: waiting, waiting_for_its_turn: aiTurn(saved), open_questions: aiAsks(saved), platforms, order_record: { orders_waiting_to_be_written: rec.waiting, why: rec.why || null }, checkins: { on: ci.enabled === true, next_round: ci.enabled === true ? iso(saved.kcCheckinNext) : null } };
+  return { version, waiting_for_the_seller_to_leave_the_computer: waiting, waiting_for_its_turn: aiTurn(saved), open_questions: aiAsks(saved), print_stops: aiStops(saved), platforms, order_record: { orders_waiting_to_be_written: rec.waiting, why: rec.why || null }, checkins: { on: ci.enabled === true, next_round: ci.enabled === true ? iso(saved.kcCheckinNext) : null } };
 }
 
 const lastRuns = saved => (Array.isArray(saved.kcPrintLog) ? saved.kcPrintLog : []).slice(0, 20).map(e => ({ at: iso(e && e.ts), platform: e && e.p, what: e && e.text }));
@@ -97,12 +98,13 @@ async function aiCallRun(deps, tool, args) {
 }
 
 const aiPlan = saved => ({ plan: SHOPS.map(p => ({ platform: p, print_times: (saved.kcPrintTimes && saved.kcPrintTimes[p] && saved.kcPrintTimes[p].times) || [], next_print: iso(saved.kcPrintNext && saved.kcPrintNext[p]),
-  labels_due: Object.values((saved.kcOrders || {})[p] || {}).filter(o => o && !o.made && !o.printed && !o.closed).length })) });   // told to the Bridge (WHATIF gap 1): each platform's print times, next print and labels due (orders Dispatch has seen, no label made yet)
+  labels_due: Object.values((saved.kcOrders || {})[p] || {}).filter(o => o && !o.made && !o.printed && !o.closed).length })),
+  stops: aiStops(saved) });   // and the stops of the last prints (R1219), for the Bridge to pass to his phone   // told to the Bridge (WHATIF gap 1): each platform's print times, next print and labels due (orders Dispatch has seen, no label made yet)
 
 if (typeof module !== 'undefined') module.exports = { aiCall, AI_TOOLS };
 else {
   let port = null, helloTimer = null, queue = Promise.resolve();
-  const saved = () => chrome.storage.local.get(['kcAutoAccept', 'kcCutoff','kcPrintTimes','kcPrintNext','kcPrintLog','kcCheckin','kcCheckinNext','kcCheckinLog','kcRecord','kcOrders','kcCheckinWaitsPrint','kcPrintQueued',...SHOPS.flatMap(p => ['kcPrintRun_' + p, 'kcPrintAsks_' + p])]);
+  const saved = () => chrome.storage.local.get(['kcAutoAccept', 'kcCutoff','kcPrintTimes','kcPrintNext','kcPrintLog','kcCheckin','kcCheckinNext','kcCheckinLog','kcRecord','kcOrders','kcCheckinWaitsPrint','kcPrintQueued','kcPrintStop',...SHOPS.flatMap(p => ['kcPrintRun_' + p, 'kcPrintAsks_' + p])]);
   const AI_PRINTS = 'kcAiPrints', CI_ALARM = 'kcAiCheckin', CI_ASK = 'kcAiCheckinAsk', CI_MAX_MS = 30 * 60 * 1000;
   // Everything the AI asked for that is still waiting for the seller to leave the computer alone.
   async function waiting() {
@@ -200,7 +202,7 @@ else {
     });
     p.postMessage({ tool: '__hello', profile: await profileId(), tools: AI_TOOLS }); helloTimer = setTimeout(() => { if (port === p) { p.disconnect(); aiLost('old', p); } }, 10000);
   }
-  chrome.storage.onChanged.addListener((c, area) => { if (area === 'local' && Object.keys(c).some(k => /^(kcPrintTimes|kcPrintNext|kcCutoff)$/.test(k) || (k.startsWith('kcPrintRun_') && c[k].newValue === undefined))) tellPlan().catch(err => console.log(err)); });   // new print times, or a print run that ended: told at once; not heard = told again at the next connect
+  chrome.storage.onChanged.addListener((c, area) => { if (area === 'local' && Object.keys(c).some(k => /^(kcPrintTimes|kcPrintNext|kcCutoff|kcPrintStop)$/.test(k) || (k.startsWith('kcPrintRun_') && c[k].newValue === undefined))) tellPlan().catch(err => console.log(err)); });   // new print times, or a print run that ended: told at once; not heard = told again at the next connect
   chrome.alarms.onAlarm.addListener(a => {
     if (a.name === CI_ALARM) { ciTick().catch(err => console.log(err)); return; }
     if (a.name === 'kcAiTick' && !port) aiOpen().catch(err => console.log(err));   // connected again by itself, forever: a Bridge update, restart, sleep or closed helper

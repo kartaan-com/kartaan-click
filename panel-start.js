@@ -24,6 +24,7 @@ startAccepting();
 startCheckins();
 const draw = () => printingCards(printing, status, said).then(needs => pages[1].tab.classList.toggle('p-tab--dot', needs));
 draw();
+chrome.storage.local.set({ kcPrintStopSeen: Date.now() });   // the stops are seen now: the mark on the toolbar button goes (R1219)
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'local' && PRINT_KEYS.some(k => changes[k])) draw();
 });

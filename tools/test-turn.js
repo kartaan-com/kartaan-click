@@ -19,6 +19,7 @@ async function world(over = {}) {
   const chrome = {
     runtime: anyChrome({ id: 'self', getURL: p => 'chrome-extension://self/' + p, getManifest: () => ({ version: '1.8.12' }), lastError: undefined, getPlatformInfo: f => f && f({}), connectNative: () => { throw new Error('none'); } }),
     storage: { local: area(local), session: area(session), onChanged: ev() },
+    action: anyChrome({ setBadgeText: async () => {}, setBadgeBackgroundColor: async () => {} }),
     alarms: { clear: async n => { delete alarms[n]; }, get: (n, f) => { const a = alarms[n] && { scheduledTime: alarms[n] }; if (f) f(a); return Promise.resolve(a); },
       create: (n, i) => { alarms[n] = i.when !== undefined ? i.when : now + (i.delayInMinutes || i.periodInMinutes) * MIN; }, onAlarm: { addListener: f => listeners.push(f) } },
     idle: { queryState: async () => over.active && over.active() ? 'active' : 'idle' },
@@ -289,7 +290,10 @@ test('a hidden Flipkart page while he uses the computer: a timed print gives up 
 test('a Meesho page, or a Flipkart fault that is not a hidden page, is not tried again', async () => {
   const w = await world(); w.run("walks = 0; printSources.meesho = async () => { walks++; throw new Error('x [page: hidden; chips --]'); }; printSources.flipkart = async () => { walks++; throw new Error('the Flipkart To Pack page is not as Dispatch knows it (could not open the Pending RTD sub-tab [page: visible; chips --]).'); };");
   printNow(w, 'meesho'); await w.go(12 * MIN); printNow(w, 'flipkart'); await w.go(12 * MIN);
-  assert.strictEqual(w.run('walks'), 2); assert.strictEqual((w.local.kcPrintLog || []).length, 2);
+  // R1219: the page is not walked again within a try; the stop itself is tried once more by itself 5 minutes later, and the second stop is final.
+  assert.strictEqual(w.run('walks'), 4); assert.strictEqual((w.local.kcPrintLog || []).length, 4);
+  const stops = w.local.kcPrintStop; assert.deepStrictEqual(['meesho', 'flipkart'].map(p => [stops[p].tries, stops[p].retrying]), [[1, false], [1, false]]);
+  assert.match(stops.meesho.text, /Press Print now in the Dispatch panel, or print by hand from the Meesho page\.$/);
 });
 test('R1170-14: the Flipkart accept page that does not start is brought to the front and started again, up to 3 times; Meesho as before', async () => {
   const auto = { enabled: true, onlyTickedSkus: false, sites: { flipkart: true, meesho: true } };
