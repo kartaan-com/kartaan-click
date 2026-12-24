@@ -1,7 +1,7 @@
 {
  "record": "working",
  "code": "R1219",
- "commit": "033db98",
+ "commit": "f0f3376",
  "run_at": "2026-12-24",
  "tool": "A test Chrome profile on the Dell (Chrome 159, fresh profile, no seller sign-in), D:\\Kartaan\\work\\r943-d15 loaded unpacked, driven through Chrome's debugging port: Extensions.loadUnpacked, then evaluate in the service worker and in the open panel page. Control did not load it on the HP (real prints there, 11:45 and 12:00). Second try on the final program 033db98 (fresh profile, same way).",
  "invoked_as": "node cdp.js (a small script of the builder's, in the deleted work\\R1219) -> Runtime.evaluate on the extension's service worker and on panel.html",
