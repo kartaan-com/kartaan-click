@@ -1,6 +1,6 @@
 {
  "record": "review",
- "commit": "033db98",
+ "commit": "f0f3376",
  "run_at": "2026-12-24",
  "tool": "Fresh Opus readers as sub-agents (one on the whole round, one on the fix only), review and security read together",
  "invoked_as": "git diff d886817 21ddd36 (whole round); git diff 21ddd36 0e670e0 -- print-flow.js tools/test-print.js (fix) re-read; the fix 0e670e0..033db98 read by the builder against the re-read finding and checked by tools/test-print.js going red on the old code",
