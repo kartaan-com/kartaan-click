@@ -252,6 +252,8 @@ const bulkAnswer = a => m => m.type === 'KC_LABEL_BULK' ? a : (m.type === 'KC_LA
     const res = await send({ type: 'KC_LABEL_BULK', subs: [sub0, sub1], waitMs: 3000 }); assert.deepStrictEqual([res.ok, res.said, res.trouble, gotIt], [true, 1, true, 1]);
     send = load(html); d.querySelector('table').insertAdjacentHTML('beforebegin', '<div><button id="bulk">Label</button></div>'); d.body.insertAdjacentHTML('beforeend', '<div role="dialog"><h3>Temporary Issue with Label Generation</h3><button>Close</button></div>');
     assert.strictEqual((await send({ type: 'KC_LABEL_BULK', subs: [sub0], waitMs: 600 })).ok, false); }
+  { send = load(html); const d = window.document; d.querySelector('table').insertAdjacentHTML('beforebegin', '<div><button id="bulk">Label</button></div>'); d.getElementById('bulk').addEventListener('click', () => d.body.insertAdjacentHTML('beforeend', '<div role="dialog"><h3>Temporary Issue with Label Generation</h3><p>Our courier partners are busy.</p></div>'));
+    const r = await send({ type: 'KC_LABEL_BULK', subs: [sub0], waitMs: 6000 }); assert.deepStrictEqual([r.ok, r.pressed], [false, true]); assert.match(r.reason, /no "Got it" button/); }
   ok('page: Meesho\'s "Temporary Issue with Label Generation" pop-up is passed with Got it, and only that pop-up\'s Got it');
   dialogPage('Labels generated successfully for 2 orders', true);
   window.document.querySelectorAll('tbody input[type=checkbox]')[3].click();   // a row ticked before: it must be unticked

@@ -172,6 +172,7 @@
     for (const t0 = Date.now(); Date.now() - t0 < waitMs; await sleep(300)) {
       const g = trouble(); if (g) { g.click(); passed = true; await sleep(500); }
       const d = doneDialog();
+      if (!d && !g && Date.now() - t0 > 3000 && /Temporary Issue with Label Generation/i.test(txt(document.body))) return { ok: false, pressed: true, reason: 'Meesho showed "Temporary Issue with Label Generation" but no "Got it" button was found on it' };
       if (!d) continue;
       // A different count never stops the print (R982, R983): the file is taken and what it holds is read from it.
       return { ok: true, said: Number(DONE.exec(txt(d.line))[1]), ...(shown === null ? {} : { selected: shown }), ...(passed ? { trouble: true } : {}) };
