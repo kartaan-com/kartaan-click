@@ -17,7 +17,7 @@ function status(saved, version, waiting) {
     platforms[p] = { cutoff: c || null, print_times: (t && t.times) || [], next_print: iso(saved.kcPrintNext && saved.kcPrintNext[p]) };
   }
   const ci = saved.kcCheckin || {}, rec = aiRecord(saved);
-  return { version, waiting_for_the_seller_to_leave_the_computer: waiting, waiting_for_its_turn: aiTurn(saved), open_questions: aiAsks(saved), print_stops: aiStops(saved), platforms, order_record: { orders_waiting_to_be_written: rec.waiting, why: rec.why || null }, checkins: { on: ci.enabled === true, next_round: ci.enabled === true ? iso(saved.kcCheckinNext) : null } };
+  return { version, waiting_for_the_seller_to_leave_the_computer: waiting, waiting_for_its_turn: aiTurn(saved), open_questions: aiAsks(saved), print_stops: aiStops(saved), platforms, order_record: { orders_waiting_to_be_written: rec.waiting, why: rec.why || null }, checkins: { on: ci.enabled === true, next_round: ci.enabled === true ? iso(saved.kcCheckinNext) : null }, update_waiting: saved.kcReloadWaiting ? { why: saved.kcReloadWaiting.why || null, since: iso(saved.kcReloadWaiting.at) } : null };
 }
 
 const lastRuns = saved => (Array.isArray(saved.kcPrintLog) ? saved.kcPrintLog : []).slice(0, 20).map(e => ({ at: iso(e && e.ts), platform: e && e.p, what: e && e.text }));
@@ -116,7 +116,7 @@ const aiPlan = saved => ({ plan: SHOPS.map(p => ({ platform: p, print_times: (sa
 if (typeof module !== 'undefined') module.exports = { aiCall, AI_TOOLS };
 else {
   let port = null, helloTimer = null, queue = Promise.resolve();
-  const saved = () => chrome.storage.local.get(['kcAmazon', 'kcBusiness', 'kcAutoAccept', 'kcCutoff','kcPrintTimes','kcPrintNext','kcPrintLog','kcCheckin','kcCheckinNext','kcCheckinLog','kcRecord','kcOrders','kcCheckinWaitsPrint','kcPrintQueued','kcPrintStop',...SHOPS.flatMap(p => ['kcPrintRun_' + p, 'kcPrintAsks_' + p])]);
+  const saved = () => chrome.storage.local.get(['kcAmazon', 'kcBusiness', 'kcReloadWaiting', 'kcAutoAccept', 'kcCutoff','kcPrintTimes','kcPrintNext','kcPrintLog','kcCheckin','kcCheckinNext','kcCheckinLog','kcRecord','kcOrders','kcCheckinWaitsPrint','kcPrintQueued','kcPrintStop',...SHOPS.flatMap(p => ['kcPrintRun_' + p, 'kcPrintAsks_' + p])]);
   const AI_PRINTS = 'kcAiPrints', CI_ALARM = 'kcAiCheckin', CI_ASK = 'kcAiCheckinAsk', CI_MAX_MS = 30 * 60 * 1000;
   // Everything the AI asked for that is still waiting for the seller to leave the computer alone.
   async function waiting() {

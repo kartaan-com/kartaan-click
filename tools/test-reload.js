@@ -66,7 +66,7 @@ function build(version, extra = {}, perms = RUNNING) {
   // Each safe-moment reason refuses: while he is active, a round, a print run, an accept run.
   for (const why of ['computer in use', 'check-in round', 'print run', 'accept run', 'label cropper run', 'label download']) {
     w = world(build('1.8.1')); w.setBusy(why);
-    assert.strictEqual(await reloadTick(w.deps), 'waiting: ' + why); assert.strictEqual(w.log.reloads, 0, why);
+    assert.strictEqual(await reloadTick(w.deps), 'waiting: ' + why); assert.strictEqual(w.log.reloads, 0, why); assert.strictEqual(w.store.kcReloadWaiting.why, why, 'the reason is kept for dispatch_status');
     w.setBusy('');   // the moment he is away and nothing runs, it goes
     assert.strictEqual(await reloadTick(w.deps), 'reloaded'); assert.strictEqual(w.log.reloads, 1);
   }

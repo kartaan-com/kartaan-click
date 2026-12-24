@@ -53,6 +53,7 @@ async function reloadTick(deps) {
   const why = cand.needsYou ? 'new permission' : await deps.busy();
   if (why) {
     const w = (await deps.get(RELOAD_SINCE)) || { at: deps.now(), told: false };
+    w.why = why;   // what the update is waiting for, kept where dispatch_status can show it
     if (!w.told && (cand.needsYou || deps.now() - w.at >= RELOAD_TELL_MS)) {
       w.told = true;
       await deps.tell(cand.needsYou ? 'Dispatch update needs you: it asks for a new Chrome permission, so it will not load by itself.'
@@ -97,4 +98,5 @@ else {
   const look = () => reloadTick(deps).catch(e => console.log('[Kartaan Click] self-reload: ' + e));
   chrome.alarms.get(RELOAD_ALARM, a => { void chrome.runtime.lastError; if (!a) chrome.alarms.create(RELOAD_ALARM, { delayInMinutes: 1, periodInMinutes: RELOAD_EVERY_MIN }); });
   chrome.alarms.onAlarm.addListener(a => { if (a.name === RELOAD_ALARM) look(); });
+  chrome.runtime.onStartup.addListener(look);   // a profile just opened looks at once, not up to 10 minutes later
 }

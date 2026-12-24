@@ -15,8 +15,20 @@ async function savePrintTimes(p, patch) {
 }
 
 const typed = {}, nightAsked = {};   // typed and not saved yet, per platform: a redraw must not wipe it; the night time asked about once
+// D2100: every explanation sits behind an (i). One shared note (`pop`) shows the words of the (i) pressed last; the same (i) again hides it.
+function infoButton(pop, text, title) {
+  const i = button('ⓘ', 'i', () => { const same = !pop.hidden && pop.textContent === text; pop.textContent = same ? '' : text; pop.hidden = same; });
+  i.title = title; return i;
+}
+const INFO = {
+  printing: 'At each print time Dispatch makes the labels for everything due by the next cutoff and prints them. It waits while you are using the computer. If the computer was off at a print time, it asks you instead of printing late.',
+  business: 'Shown after "KD" in every Dispatch pop-up from this Chrome profile. Empty = the pop-ups say just "KD". Up to 40 letters.',
+  cutoff: 'The cutoff is the time orders must be ready by. Empty the box and press Save to remove it.',
+  rtd: 'Straight after printing: Flipkart is told the orders are ready even if the printer jammed or a label was missed. Check every label is on paper before the courier comes.',
+  due: 'Labels only for orders due within this many days; the pickup is booked at the earliest slot. Empty weight or package = keep what Amazon shows.',
+};
 // The cutoff: label, time, Save, then the time in words under it (R944). Its cells go straight into the box's grid (panel.css .n).
-function cutoffCells(p, v, said) {
+function cutoffCells(p, v, said, pop) {
   const input = el('input', 'k-control'); input.type = 'time'; input.value = v.cutoff || ''; input.setAttribute('aria-label', nameOf(p) + ' cutoff time');
   if (typed[p] !== undefined) input.value = typed[p];
   const words = el('span', 'wd', v.needsCutoff && !input.value ? 'Set the cutoff above first: without it nothing prints.' : dayPart(input.value));
@@ -33,7 +45,7 @@ function cutoffCells(p, v, said) {
     await chrome.storage.local.set({ kcCutoff: next });
     said.textContent = nameOf(p) + (r.cutoff ? ': cutoff saved.' : ': cutoff removed.');
   });
-  return [el('span', 'p-label', 'Cutoff'), input, save, el('span'), words];
+  return [el('span', 'p-label', 'Cutoff ', [infoButton(pop, INFO.cutoff, 'What the cutoff is')]), input, save, el('span'), words];
 }
 
 // R967: when Mark RTD is pressed (Flipkart only). Default: after his "Yes, got them", as before. D2079: what "straight after printing" means is behind the (i).
@@ -42,8 +54,7 @@ function rtdCells(saved, said, pop) {
   const pick = (v, words) => { const r = el('input'); r.type = 'radio'; r.name = 'kcRtd'; r.checked = v === now;
     r.addEventListener('change', async () => { await savePrintTimes('flipkart', { rtd: v }); said.textContent = 'Flipkart: Mark RTD is now pressed ' + (v === 'print' ? 'straight after printing.' : 'after you confirm you got the labels.'); });
     return el('label', '', null, [r, document.createTextNode(' ' + words)]); };
-  const i = button('ⓘ', 'i', () => { pop.hidden = !pop.hidden; }); i.title = 'What straight after printing means';
-  return [el('span', 'p-label', 'Mark RTD ', [i]), el('span', 'rd', null, [pick('yes', 'after I confirm I got the labels'), pick('print', 'straight after printing')])];
+  return [el('span', 'p-label', 'Mark RTD ', [infoButton(pop, INFO.rtd, 'What straight after printing means')]), el('span', 'rd', null, [pick('yes', 'after I confirm I got the labels'), pick('print', 'straight after printing')])];
 }
 
 // The press behind every "Print now": the same print as at a print time, started by hand.
@@ -60,7 +71,7 @@ function printPress(p, label, cls, said) {
 const stopBoxes = (saved, said) => Object.entries(saved.kcPrintStop || {}).map(([p, x]) => el('div', 'p-stop', null, [el('h3', 'p-stop-name', nameOf(p) + ' stopped'), el('p', '', x.text), printPress(p, 'Print now', 'k-button--main', said)]));
 
 // His Amazon settings (D2041 weight and package, D2087 due within), as rows of the Amazon box's grid: label, box, then a word or Save. Typed and not saved yet is kept through a redraw, as the cutoff is.
-function amazonCells(saved, said) {
+function amazonCells(saved, said, pop) {
   const s = saved.kcAmazon || {}, grams = el('input', 'k-control'), pack = el('input', 'k-control'), due = el('input', 'k-control');
   grams.type = 'number'; grams.min = 1; grams.max = 30000; grams.setAttribute('aria-label', 'Amazon lowest weight in grams'); pack.maxLength = 100; pack.setAttribute('aria-label', 'Amazon saved package name');
   due.type = 'number'; due.min = 0; due.max = 30; due.setAttribute('aria-label', 'Amazon labels for orders due within this many days'); due.title = 'Labels are printed only for orders that must ship within this many days (0 = today, 1 = today and tomorrow). Later orders are left for a later print.';
@@ -71,8 +82,8 @@ function amazonCells(saved, said) {
     if (r.error || d.error) { said.textContent = 'Amazon: ' + (r.error || d.error); return; }
     delete typed.amazon; await chrome.storage.local.set({ kcAmazon: { ...r.set, due: d.days } }); said.textContent = 'Amazon: settings saved.';
   });
-  return [el('span', 'p-label', 'Lowest weight'), grams, el('span', 'l', 'grams'), el('span', 'p-label', 'Saved package'), pack, el('span'), el('span', 'p-label', 'Due within'), due, save,
-    el('span', 'wd', 'Labels only for orders due within this many days; the pickup is booked at the earliest slot. Empty weight or package = keep what Amazon shows.')];
+  return [el('div', 'two', null, [el('span', 'p-label', 'Lowest weight'), grams, el('span', 'l', 'g'), el('span', 'p-label', 'Saved package'), pack]),
+    el('span', 'p-label', 'Due within ', [infoButton(pop, INFO.due, 'What due within means')]), due, save];
 }
 
 function platformBox(p, saved, said, pop) {
@@ -85,10 +96,10 @@ function platformBox(p, saved, said, pop) {
     await savePrintTimes(p, { times: r.times });
   });
   const now = printPress(p, 'Print now', 'k-button--main w', said);
-  const box = el('div', 'p-platform n', null, [el('div', 'p-platform-name', nameOf(p)), ...cutoffCells(p, v, said),
+  const box = el('div', 'p-platform n', null, [el('div', 'p-platform-name', nameOf(p)), ...cutoffCells(p, v, said, pop),
     el('span', 'p-label', 'Print times'), input, add, el('span', 'c', null, chips),
     el('span', 'l', 'Next print'), el('span', 'v', v.next), el('span', 'l', 'Last print run'), el('span', 'v', v.last),
-    ...(p === 'flipkart' ? rtdCells(saved, said, pop) : p === 'amazon' ? amazonCells(saved, said) : [el('span', 'e')]), el('div', 'a', null, [now])]);
+    ...(p === 'flipkart' ? rtdCells(saved, said, pop) : p === 'amazon' ? amazonCells(saved, said, pop) : [el('span', 'e')]), el('div', 'a', null, [now])]);
   box.style.borderLeft = '4px solid var(' + COLOUR[p] + ')';
   return box;
 }
@@ -119,14 +130,22 @@ function businessRow(saved, said) {
     if (r.error) { said.textContent = r.error; return; }
     delete typed.business; await (r.name ? chrome.storage.local.set({ kcBusiness: r.name }) : chrome.storage.local.remove('kcBusiness')); said.textContent = 'Business name saved.';
   });
-  return [el('div', 'p-row', null, [el('span', 'p-label', 'Business name'), box, save]), el('p', 'p-note', 'Shown after "KD" in every Dispatch pop-up from this Chrome profile. Empty = the pop-ups say just "KD". Up to 40 letters.')];
+  return el('div', 'p-row', null, [el('span', 'p-label', 'Business name'), box, save]);
+}
+
+// D2100: with no name saved the box is on the Printing tab (as D2094); once saved it is gone from there and lives on the Tools tab as a name and Change.
+function businessCard(saved, said) {
+  const pop = el('p', 'pop', INFO.business); pop.hidden = true;
+  const line = el('div', 'p-row'), show = () => line.replaceChildren(el('b', '', saved.kcBusiness), button('Change', 'k-button--quiet k-button--small', () => { typed.business = saved.kcBusiness; edit(); }), infoButton(pop, INFO.business, 'What the business name is for'));
+  const edit = () => line.replaceChildren(...businessRow(saved, said).childNodes);
+  if (typed.business !== undefined) edit(); else show();
+  return el('div', 'p-card', null, [el('h2', 'p-title', 'Business name'), line, pop]);
 }
 
 function printingCard(saved, said) {
-  const pop = el('p', 'pop', 'Straight after printing: Flipkart is told the orders are ready even if the printer jammed or a label was missed. Check every label is on paper before the courier comes.'); pop.hidden = true;
-  return el('div', 'p-card', null, [...stopBoxes(saved, said), el('h2', 'p-title', 'Printing, by platform'), ...businessRow(saved, said), ...recordRow(saved, said),
-    el('p', 'p-note', 'At each print time Dispatch makes the labels for everything due by the next cutoff and prints them. It waits while you are using the computer. If the computer was off at a print time, it asks you instead of printing late.'),
-    el('details', 'p-note', null, [el('summary', '', 'ⓘ Cutoff'), el('p', '', 'The cutoff is the time orders must be ready by. Empty the box and press Save to remove it.')]),
+  const pop = el('p', 'pop'); pop.hidden = true;
+  const name = saved.kcBusiness ? [] : [businessRow(saved, said)]; name.forEach(r => r.append(infoButton(pop, INFO.business, 'What the business name is for')));
+  return el('div', 'p-card', null, [...stopBoxes(saved, said), el('h2', 'p-title', 'Printing, by platform ', [infoButton(pop, INFO.printing, 'How printing works')]), ...name, ...recordRow(saved, said),
     el('div', 'p-grid', null, ['meesho', 'flipkart', 'amazon'].map(p => platformBox(p, saved, said, pop))), pop, said]);
 }
 
@@ -183,8 +202,9 @@ function runsCard(saved) {
 // The cards, drawn again whenever the saved records change: Status on Today, the others on Printing.
 // `said` is made once by the caller: what a button said back stays on screen when the cards are drawn again.
 // Answers whether a platform has print times but no cutoff (the dot on the Printing tab).
-async function printingCards(holder, statusHolder, said) {
+async function printingCards(holder, statusHolder, said, nameHolder) {
   const saved = await store(PRINT_KEYS);
+  if (nameHolder) nameHolder.replaceChildren(...(saved.kcBusiness ? [businessCard(saved, said)] : []));
   holder.replaceChildren(...askCard(saved, said), printingCard(saved, said), el('div', 'p-grid', null, [modeCard(saved), runsCard(saved)]));
   statusHolder.replaceChildren(statusCard(saved, saved));
   return ['meesho', 'flipkart', 'amazon'].some(p => platformView(saved, p, when).needsCutoff);

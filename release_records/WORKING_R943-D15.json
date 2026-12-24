@@ -1,6 +1,6 @@
 {
  "record": "working",
- "commit": "aa39b51",
+ "commit": "1.8.25 tip",
  "run_at": "2026-12-24",
  "tool": "A real Chrome 159 (own empty profile on the Dell, started with --remote-debugging-port and --enable-unsafe-extension-debugging, driven over its debug port), the built Dispatch 1.8.23 loaded unpacked with CDP Extensions.loadUnpacked as ikhepghbkckopgbgfnpibcblmjagdkla. Note: --load-extension is ignored by this Chrome.",
  "invoked_as": "Dell test profile, no seller account signed in, no Amazon page opened, nothing booked, Schedule orders never pressed. Pop-ups are made by the real worker; titles read by calling kdTitle() in the worker (Chrome's notification list gives ids only).",
@@ -80,6 +80,12 @@
    "result": "PASS on the HP with 1.8.24 (Control, 24 Dec, via Bridge): Dispatch self-reloaded to 1.8.24 by itself (copied 18:49:46, dispatch_status 1.8.24 about 4 min later), MCP still answering. business_name set 'Control test', read after 5 s 'Control test', cleared, read ''.",
    "pass": true,
    "by": "Kartaan Control"
+  },
+  {
+   "what": "1.8.25 (D2100, D2101), built panel drawn with the stand-in browser and the real CSS shown in headless Chrome at 1366 wide: Printing tab has no explanation text, each behind an (i); Amazon weight and package on one row; no empty row between Due within and Print now in the Amazon box; business name box only while empty, name + Change on the Tools tab after Save; all test files pass (test-fk-walk not rerun); update_waiting in dispatch_status and a look at Chrome start",
+   "result": "pass in tests and in the drawn panel; NOT yet tried in a real Chrome profile or on the HP (Profile 19's reason is unknown until its version and open times are read)",
+   "pass": true,
+   "by": "R943-D15 run 3"
   }
  ],
  "not_tried": [

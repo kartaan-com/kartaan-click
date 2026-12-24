@@ -348,7 +348,7 @@ async function acceptingTab() {
   const on = () => p.tabs.filter(t => t.getAttribute('aria-selected') === 'true').map(t => t.textContent).join();
   assert.strictEqual(on(), 'Printing');
   assert.match(p.shown(), /Printing, by platform.*What the last runs did/);
-  assert.match(p.shown(), /ⓘ Cutoff/);
+  assert.ok(!/ⓘ Cutoff|At each print time|The cutoff is the time|Shown after "KD"/.test(p.shown()), 'D2100: no explanation stays on the page, each is behind an (i)');
   for (const [i, words] of [[0, /Status.*Label Cropper/], [2, /Let it accept orders for me.*What it accepted for you/], [3, /Portal check-ins.*What the rounds did/], [4, /Copy product details/]]) {
     p.tabs[i].click(); assert.match(p.shown(), words); assert.doesNotMatch(p.shown(), /Printing, by platform/); assert.strictEqual(on(), p.tabs[i].textContent);
   }
@@ -385,7 +385,7 @@ async function acceptingTab() {
   await p.save('Amazon', '', '');
   assert.strictEqual(p.said(), 'Amazon: Pick a time first.');
   // R944 (his picture, D2067): the cutoff in words beside its box; 00:00 to 05:59 is asked on the first Save and saved on the second
-  assert.match(p.box('Meesho').textContent, /CutoffSave= 17:00, in the evening/);
+  assert.match(p.box('Meesho').textContent, /Cutoff ⓘSave= 17:00, in the evening/);
   for (const [t, words] of [['00:00', 'at midnight'], ['02:00', 'at night'], ['09:30', 'in the morning'], ['12:00', 'at noon'], ['14:00', 'in the afternoon'], ['', '']]) { type('Amazon', 0, t); assert.strictEqual(p.box('Amazon').querySelector('.wd').textContent, t ? '= ' + t + ', ' + words : '', t); }
   await p.save('Meesho', '02:00', '30');
   assert.strictEqual(p.said(), 'Meesho: 02:00 is at night. If you meant the afternoon, pick 02:00 PM. To keep 02:00 at night, press Save again.'); assert.strictEqual(saved.kcCutoff.meesho.time, '17:00', 'not saved on the first press');
@@ -397,7 +397,7 @@ async function acceptingTab() {
   await p.save('Flipkart', '00:30', '5'); assert.strictEqual(p.said(), 'Flipkart: 00:30 is at night. If you meant the afternoon, pick 12:30 PM. To keep 00:30 at night, press Save again.');
   await p.save('Flipkart', '12:00', '5'); assert.strictEqual(saved.kcCutoff.flipkart.time, '12:00', 'noon is saved on the first press');
   // R967 (his picture, D2067): Mark RTD's choice only on the Flipkart box, after the labels are confirmed by default, the warning only behind the (i), shown on a press (D2079)
-  { const pop = p.d.querySelector('.pop'), i = [...p.box('Flipkart').querySelectorAll('button')].find(b => b.textContent === 'ⓘ');
+  { const pop = p.d.querySelector('.pop'), i = [...p.box('Flipkart').querySelectorAll('.p-label')].find(l => /^Mark RTD/.test(l.textContent)).querySelector('button');
     assert.ok(pop.hidden && !/Straight after printing: Flipkart is told/.test(p.box('Flipkart').textContent)); i.click(); assert.ok(!pop.hidden); assert.match(pop.textContent, /Straight after printing: Flipkart is told the orders are ready even if the printer jammed or a label was missed\./); i.click(); assert.ok(pop.hidden); }
   const rtd = () => [...p.box('Flipkart').querySelectorAll('input[type=radio]')];
   assert.deepStrictEqual(rtd().map(r => r.checked), [true, false]); assert.ok(!p.box('Meesho').querySelector('input[type=radio]') && !p.box('Amazon').querySelector('input[type=radio]'));
@@ -407,14 +407,17 @@ async function acceptingTab() {
   assert.deepStrictEqual(rtd().map(r => r.checked), [false, true], 'read back after a redraw');
   rtd()[0].checked = true; rtd()[0].dispatchEvent(new p.d.defaultView.Event('change')); await wait();
   assert.strictEqual(saved.kcPrintTimes.flipkart.rtd, 'yes'); assert.strictEqual(p.said(), 'Flipkart: Mark RTD is now pressed after you confirm you got the labels.');
-  // D2094 (his picture): one Business name box and Save on the Printing card; empty removes it; over 40 letters is not kept
+  // D2094 + D2100: with no name the Printing card has the box and Save; once saved the box is gone from Printing and the name with Change is on the Tools tab; empty removes it
   { const bn = () => p.d.querySelector('[aria-label="Business name"]'), bs = () => bn().closest('.p-row').querySelector('button');
-    bn().value = ' Shop A '; bs().click(); await wait(); assert.strictEqual(saved.kcBusiness, 'Shop A'); assert.strictEqual(p.said(), 'Business name saved.'); assert.strictEqual(bn().value, 'Shop A');
-    bn().value = ''; bs().click(); await wait(); assert.ok(!('kcBusiness' in saved)); assert.strictEqual(bn().maxLength, 40); }
+    bn().value = ' Shop A '; bs().click(); await wait(); assert.strictEqual(saved.kcBusiness, 'Shop A'); assert.strictEqual(p.said(), 'Business name saved.');
+    const card = () => [...p.d.querySelectorAll('.p-card')].find(c => /^Business name/.test(c.textContent));
+    assert.strictEqual(bn(), null, 'no business-name box on the Printing tab once saved'); assert.ok(!/Business name/.test(p.shown().split('Tools')[0]) || card());
+    assert.match(card().textContent, /Business nameShop AChangeⓘ/); [...card().querySelectorAll('button')].find(b => b.textContent === 'Change').click();
+    assert.strictEqual(bn().value, 'Shop A'); bn().value = ''; bs().click(); await wait(); assert.ok(!('kcBusiness' in saved)); assert.strictEqual(bn().maxLength, 40); assert.ok(!card() || bn(), 'the name card is gone, the Printing box is back'); }
   // R943 D15 (his picture, D2041) + D2087: the Amazon settings sit only in the Amazon box; Save keeps all three, a wrong one is said and not kept; due within is 1 when empty
   const am = p.box('Amazon'), q = k => p.box('Amazon').querySelector('[aria-label="' + k + '"]'), W = 'Amazon lowest weight in grams', K = 'Amazon saved package name', Dw = 'Amazon labels for orders due within this many days';
   assert.ok(!p.box('Meesho').querySelector('[aria-label="' + W + '"]') && !p.box('Flipkart').querySelector('[aria-label="' + Dw + '"]'));
-  assert.deepStrictEqual([q(W).value, q(K).value, q(Dw).value], ['', '', '1']); assert.match(am.textContent, /Lowest weightgramsSaved packageDue withinSave/);
+  assert.deepStrictEqual([q(W).value, q(K).value, q(Dw).value], ['', '', '1']); assert.match(am.textContent, /Lowest weightgSaved packageDue within ⓘSave/);
   const amSave = async (g, k, d) => { q(W).value = g; q(K).value = k; q(Dw).value = d; [...p.box('Amazon').querySelectorAll('button')].filter(b => b.textContent === 'Save')[1].click(); await wait(); };
   await amSave('65', ' Box A ', '2'); assert.deepStrictEqual(saved.kcAmazon, { grams: 65, pack: 'Box A', due: 2 }); assert.strictEqual(p.said(), 'Amazon: settings saved.');
   assert.deepStrictEqual([q(W).value, q(K).value, q(Dw).value], ['65', 'Box A', '2']);

@@ -179,7 +179,7 @@ function boot(options = {}) {
       kcPrintTimes: { meesho: { times: ['10:00', '10:30'] }, amazon: { times: ['12:00'] } },
       kcPrintNext: { meesho: 1000, flipkart: 2000, amazon: 3000 },
       kcPrintLog: printLog,
-      kcCheckin: { enabled: true },
+      kcCheckin: { enabled: true }, kcReloadWaiting: { at: 7000, why: 'computer in use' },
       kcCheckinNext: 5000,
       kcCheckinLog: checkinEntries,
       kcRecord: { held: [{ at: 1, rows: [{ platform: 'meesho', orderId: '11' }] }], why: 'the computer is offline' },
@@ -224,7 +224,7 @@ function boot(options = {}) {
           amazon: { cutoff: null, print_times: ['12:00'], next_print: iso(3000) }
         },
         order_record: { orders_waiting_to_be_written: 2, why: 'the computer is offline' },
-        checkins: { on: true, next_round: iso(5000) }
+        checkins: { on: true, next_round: iso(5000) }, update_waiting: { why: 'computer in use', since: iso(7000) }
       };
       assert.deepStrictEqual(await aiCall(deps, 'click_status', { ignored: true }), { ok: true, result: expected });
       assert.deepStrictEqual(sets, []);
@@ -291,7 +291,7 @@ function boot(options = {}) {
           flipkart: { cutoff: null, print_times: [], next_print: null },
           amazon: { cutoff: null, print_times: [], next_print: null }
         },
-        order_record: { orders_waiting_to_be_written: 0, why: null }, checkins: { on: false, next_round: null }
+        order_record: { orders_waiting_to_be_written: 0, why: null }, checkins: { on: false, next_round: null }, update_waiting: null
       };
       assert.deepStrictEqual(await aiCall(deps, 'click_status', {}), { ok: true, result: expected });
       assert.deepStrictEqual((await aiCall({ ...deps, saved: async () => ({ kcPrintStop: { meesho: { at: 5000, text: 'Labels were not made.', retrying: false } } }) }, 'dispatch_status', {})).result.print_stops, [{ platform: 'meesho', at: new Date(5000).toISOString(), text: 'Labels were not made.', retrying: false }], 'R1219: a stop is in the status');
