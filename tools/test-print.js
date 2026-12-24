@@ -599,7 +599,7 @@ async function check(name, fn) {
     delete global.fkwMarkAfterYes;
   });
   await check('R967: Mark RTD "straight after printing" is pressed once, at the print; a Yes only marks printed, a No says to print from Downloads', async () => {
-    for (const [got, press] of [[true, 'Mark RTD pressed on 1 of 1 order(s).'], [false, 'Mark RTD pressed on 1 of 1 order(s).'], [false, 'Mark RTD NOT pressed: the page did not answer.']]) {
+    for (const [got, press] of [[true, 'Mark RTD pressed on 1 of 1 order(s).'], [true, 'Mark RTD NOT pressed: the page did not answer.'], [true, 'Mark RTD pressed on 1 of 2 order(s).'], [false, 'Mark RTD pressed on 1 of 1 order(s).'], [false, 'Mark RTD NOT pressed: the page did not answer.']]) {
       const marks = [], list = []; global.fkwMarkAfterYes = async job => { marks.push(job); return press; }; global.kcOrdersNote = async (p, ids, f) => { list.push(Object.keys(f)[0]); };
       await setup(['18:00'], ['flipkart']); let opt;   // chosen while the run fetches its labels: read at the press, not at the run's start
       P.printSources.flipkart = async () => { store.kcPrintTimes.flipkart.rtd = 'print'; return { files: [{ name: 'l.pdf', base64: 'JVBERg==' }], markJob: { before: [], labels: 1 }, afterPrint: async (o, x) => { opt = x; return ''; } }; }; bridgeImpl = async () => answer(['A']);
@@ -630,12 +630,13 @@ async function check(name, fn) {
     delete global.fkwMarkAfterYes;
   });
   await check('R967 review: "Yes, got them all" over a print pressed straight after printing and one waiting for the Yes puts RTD on the list for the second', async () => {
-    const list = []; global.kcOrdersNote = async (p, ids, f) => { list.push([ids.join(), Object.keys(f)[0]]); }; global.fkwMarkAfterYes = async () => 'Mark RTD pressed on 1 of 1 order(s).';
+    const list = []; global.kcOrdersNote = async (p, ids, f) => { list.push([ids.join(), Object.keys(f)[0]]); }; let calls = 0; global.fkwMarkAfterYes = async () => calls++ ? 'Mark RTD pressed on 1 of 1 order(s).' : 'Mark RTD NOT pressed: the page did not answer.';   // the early press fails
     await setup(['13:00', '18:00'], ['flipkart']); store.kcPrintTimes.flipkart.rtd = 'print';
     P.printSources.flipkart = async () => ({ files: [{ name: 'l.pdf', base64: 'JVBERg==' }], markJob: { before: [], labels: 1 } }); bridgeImpl = async () => answer(['A']);
     await main('flipkart', T(15, 13, 0)); store.kcPrintTimes.flipkart.rtd = 'yes'; bridgeImpl = async () => answer(['B']); await main('flipkart', T(15, 18, 0));
     assert.strictEqual(store.kcPrintAsks_flipkart.length, 2); list.length = 0; await click(idOf('flipkart'), 0);
     assert.deepStrictEqual(list.filter(x => x[1] === 'rtd'), [['B', 'rtd']], JSON.stringify(list));
+    assert.ok(store.kcPrintLog.some(e => /got them\. Marked as printed\. Mark RTD pressed on 1 of 1 order\(s\)\. Straight after printing: Mark RTD NOT pressed/.test(e.text)), 'the press made on the Yes is said, and the early one that failed');
     delete global.kcOrdersNote; delete global.fkwMarkAfterYes;
   });
   await check('R975: the panel and the pop-up answered at the same moment: one answer counts', async () => {

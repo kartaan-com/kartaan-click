@@ -247,4 +247,4 @@ if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage)
 }
 if (typeof printSources !== 'undefined') printSources.flipkart = (shipBy, opts) => flipkartWalk(shipBy, fkwIo, !!(opts && opts.byHand), opts && opts.only === 1 ? 1 : 0, opts && opts.tab);
 
-if (typeof module !== 'undefined') module.exports = { fkwDueDay, fkwPick, fkwArrived, fkwMarkPlan, flipkartWalk, fkwMarkNow, fkwMarkAfterYes, fkCatchMain };
+if (typeof module !== 'undefined') module.exports = { fkwDueDay, fkwPick, fkwArrived, fkwMarkPlan, flipkartWalk, fkwMarkNow, fkwMarkAfterYes, fkCatchMain, fkwIo };

@@ -491,7 +491,7 @@ async function askAnswer(p, at, got, by = '', all = null) {
   if (mark) await printNote(p, 'Answered' + by + ': got them. Pressing Mark RTD now; if no line follows, press it yourself on Flipkart > Pending RTD.');   // Chrome can stop the worker meanwhile
   let marked = mark ? await fkwMarkAfterYes({ ...job, late: Date.now() - (job.from || rec.paper || rec.at) > 3600000 }) : got && next ? 'Mark RTD for these is pressed with your Yes to the later Flipkart print.' : '';
   if (got && rec.rtd === 'print' && (/^Mark RTD pressed on (\d+) of \1 order/.exec(rec.rtdSaid || '') || [])[1] !== String(rec.orderIds.length))   // pressed early, not for every order
-    marked = 'Straight after printing: ' + (rec.rtdSaid || 'Mark RTD may not have been pressed.') + ' Press it yourself on Flipkart > Pending RTD for any order still there.';
+    marked = (marked ? marked + ' ' : '') + 'Straight after printing: ' + (rec.rtdSaid || 'Mark RTD may not have been pressed.') + ' Press it yourself on Flipkart > Pending RTD for any order still there.';
   if (got && rec.mark === null) marked = (marked ? marked + ' ' : '') + 'Mark RTD NOT pressed for the print at ' + hm(rec.paper || rec.at) + ': a later Flipkart print was answered No, so these cannot be told apart from it: press it yourself on Flipkart > Pending RTD.';   // Flipkart: Mark RTD only now, on his Yes
   await printNote(p, got ? 'Answered' + by + ': got them. Marked as printed.' + (marked ? ' ' + marked : '') : 'Answered' + by + ': no. Not marked as printed.' + (rec.mark ? ' Mark RTD was not pressed.' : ''));
   const ids = all ? all.ids : rec.orderIds, pressed = /^Mark RTD pressed on (\d+) of \1 order/.exec(marked);   // RTD goes on the list only when every printed order was pressed
