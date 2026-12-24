@@ -562,12 +562,16 @@ function boot(options = {}) {
     {   // R973 + R967: dispatch_settings reads and sets what the panel does, with its checks; only what is given changes
       const st = (acc, pt) => { const z = act({ saved: async () => ({ kcAutoAccept: acc, kcPrintTimes: pt }), putAccept: async o => z.calls.push(['accept', o]), putPrintTimes: async o => z.calls.push(['times', o]) }); return z; };
       let z = st(undefined, undefined);
-      assert.deepStrictEqual((await aiCall(z.deps, 'dispatch_settings', {})).result, { due_within_days: { meesho: 1, flipkart: 1 }, flipkart_mark_rtd: 'after_yes' }); assert.deepStrictEqual(z.calls, [], 'reading changes nothing');
+      assert.deepStrictEqual((await aiCall(z.deps, 'dispatch_settings', {})).result, { due_within_days: { meesho: 1, flipkart: 1 }, flipkart_mark_rtd: 'after_yes', business_name: '' }); assert.deepStrictEqual(z.calls, [], 'reading changes nothing');
       z = st({ enabled: true, dueWithinDays: 2 }, { flipkart: { times: ['09:00'] } });
-      assert.deepStrictEqual((await aiCall(z.deps, 'dispatch_settings', { due_within_meesho: 3 })).result, { due_within_days: { meesho: 3, flipkart: 2 }, flipkart_mark_rtd: 'after_yes' }, 'the older single number carries over to the other portal');
+      assert.deepStrictEqual((await aiCall(z.deps, 'dispatch_settings', { due_within_meesho: 3 })).result, { due_within_days: { meesho: 3, flipkart: 2 }, flipkart_mark_rtd: 'after_yes', business_name: '' }, 'the older single number carries over to the other portal');
       assert.deepStrictEqual(z.calls, [['accept', { enabled: true, dueWithinDays: 2, dueDays: { meesho: 3, flipkart: 2 } }]]);
+      { const n = act({ saved: async () => ({ kcBusiness: 'Shop A' }), putBusiness: async v => n.calls.push(['name', v]) });   // D2094: read, set, empty = just KD, over 40 refused
+        assert.strictEqual((await aiCall(n.deps, 'dispatch_settings', {})).result.business_name, 'Shop A'); assert.deepStrictEqual(n.calls, []);
+        assert.strictEqual((await aiCall(n.deps, 'dispatch_settings', { business_name: '  Shop B ' })).result.business_name, 'Shop B'); await aiCall(n.deps, 'dispatch_settings', { business_name: '' });
+        assert.deepStrictEqual(n.calls, [['name', 'Shop B'], ['name', '']]); assert.strictEqual((await aiCall(n.deps, 'dispatch_settings', { business_name: 'x'.repeat(41) })).ok, false); assert.strictEqual(n.calls.length, 2); }
       z = st({ dueDays: { meesho: 0, flipkart: 4 } }, { flipkart: { times: ['09:00'], mode: 'box' } });
-      assert.deepStrictEqual((await aiCall(z.deps, 'dispatch_settings', { flipkart_mark_rtd: 'after_print' })).result, { due_within_days: { meesho: 0, flipkart: 4 }, flipkart_mark_rtd: 'after_print' });
+      assert.deepStrictEqual((await aiCall(z.deps, 'dispatch_settings', { flipkart_mark_rtd: 'after_print' })).result, { due_within_days: { meesho: 0, flipkart: 4 }, flipkart_mark_rtd: 'after_print', business_name: '' });
       assert.deepStrictEqual(z.calls, [['times', { flipkart: { times: ['09:00'], mode: 'box', rtd: 'print' } }]], 'the print times and mode stay');
       for (const bad of [{ due_within_meesho: 31 }, { due_within_flipkart: -1 }, { due_within_meesho: 1.5 }, { due_within_meesho: '2' }, { flipkart_mark_rtd: 'now' }]) {
         z = st({}, {}); assert.strictEqual((await aiCall(z.deps, 'dispatch_settings', bad)).ok, false, JSON.stringify(bad)); assert.deepStrictEqual(z.calls, []);

@@ -111,6 +111,12 @@ const askNo = (p, rec) => p === 'flipkart' && rec && rec.rtd === 'print' ? (rec.
 const asksOpen = saved => ['meesho', 'flipkart', 'amazon'].flatMap(p => (saved['kcPrintAsks_' + p] || []).map(rec => ({ p, rec })))
   .map(({ p, rec }) => ({ platform: p, print: String(rec.at), paper: rec.paper || rec.at, labels: rec.n, no: askNo(p, rec) })).sort((a, b) => a.paper - b.paper);
 
+// The business name that follows "KD" in every pop-up of this Chrome profile (D2094), from the panel or MCP: { name } or { error }. Empty = just "KD".
+function businessWith(v) {
+  const n = String(v == null ? '' : v).trim();
+  return n.length > 40 || /[\u0000-\u001f]/.test(n) ? { error: 'Business name: up to 40 letters, or empty.' } : { name: n };
+}
+
 // His two Amazon settings (R943 D15), from the panel or MCP: { set: { grams, pack } } or { error }. Empty = keep what Amazon shows.
 function amazonWith(grams, pack) {
   const g = String(grams == null ? '' : grams).trim(), k = String(pack == null ? '' : pack).trim();
@@ -126,4 +132,4 @@ function dueWithin(v) {
   return /^\d+$/.test(t) && Number(t) <= 30 ? { days: Number(t) } : { error: 'Due within: a whole number of days, 0 to 30.' };
 }
 
-if (typeof module !== 'undefined') module.exports = { dueWithin, amazonWith, askNo, asksOpen, turnWaiting, kcOrdersChange, kcOrdersNote, kcOrdersMade, kcOrdersWaiting, kcOrdersSeen, kcOrdersSteps, recordWhy, recordView, RECORD_NOT_ALLOWED, RECORD_IS_OFF };
+if (typeof module !== 'undefined') module.exports = { dueWithin, amazonWith, businessWith, askNo, asksOpen, turnWaiting, kcOrdersChange, kcOrdersNote, kcOrdersMade, kcOrdersWaiting, kcOrdersSeen, kcOrdersSteps, recordWhy, recordView, RECORD_NOT_ALLOWED, RECORD_IS_OFF };

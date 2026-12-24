@@ -407,6 +407,10 @@ async function acceptingTab() {
   assert.deepStrictEqual(rtd().map(r => r.checked), [false, true], 'read back after a redraw');
   rtd()[0].checked = true; rtd()[0].dispatchEvent(new p.d.defaultView.Event('change')); await wait();
   assert.strictEqual(saved.kcPrintTimes.flipkart.rtd, 'yes'); assert.strictEqual(p.said(), 'Flipkart: Mark RTD is now pressed after you confirm you got the labels.');
+  // D2094 (his picture): one Business name box and Save on the Printing card; empty removes it; over 40 letters is not kept
+  { const bn = () => p.d.querySelector('[aria-label="Business name"]'), bs = () => bn().closest('.p-row').querySelector('button');
+    bn().value = ' Shop A '; bs().click(); await wait(); assert.strictEqual(saved.kcBusiness, 'Shop A'); assert.strictEqual(p.said(), 'Business name saved.'); assert.strictEqual(bn().value, 'Shop A');
+    bn().value = ''; bs().click(); await wait(); assert.ok(!('kcBusiness' in saved)); assert.strictEqual(bn().maxLength, 40); }
   // R943 D15 (his picture, D2041) + D2087: the Amazon settings sit only in the Amazon box; Save keeps all three, a wrong one is said and not kept; due within is 1 when empty
   const am = p.box('Amazon'), q = k => p.box('Amazon').querySelector('[aria-label="' + k + '"]'), W = 'Amazon lowest weight in grams', K = 'Amazon saved package name', Dw = 'Amazon labels for orders due within this many days';
   assert.ok(!p.box('Meesho').querySelector('[aria-label="' + W + '"]') && !p.box('Flipkart').querySelector('[aria-label="' + Dw + '"]'));
