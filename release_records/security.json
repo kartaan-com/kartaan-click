@@ -1,6 +1,6 @@
 {
  "record": "security",
- "commit": "f0f3376",
+ "commit": "5c1d90d",
  "run_at": "2026-12-24",
  "tool": "Security read of the round and of the fix by fresh Opus sub-agents",
  "invoked_as": "git diff d886817 21ddd36; git diff 21ddd36 0e670e0; the re-read of the fix on 0e670e0",

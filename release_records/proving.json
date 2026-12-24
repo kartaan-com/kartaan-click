@@ -1,6 +1,6 @@
 {
  "record": "proving",
- "commit": "f0f3376",
+ "commit": "5c1d90d",
  "run_at": "2026-12-24",
  "tool": "A line-removal helper (each changed program line taken out alone in a throwaway copy, that file's checks must go red) run through tools/proving_gate.py, base v1.8.21 (origin/main d886817)",
  "invoked_as": "proving_gate.py here R1219 kartaan-click 033db98 -- node D:/Kartaan/work/R1219-prove/prove.js D:/Kartaan/work/r943-d15 d886817 <work> <out> 3 (8 min, exit 0); the commit named here has the same program as 033db98: after it only release records and one check file (tools/test-print.js) were added or changed",
